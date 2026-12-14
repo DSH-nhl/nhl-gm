@@ -69,6 +69,12 @@ def main():
         get(f"{w}/draft/picks/2015/all", cap=1500)
         get("https://api.nhle.com/stats/rest/en/skater/summary?limit=2&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=2000)
         get("https://api.nhle.com/stats/rest/en/goalie/summary?limit=1&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=1500)
+    if "nhl2" in groups:
+        get("https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2026020513", cap=1500)
+        get("https://api-web.nhle.com/v1/gamecenter/2026020513/boxscore", cap=1200)
+        get("https://search.d3.nhle.com/api/v1/search/player?culture=en-us&limit=5&q=dupont&active=true", cap=2500)
+        get("https://api-web.nhle.com/v1/draft/rankings/2027/1", cap=1500)
+        get("https://api-web.nhle.com/v1/draft/rankings/2026/1", cap=600)
     if PP and "pp" in groups:
         q = urllib.parse.quote(PP)
         base = "https://puckpedia.com/api/v3"
