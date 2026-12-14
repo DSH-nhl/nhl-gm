@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "nhl-gm data bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data docs
+          git add -A data docs 2>/dev/null || git add -A data
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
