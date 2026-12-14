@@ -2342,12 +2342,12 @@
     "id": 2026020531,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "OTT",
     "away": "BUF",
     "home_score": 3,
-    "away_score": 3,
-    "last_period": null
+    "away_score": 4,
+    "last_period": "OT"
    },
    {
     "id": 2026020537,
@@ -18887,12 +18887,12 @@
     "id": 2026020531,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "OTT",
     "away": "BUF",
     "home_score": 3,
-    "away_score": 3,
-    "last_period": null
+    "away_score": 4,
+    "last_period": "OT"
    },
    {
     "id": 2026020560,
