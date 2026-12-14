@@ -236,12 +236,13 @@
     if (!L) return "";
     const nm = (id) => { const p = PBY[id]; return p ? p.name : (LN.names[String(id)] || "Player " + id); };
     const val = (id) => (PBY[id] ? PBY[id].value : 0);
-    const cell = (id) => `<a href="#/player/${id}" class="lp"><b>${esc(nm(id))}</b><small>${PBY[id] ? (POS[PBY[id].pos] || PBY[id].pos) + " · " + fmt1(val(id)) : ""}${L.toi[String(id)] ? " · " + L.toi[String(id)] + " min 5v5" : ""}</small></a>`;
+    const last = (n) => { const parts = n.split(" "); return parts.length > 1 ? parts.slice(1).join(" ") : n; };
+    const cell = (id) => `<a href="#/player/${id}" class="lp" title="${esc(nm(id))}"><b><span class="hide-sm">${esc(nm(id))}</span><span class="show-sm">${esc(last(nm(id)))}</span></b><small>${PBY[id] ? (POS[PBY[id].pos] || PBY[id].pos) + " · " + fmt1(val(id)) : ""}<span class="hide-sm">${L.toi[String(id)] ? " · " + L.toi[String(id)] + " min 5v5" : ""}</span></small></a>`;
     const row = (label, ids) => `<div class="lrow"><div class="ltag">${label}</div><div class="lcells c${ids.length}">${ids.map(cell).join("")}</div><div class="lval num">${fmt1(ids.reduce((a, id) => a + val(id), 0))}</div></div>`;
-    const last = L.games[0];
+    const lastG = L.games[0];
     return `<h2>Projected lineup</h2>
       <div class="card lineup">
-        <div class="small muted" style="margin-bottom:8px">From who played together at 5-on-5 in the last ${L.games.length} games (most recent ${new Date(last.date + "T12:00:00Z").toLocaleDateString([], { month: "short", day: "numeric" })} vs ${last.opp}). Players who didn't dress last game are left out. The number on the right is the line's total trade value.</div>
+        <div class="small muted" style="margin-bottom:8px">From who played together at 5-on-5 in the last ${L.games.length} games (most recent ${new Date(lastG.date + "T12:00:00Z").toLocaleDateString([], { month: "short", day: "numeric" })} vs ${lastG.opp}). Players who didn't dress last game are left out. The number on the right is the line's total trade value.</div>
         ${L.F.map((t, i) => row("L" + (i + 1), t)).join("")}
         <div style="height:8px"></div>
         ${L.D.map((t, i) => row("D" + (i + 1), t)).join("")}

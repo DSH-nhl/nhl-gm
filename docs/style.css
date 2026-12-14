@@ -142,3 +142,6 @@ tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, v
 .lp b { display: block; font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp small { display: block; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lval { font-weight: 700; text-align: right; font-size: 14px; }
+
+.show-sm { display: none; }
+@media (max-width: 640px) { .show-sm { display: inline; } .lineup .lrow { grid-template-columns: 24px 1fr 40px; gap: 6px; } }
