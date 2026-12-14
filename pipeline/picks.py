@@ -344,6 +344,8 @@ def main():
         teams=team_rows,
         picks=picks,
         curve=curve,
+        timing=dict(tiers=TIMING["tiers"], shares=TIMING["shares"], season_games=TIMING["season_games"],
+                    first_draft=2027),
     )
     (OUT / "picks.json").write_text(json.dumps(out, separators=(",", ":")))
     print(f"{len(games)} remaining games, {N_SIMS} sims, {len(picks)} pick-owner rows")

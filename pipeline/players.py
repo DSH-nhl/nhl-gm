@@ -85,7 +85,7 @@ def curve(p):
 def prospect_table(draft, panel):
     """Expected discounted future point shares for a drafted player, by pick
     tier, completed seasons since the draft (c = 0..10) and NHL games so far."""
-    acc = collections.defaultdict(lambda: [0.0, 0.0, 0])     # key -> [pv sum, total sum, n]
+    acc = collections.defaultdict(lambda: [np.zeros(HORIZON + 1), 0])   # key -> [season sums, n]
     career = collections.defaultdict(lambda: [0.0, 0])        # tier -> [career sum, n]
     for d in draft:
         y = d["draftYear"]
@@ -105,16 +105,15 @@ def prospect_table(draft, panel):
             b = gp_bucket(gp_so_far)
             if b is None:
                 continue
-            pv = tot = 0.0
-            for j, v in by_j.items():
-                if j > c:
-                    pv += v * DISC ** (j - c - 1)
-                    tot += v
             a = acc[(t, c, b)]
-            a[0] += pv; a[1] += tot; a[2] += 1
+            for j, v in by_j.items():
+                off = j - c - 1                 # 0 = the season after checkpoint c
+                if 0 <= off <= HORIZON:
+                    a[0][off] += v
+            a[1] += 1
     table = {}
-    for (t, c, b), (pv, tot, n) in acc.items():
-        table[(t, c, b)] = (pv / n, tot / n, n)
+    for (t, c, b), (vec, n) in acc.items():
+        table[(t, c, b)] = (vec / n, n)
     mean_career = {t: v[0] / v[1] for t, v in career.items()}
     return table, mean_career
 
@@ -125,9 +124,15 @@ def prospect_lookup(table, t, c, b):
     for bb in [b, max(0, b - 1), 0]:
         for cc in [c, c - 1, c + 1, c - 2]:
             v = table.get((t, cc, bb))
-            if v and v[2] >= 12:
+            if v and v[1] >= 12:
                 return v
-    return (0.0, 0.0, 0)
+    return (np.zeros(HORIZON + 1), 0)
+
+
+def trim(v):
+    while v and v[-1] == 0:
+        v.pop()
+    return v
 
 
 def main():
@@ -158,6 +163,28 @@ def main():
             owner[pid] = (t, "roster")
         for pid in d["prospects"]:
             owner.setdefault(pid, (t, "prospect"))
+
+    # others under team control but not on the published lists: injured
+    # reserve, the minors, and recent draft picks whose rights the team holds
+    nhl_teams = set(rosters)
+    for k, pl in players.items():
+        pid = int(k)
+        if pid in owner or pl.get("team") not in nhl_teams or not pl.get("active"):
+            continue
+        recent_nhl = any(x["league"] == "NHL" and x["season"] >= LAST_FULL for x in pl["seasons"])
+        recent_pick = (pl.get("draft") or {}).get("year", 0) >= LAST_FULL // 10000 - 3
+        if recent_pick and not recent_nhl:
+            owner[pid] = (pl["team"], "prospect")        # unsigned or junior-age draft pick
+        elif recent_nhl or recent_pick:
+            owner[pid] = (pl["team"], "other")           # minors, injured reserve
+
+    trades_file = ROOT / "data" / "trades.json"
+    if trades_file.exists():
+        for tr in json.loads(trades_file.read_text()):
+            for side in tr["sides"].values():
+                for pid in side.get("players", []):
+                    if pid not in owner and str(pid) in players:
+                        owner[pid] = (players[str(pid)].get("team") or "", "other")
 
     out = []
     for pid, (team, status) in owner.items():
@@ -204,29 +231,28 @@ def main():
         P = pm.predict(models, grp, wps, wgp, pm.age_at(p["birth"], CUR))[0]   # 2027-28 onward
         rest = (1 - f) * e_rest * scale
         fut = [float(P[n]) * scale for n in range(HORIZON)]
-        nhl_pv = rest + sum(v * DISC ** n for n, v in enumerate(fut, start=1))
-        nhl_tot = rest + sum(fut)
+        seasons_nhl = np.array([rest] + fut)                         # index 0 = rest of this season
 
         career_gp = sum(r["gp"] for r in hist.values())
         dd = p.get("draft") or {}
-        val_pv, val_tot, how = nhl_pv, nhl_tot, "nhl"
+        seasons, how = seasons_nhl, "nhl"
         if career_gp < 82:
             b = gp_bucket(career_gp) or 0
             if dd.get("overallPick"):
                 t = tier_of(dd["overallPick"])
                 c = LAST_FULL // 10000 - dd["year"]                 # completed seasons since draft
-                ppv, ptot, n = prospect_lookup(ptab, t, c, b)
-                # anchor to this exact pick's expected career, keep the tier's path ratios
-                k = curve(dd["overallPick"]) / mean_career[t]
-                ppv, ptot = ppv * k * scale, ptot * k * scale
+                vec, n = prospect_lookup(ptab, t, c, b)
+                # anchor to this exact pick's expected career, keep the tier's path
+                vec = vec * curve(dd["overallPick"]) / mean_career[t] * scale
             else:
                 t, c = len(TIERS) - 1, max(0, int(age_now) - 19)    # undrafted: lowest tier
-                ppv, ptot, n = prospect_lookup(ptab, t, c, b)
-                ppv, ptot = ppv * scale, ptot * scale
+                vec, n = prospect_lookup(ptab, t, c, b)
+                vec = vec * scale
             w = career_gp / 82
-            val_pv = w * nhl_pv + (1 - w) * ppv
-            val_tot = w * nhl_tot + (1 - w) * ptot
+            seasons = w * seasons_nhl + (1 - w) * vec
             how = "prospect" if career_gp == 0 else "blend"
+        val_pv = float(sum(v * DISC ** n for n, v in enumerate(seasons)))
+        val_tot = float(seasons.sum())
 
         cur = hist.get(CUR, {})
         last = hist.get(LAST_FULL, {})
@@ -239,13 +265,16 @@ def main():
             "toi": round(cur["toi"] / cur["gp"], 1) if cur.get("gp") and grp != "G" else None,
             "ps_last": round(last.get("ps", 0.0), 2), "gp_last": last.get("gp", 0),
             "career_gp": career_gp,
-            "proj": [round(rest, 2)] + [round(v, 2) for v in fut[:5]],
+            "s": trim([round(float(v), 2) for v in seasons]),
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         })
 
     out.sort(key=lambda r: -r["value"])
-    for i, r in enumerate(out, start=1):
-        r["rank"] = i
+    i = 0
+    for r in out:
+        if r["status"] != "other":
+            i += 1
+            r["rank"] = i
     meta = {
         "generated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "season": CUR, "season_share_played": round(f, 3), "discount": DISC,
@@ -253,6 +282,8 @@ def main():
         "players": len(out),
     }
     DOCS.mkdir(parents=True, exist_ok=True)
+    if trades_file.exists():
+        (DOCS / "trades.json").write_text(trades_file.read_text())
     (DOCS / "players.json").write_text(json.dumps({"meta": meta, "players": out}, separators=(",", ":")))
     print(f"{len(out)} players valued; season {f:.0%} played")
     for r in out[:15]:

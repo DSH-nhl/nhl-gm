@@ -1,0 +1,100 @@
+[
+  {
+    "date": "2026-12-10",
+    "title": "Braden Schneider for Ryan McLeod",
+    "teams": ["BUF", "NYR"],
+    "sides": {
+      "BUF": {"players": [8482073], "picks": []},
+      "NYR": {"players": [8480802], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "Nino Niederreiter for Ilya Lyubushkin",
+    "teams": ["NSH", "WPG"],
+    "sides": {
+      "NSH": {"players": [8475799], "picks": []},
+      "WPG": {"players": [8480950], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-11-22",
+    "title": "Dylan Larkin to Montreal",
+    "teams": ["MTL", "DET"],
+    "sides": {
+      "MTL": {"players": [8477946], "picks": [
+        {"label": "DET 2027 3rd", "keys": ["2027-3-DET"]},
+        {"label": "DET 2028 2nd (MTL later sent it to ANA)", "keys": ["2028-2-DET"]}
+      ]},
+      "DET": {"players": [8484799, 8481523, 8478470], "picks": [
+        {"label": "MTL 2027 1st (top-10 protected; if top 10, MTL 2028 1st instead)", "keys": ["2027-1-MTL", "2028-1-MTL"]},
+        {"label": "MTL 2029 1st (top-10 protected)", "keys": ["2029-1-MTL"]},
+        {"label": "MTL 2027 2nd", "keys": ["2027-2-MTL"]},
+        {"label": "MTL 2028 4th", "keys": ["2028-4-MTL"]}
+      ]}
+    },
+    "source": "https://www.nhl.com/news/canadiens-acquire-forward-dylan-larkin-from-the-detroit-red-wings"
+  },
+  {
+    "date": "2026-11-01",
+    "title": "Shane Wright for Matthew Wood",
+    "teams": ["NSH", "SEA"],
+    "sides": {
+      "NSH": {"players": [8483524], "picks": []},
+      "SEA": {"players": [8484241], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-10-23",
+    "title": "Connor Hellebuyck to New Jersey",
+    "teams": ["NJD", "WPG"],
+    "sides": {
+      "NJD": {"players": [8476945], "picks": []},
+      "WPG": {"players": [8482110, 8486030, 8475760, 8482076], "picks": [
+        {"label": "NJD 2029 2nd", "keys": ["2029-2-NJD"]},
+        {"label": "NJD 2027 7th", "keys": ["2027-7-NJD"]}
+      ]}
+    },
+    "source": "https://www.nhl.com/news/jets-acquire-mercer-command-and-more-from-devils"
+  },
+  {
+    "date": "2026-10-09",
+    "title": "Jayden Struble to Nashville",
+    "teams": ["NSH", "MTL"],
+    "sides": {
+      "NSH": {"players": [8481593], "picks": []},
+      "MTL": {"players": [], "picks": [
+        {"label": "VGK 2027 2nd (via NSH)", "keys": ["2027-2-VGK"]}
+      ]}
+    },
+    "source": "https://www.nhl.com/news/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-09-28",
+    "title": "Kirill Marchenko for Matthew Knies",
+    "teams": ["TOR", "CBJ"],
+    "sides": {
+      "TOR": {"players": [8480893, 8477425, 8478007], "picks": []},
+      "CBJ": {"players": [8482720, 8478904, 8482126], "picks": [
+        {"label": "Later of WPG's and CBJ's 2027 2nds", "keys": ["2027-2-WPG", "2027-2-CBJ"]}
+      ]}
+    },
+    "source": "https://www.nhl.com/mapleleafs/news/maple-leafs-complete-trade-with-columbus"
+  },
+  {
+    "date": "2026-09-01",
+    "title": "Luke Evangelista to New Jersey",
+    "teams": ["NJD", "NSH"],
+    "sides": {
+      "NJD": {"players": [8482146], "picks": []},
+      "NSH": {"players": [], "picks": [
+        {"label": "COL 2028 1st (conditional; can become COL 2029 1st)", "keys": ["2028-1-COL", "2029-1-COL"]},
+        {"label": "NJD 2028 2nd", "keys": ["2028-2-NJD"]}
+      ]}
+    },
+    "source": "https://www.espn.com/nhl/team/transactions/_/name/njd/new%20jersey-devils"
+  }
+]

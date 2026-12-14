@@ -6,7 +6,7 @@
   "use strict";
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
-  let D = null, PL = null, PBY = null;
+  let D = null, PL = null, PBY = null, TR = [];
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
   let plState = { grp: "all", team: "all", status: "all", q: "", n: 100, sort: "value", dir: -1 };
@@ -27,8 +27,74 @@
   function teamPlayers(abbr) {
     const ros = PL.players.filter((p) => p.team === abbr && p.status === "roster");
     const pro = PL.players.filter((p) => p.team === abbr && p.status === "prospect");
+    const oth = PL.players.filter((p) => p.team === abbr && p.status === "other");
     const sum = (a) => a.reduce((s, p) => s + p.value, 0);
-    return { ros, pro, rv: sum(ros), pv: sum(pro) };
+    return { ros, pro, oth, rv: sum(ros), pv: sum(pro), ov: sum(oth) };
+  }
+
+  /* ---- team types: how much each season counts ---- */
+  const MODES = {
+    win: { label: "Win now", short: "Win now", w: (n) => Math.pow(0.7, n), desc: "this season counts in full, next season 70%, and each later season 70% of the one before" },
+    bal: { label: "Balanced", short: "Balanced", w: (n) => Math.pow(0.9, n), desc: "each later season counts 10% less than the one before (the site's standard value)" },
+    reb: { label: "Rebuilding", short: "Rebuild", w: (n) => (n === 0 ? 0.4 : Math.pow(0.97, n)), desc: "this season counts only 40%, and each later season counts 3% less than the one before" },
+  };
+  const autoMode = (abbr) => { const t = team(abbr); return !t ? "bal" : t.playoff_prob >= 0.6 ? "win" : t.playoff_prob <= 0.25 ? "reb" : "bal"; };
+  const pVal = (p, mode) => (mode === "bal" ? p.value : p.s.reduce((a, v, n) => a + v * MODES[mode].w(n), 0));
+  let PF = null;                      // pick factor tables: PF[mode][year][pick]
+  function buildPickFactors() {
+    const tm = D.timing, scale = tm.season_games / 82;
+    PF = {};
+    for (const mode of Object.keys(MODES)) {
+      PF[mode] = {};
+      for (const y of [2027, 2028, 2029]) {
+        const mids = [], facs = [];
+        tm.tiers.forEach(([a, b], i) => {
+          mids.push(Math.log(Math.sqrt(a * Math.min(b, 234))));
+          facs.push(tm.shares[i].reduce((acc, x, j) => acc + x * MODES[mode].w(j + 1 + y - tm.first_draft), 0));
+        });
+        const arr = [0];
+        for (let p = 1; p <= 224; p++) {
+          const lp = Math.log(p);
+          let f;
+          if (lp <= mids[0]) f = facs[0];
+          else if (lp >= mids[mids.length - 1]) f = facs[facs.length - 1];
+          else { let i = 0; while (lp > mids[i + 1]) i++; const t = (lp - mids[i]) / (mids[i + 1] - mids[i]); f = facs[i] * (1 - t) + facs[i + 1] * t; }
+          arr.push(f * scale);
+        }
+        PF[mode][y] = arr;
+      }
+    }
+  }
+  const rowVal = (r, mode) => {
+    if (mode === "bal") return r.value;
+    const p = Math.min(224, Math.max(1, Math.round(r.avg_overall)));
+    return r.value * PF[mode][r.year][p] / PF.bal[r.year][p];
+  };
+  const pickKey = (r) => `${r.year}-${r.round}-${r.original}`;
+  function teamPickAssets(abbr) {
+    const g = {};
+    D.picks.filter((r) => r.owner === abbr).forEach((r) => { (g[pickKey(r)] = g[pickKey(r)] || []).push(r); });
+    return Object.entries(g).map(([k, rows]) => {
+      const r0 = rows[0];
+      const prob = rows.reduce((a, r) => a + r.prob, 0);
+      return { kind: "k", id: k, rows, year: r0.year, round: r0.round, original: r0.original, prob,
+        label: `${r0.year} ${roundName(r0.round)}${r0.original === abbr ? "" : " (" + r0.original + ")"}`,
+        sub: prob < 0.995 ? `conditional · ${pctSmart(prob)} chance` : `avg. pick ${fmt1(r0.avg_overall)}`,
+        val: (mode) => rows.reduce((a, r) => a + rowVal(r, mode), 0) };
+    }).sort((a, b) => a.year - b.year || a.round - b.round);
+  }
+  function playerAsset(p) {
+    return { kind: "p", id: String(p.id), label: p.name, sub: `${POS[p.pos] || p.pos} · ${fmt1(p.age)}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/injured" : ""}`, val: (mode) => pVal(p, mode) };
+  }
+  function teamAssets(abbr) {
+    const pl = PL.players.filter((p) => p.team === abbr).sort((a, b) => b.value - a.value).map(playerAsset);
+    return pl.concat(teamPickAssets(abbr));
+  }
+  const GRADES = [[0.30, "A+", "Big win"], [0.15, "A", "Win"], [0.05, "B+", "Slight win"], [-0.05, "B", "Fair"], [-0.15, "C", "Slight loss"], [-0.30, "D", "Loss"], [-Infinity, "F", "Big loss"]];
+  function grade(gets, gives) {
+    const r = (gets - gives) / (Math.max(gets, gives) + 10);   // +10 keeps small trades from swinging to extremes
+    const g = GRADES.find(([t]) => r >= t);
+    return { letter: g[1], word: g[2], r };
   }
 
   function pickEquiv(v) {
@@ -64,7 +130,7 @@
     const rows = D.teams.map((t) => {
       const tp = teamPlayers(t.team);
       const picks = pickTotal(t);
-      return { t, roster: tp.rv, prospects: tp.pv, picks, total: tp.rv + tp.pv + picks };
+      return { t, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks, total: tp.rv + tp.pv + tp.ov + picks };
     });
     const k = boardSort.key;
     const val = (r) => (k === "team" ? r.t.name : k === "pts" ? r.t.pts : r[k]);
@@ -75,19 +141,20 @@
       <h1>Team value</h1>
       <p class="lede">Every team's players, prospects and draft picks, in one unit: <b>trade value</b>, the point shares (standings points) each is expected to add from today on, with each later season counted 10% less. Tap a team for its roster, prospects and picks.</p>
       <div class="tablewrap"><table>
-        <thead><tr>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
+        <thead><tr>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr class="click" data-team="${r.t.team}">
             <td class="l"><div class="teamcell"><b>${esc(r.t.name)}</b><span>${r.t.w}-${r.t.l}-${r.t.otl} · ${r.t.pts} pts</span></div></td>
             <td class="num hide-sm">${r.t.pts}</td>
             <td class="num hide-sm">${fmt1(r.roster)}</td>
             <td class="num hide-sm">${fmt1(r.prospects)}</td>
+            <td class="num hide-sm">${fmt1(r.other)}</td>
             <td class="num">${fmt1(r.picks)}</td>
             <td class="num"><b>${fmt1(r.total)}</b></td>
             <td class="hide-sm"><div class="bar" aria-hidden="true"><i style="width:${(100 * r.total / max).toFixed(1)}%"></i></div></td>
           </tr>`).join("")}
         </tbody></table></div>
-      <p class="small muted">Player values count a player's whole expected future, not just his current contract, because contract data isn't connected yet. Roster = current NHL roster; Prospects = the team's prospect list.</p>`;
+      <p class="small muted">Player values count a player's whole expected future, not just his current contract, because contract data isn't connected yet. Roster = current NHL roster. Prospects = the team's prospect list plus unsigned draft picks it holds. Other = players in the minors or on injured reserve who played in the NHL recently.</p>`;
     app.querySelectorAll("th[data-sort]").forEach((h) => h.onclick = () => {
       const key = h.dataset.sort;
       boardSort = boardSort.key === key ? { key, dir: -boardSort.dir } : { key, dir: key === "team" ? 1 : -1 };
@@ -105,7 +172,7 @@
         <td class="num hide-sm">${p.gp}</td>
         <td class="num hide-sm">${p.grp === "G" ? "–" : p.g + "-" + p.a}</td>
         <td class="num">${fmt1(p.ps)}</td>
-        <td class="num hide-sm">${fmt1(p.proj[1])}</td>
+        <td class="num hide-sm">${fmt1(p.s[1] || 0)}</td>
         <td class="num"><b>${fmt1(p.value)}</b></td>
       </tr>`).join("");
   }
@@ -166,12 +233,16 @@
         <div class="stat"><div class="k">Makes playoffs</div><div class="v">${pctSmart(t.playoff_prob)}</div><div class="s">of simulated seasons</div></div>
         <div class="stat"><div class="k">Roster value</div><div class="v">${fmt1(tp.rv)}</div><div class="s">${tp.ros.length} players</div></div>
         <div class="stat"><div class="k">Prospect value</div><div class="v">${fmt1(tp.pv)}</div><div class="s">${tp.pro.length} prospects</div></div>
+        <div class="stat"><div class="k">Team type (auto)</div><div class="v" style="font-size:18px">${MODES[autoMode(abbr)].label}</div><div class="s">from playoff odds; used for trade grades</div></div>
         <div class="stat"><div class="k">Pick value, 2027–29</div><div class="v">${fmt1(picksV)}</div><div class="s">own 2027 1st: avg. pick ${fmt1(t.exp_slot_2027)}</div></div>
       </div>
       <h2>Roster</h2>
       <div class="tablewrap"><table>${playerHead()}<tbody>${playerRows(tp.ros.slice().sort((a, b) => b.value - a.value))}</tbody></table></div>
+      <p><a class="btn" href="#/trade?a=${abbr}">Build a trade with ${esc(t.name)}</a></p>
       <h2>Prospects</h2>
       <div class="tablewrap"><table>${playerHead()}<tbody>${tp.pro.length ? playerRows(tp.pro.slice().sort((a, b) => b.value - a.value)) : `<tr><td class="l muted" colspan="7">No prospects listed.</td></tr>`}</tbody></table></div>
+      ${tp.oth.length ? `<h2>Others in the organization</h2><p class="small muted">In the minors or on injured reserve, with recent NHL games. ${fmt1(tp.ov)} in total.</p>
+      <div class="tablewrap"><table>${playerHead()}<tbody>${playerRows(tp.oth.slice().sort((a, b) => b.value - a.value))}</tbody></table></div>` : ""}
       <h2>Draft picks</h2>
       <div class="card">
         <div class="muted small">Where this team's own 2027 first-round pick lands across ${D.sims.toLocaleString()} simulated seasons (lottery included). #1 pick ${pctSmart(t.first_pick_prob)} · top 3 ${pctSmart(top3)}</div>
@@ -204,7 +275,7 @@
     const s = plState;
     let list = PL.players.filter((p) =>
       (s.grp === "all" || p.grp === s.grp) && (s.team === "all" || p.team === s.team) &&
-      (s.status === "all" || p.status === s.status) &&
+      (s.status === "all" ? p.status !== "other" : p.status === s.status) &&
       (!s.q || p.name.toLowerCase().includes(s.q.toLowerCase())));
     const shown = list.slice(0, s.n);
     const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-${key}="${v}" aria-pressed="${s[key] === v}">${l}</button>`).join("")}</div>`;
@@ -214,13 +285,13 @@
       <p class="lede">Every NHL player and prospect, ranked by trade value: the point shares he is expected to add from today on, each later season counted 10% less. Picks use the same unit, so a player worth 25 is worth about as much as a pick worth 25.</p>
       <div class="controls">
         ${seg("grp", [["all", "All"], ["F", "F"], ["D", "D"], ["G", "G"]])}
-        ${seg("status", [["all", "All"], ["roster", "NHL roster"], ["prospect", "Prospects"]])}
+        ${seg("status", [["all", "All"], ["roster", "NHL roster"], ["prospect", "Prospects"], ["other", "Minors/IR"]])}
         <select class="search" id="teamsel" aria-label="Team"><option value="all">All teams</option>${teamsSorted.map((t) => `<option value="${t.team}" ${s.team === t.team ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
         <input class="search" id="q" type="search" placeholder="Search player" value="${esc(s.q)}" aria-label="Search player">
       </div>
       <div class="tablewrap"><table>${playerHead({ rank: true })}<tbody>${playerRows(shown, { rank: true, team: true })}</tbody></table></div>
       ${list.length > s.n ? `<p><button class="more" id="more">Show more (${list.length - s.n} left)</button></p>` : ""}
-      <p class="small muted">GP, G-A and PS are this season. Next yr = projected point shares in 2027–28. Rank is league-wide.</p>`;
+      <p class="small muted">GP, G-A and PS are this season. Next yr = projected point shares in 2027–28. Rank is league-wide. Point shares rate high-scoring defencemen very highly, so they rank higher here than in most lists (see Method).</p>`;
     app.querySelectorAll("[data-grp]").forEach((b) => b.onclick = () => { s.grp = b.dataset.grp; s.n = 100; renderPlayers(); });
     app.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => { s.status = b.dataset.status; s.n = 100; renderPlayers(); });
     app.querySelector("#teamsel").onchange = (e) => { s.team = e.target.value; s.n = 100; renderPlayers(); };
@@ -233,7 +304,7 @@
 
   function projChart(p) {
     const labels = ["Rest of 26–27", "27–28", "28–29", "29–30", "30–31", "31–32"];
-    const vals = p.proj;
+    const vals = [0, 1, 2, 3, 4, 5].map((i) => p.s[i] || 0);
     const W = chartW(), H = W < 500 ? 200 : 230, m = { l: 34, r: 8, t: 18, b: 30 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const ymax = Math.max(2, ...vals) * 1.15;
@@ -263,7 +334,7 @@
       <h1>${esc(p.name)}</h1>
       <p class="lede">${POS[p.pos] || p.pos} · age ${fmt1(p.age)} · <a href="#/team/${p.team}">${esc(t ? t.name : p.team)}</a>${p.status === "prospect" ? " (prospect)" : ""} · Drafted: ${dr}</p>
       <div class="stats">
-        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">#${p.rank} of ${PL.players.length}</div></div>
+        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.rank ? `#${p.rank} of ${PL.players.filter((x) => x.status !== "other").length}` : "not ranked (minors/injured)"}</div></div>
         <div class="stat"><div class="k">Equal to</div><div class="v" style="font-size:16px;line-height:1.3">${pickEquiv(p.value)}</div><div class="s">in trade value</div></div>
         <div class="stat"><div class="k">This season</div><div class="v">${fmt1(p.ps)}</div><div class="s">point shares in ${p.gp} GP${p.grp !== "G" && p.gp ? ` · ${p.g}G ${p.a}A` : ""}</div></div>
         <div class="stat"><div class="k">Last season</div><div class="v">${fmt1(p.ps_last)}</div><div class="s">point shares in ${p.gp_last} GP</div></div>
@@ -274,11 +345,186 @@
         <div class="chart">${projChart(p)}</div>
         <details class="tableview"><summary>Show as table</summary>
           <div class="tablewrap"><table><thead><tr><th class="l">Season</th><th>Projected PS</th></tr></thead><tbody>
-          ${p.proj.map((v, i) => `<tr><td class="l">${i === 0 ? "Rest of 2026–27" : seasonLabel(2026 + i)}</td><td class="num">${fmt1(v)}</td></tr>`).join("")}
+          ${[0, 1, 2, 3, 4, 5].map((i) => `<tr><td class="l">${i === 0 ? "Rest of 2026–27" : seasonLabel(2026 + i)}</td><td class="num">${fmt1(p.s[i] || 0)}</td></tr>`).join("")}
           </tbody></table></div></details>
       </div>
+      <h2>Value to different teams</h2>
+      <div class="stats">
+        ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
+      </div>
+      <p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a></p>
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
     window.scrollTo(0, 0);
+  }
+
+
+  /* ---------------- Trade builder ---------------- */
+  function parseQuery(h) {
+    const q = {};
+    const i = h.indexOf("?");
+    if (i < 0) return q;
+    h.slice(i + 1).split("&").forEach((kv) => { const [k, v] = kv.split("="); if (k) q[k] = decodeURIComponent(v || ""); });
+    return q;
+  }
+  let TS = null;   // trade state
+  function tradeFromHash() {
+    const q = parseQuery(location.hash);
+    const valid = (a) => D.teams.some((t) => t.team === a);
+    const a = valid(q.a) ? q.a : null, b = valid(q.b) && q.b !== a ? q.b : null;
+    return {
+      a, b,
+      ma: MODES[q.ma] ? q.ma : (a ? autoMode(a) : "bal"),
+      mb: MODES[q.mb] ? q.mb : (b ? autoMode(b) : "bal"),
+      ga: (q.ga || "").split(".").filter(Boolean), gb: (q.gb || "").split(".").filter(Boolean),
+      open: null, q: "",
+    };
+  }
+  function tradeHash() {
+    const parts = [];
+    if (TS.a) parts.push("a=" + TS.a);
+    if (TS.b) parts.push("b=" + TS.b);
+    if (TS.a) parts.push("ma=" + TS.ma);
+    if (TS.b) parts.push("mb=" + TS.mb);
+    if (TS.ga.length) parts.push("ga=" + TS.ga.join("."));
+    if (TS.gb.length) parts.push("gb=" + TS.gb.join("."));
+    return "#/trade" + (parts.length ? "?" + parts.join("&") : "");
+  }
+  function setTradeHash() { history.replaceState(null, "", tradeHash()); }
+  function assetById(team, code) {
+    if (!team) return null;
+    return teamAssets(team).find((x) => x.kind + x.id === code) || null;
+  }
+  function sideSum(team, codes, mode) {
+    return codes.map((c) => assetById(team, c)).filter(Boolean).reduce((a, x) => a + x.val(mode), 0);
+  }
+
+  function renderTrade() {
+    setTab("trade");
+    const hasQ = location.hash.includes("?");
+    if (!TS) TS = tradeFromHash();
+    else if (hasQ) { const fresh = tradeFromHash(); if (fresh.a !== TS.a || fresh.b !== TS.b || fresh.ga.join() !== TS.ga.join() || fresh.gb.join() !== TS.gb.join() || fresh.ma !== TS.ma || fresh.mb !== TS.mb) TS = fresh; }
+    else setTradeHash();          // plain tab link: keep the trade in progress
+    const teamsSorted = D.teams.slice().sort((x, y) => cmp(x.name, y.name));
+    const side = (key) => {
+      const abbr = TS[key], mode = TS["m" + key], gives = TS["g" + key];
+      const other = key === "a" ? TS.b : TS.a;
+      const assets = gives.map((c) => assetById(abbr, c)).filter(Boolean);
+      const opts = teamsSorted.filter((t) => t.team !== other).map((t) => `<option value="${t.team}" ${t.team === abbr ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+      let picker = "";
+      if (abbr && TS.open === key) {
+        const q = TS.q.toLowerCase();
+        const list = teamAssets(abbr).filter((x) => !gives.includes(x.kind + x.id) && (!q || x.label.toLowerCase().includes(q))).slice(0, 60);
+        picker = `<div class="picker">
+          <input class="search" id="pq" type="search" placeholder="Search ${esc(team(abbr).name)} players and picks" value="${esc(TS.q)}" aria-label="Search assets">
+          <div class="plist">${list.map((x) => `<button class="pitem" data-add="${key}" data-code="${x.kind + x.id}"><span><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></span><span class="num">${fmt1(x.val("bal"))}</span></button>`).join("") || `<p class="muted small">Nothing matches.</p>`}</div>
+          <button class="linkbtn" data-close="1">Done</button></div>`;
+      }
+      return `<div class="card tside">
+        <label class="small muted" for="sel${key}">${key === "a" ? "Team 1" : "Team 2"}</label>
+        <select class="search wide" id="sel${key}" data-team="${key}"><option value="">Choose a team</option>${opts}</select>
+        ${abbr ? `<div class="seg modeseg" role="group" aria-label="Team type">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${key}" data-m="${k}" aria-pressed="${mode === k}">${m.short}</button>`).join("")}</div>
+        <div class="small muted" style="margin:6px 0 8px">${esc(team(abbr).name)} sends:</div>
+        <div class="chips">${assets.map((x) => `<span class="chip"><span><b>${esc(x.label)}</b><small>${esc(x.sub)} · ${fmt1(x.val("bal"))}</small></span><button aria-label="Remove ${esc(x.label)}" data-rm="${key}" data-code="${x.kind + x.id}">×</button></span>`).join("") || `<span class="muted small">Nothing yet.</span>`}</div>
+        ${TS.open === key ? picker : `<button class="more" data-open="${key}">+ Add player or pick</button>`}` : ""}
+      </div>`;
+    };
+    let result = "";
+    if (TS.a && TS.b && (TS.ga.length || TS.gb.length)) {
+      const res = (me, them) => {
+        const mode = TS["m" + me];
+        const gives = sideSum(TS[me], TS["g" + me], mode), gets = sideSum(TS[them], TS["g" + them], mode);
+        return { gives, gets, g: grade(gets, gives), mode };
+      };
+      const ra = res("a", "b"), rb = res("b", "a");
+      const balA = sideSum(TS.a, TS.ga, "bal"), balB = sideSum(TS.b, TS.gb, "bal");
+      const gap = balA - balB;                 // >0: A sends more
+      let even = "";
+      if (Math.abs(gap) > Math.max(2, 0.08 * Math.max(balA, balB))) {
+        const short = gap > 0 ? "b" : "a";     // side that should add
+        const abbr = TS[short], need = Math.abs(gap);
+        const cands = teamAssets(abbr).filter((x) => !TS["g" + short].includes(x.kind + x.id))
+          .map((x) => ({ x, d: Math.abs(x.val("bal") - need) })).filter((o) => o.x.val("bal") <= need * 1.35)
+          .sort((p, q) => p.d - q.d).slice(0, 3);
+        if (cands.length) even = `<div class="small" style="margin-top:10px">To even it out, ${esc(team(abbr).name)} could add about ${fmt1(need)}: ${cands.map((o) => `<button class="chipbtn" data-add="${short}" data-code="${o.x.kind + o.x.id}">${esc(o.x.label)} (${fmt1(o.x.val("bal"))})</button>`).join(" ")}</div>`;
+      }
+      const card = (me, r) => `<div class="gcard">
+        <div class="grade g${r.g.letter.replace("+", "p")}">${r.g.letter}</div>
+        <div><b>${esc(team(TS[me]).name)}</b> <span class="muted small">(${MODES[r.mode].label})</span><br>
+        <span class="small">${r.g.word}: gets ${fmt1(r.gets)}, gives ${fmt1(r.gives)}</span></div></div>`;
+      result = `<div class="card result">
+        <h2 style="margin-top:0">Trade grade</h2>
+        ${card("a", ra)}${card("b", rb)}
+        <div class="small muted" style="margin-top:8px">Standard (balanced) value: ${esc(team(TS.a).name)} sends ${fmt1(balA)}, ${esc(team(TS.b).name)} sends ${fmt1(balB)}.</div>
+        ${even}
+        <p style="margin:12px 0 0"><button class="more" id="share">Copy link to this trade</button> <span class="small muted" id="shared"></span></p>
+      </div>`;
+    }
+    app.innerHTML = `
+      <h1>Build a trade</h1>
+      <p class="lede">Pick two teams and what each one sends. Each team's side is graded with its own team type: a contender counts this season and next the most, a rebuilding team counts the future most, so both teams can come out ahead. Salary cap isn't checked yet (no contract data).</p>
+      <div class="tgrid">${side("a")}${side("b")}</div>
+      ${result}
+      <p class="small muted">Grades compare what a team gets with what it gives, in its own team-type value, as a share of the bigger side plus 10: within ±5% is Fair (B); +5% Slight win (B+), +15% Win (A), +30% Big win (A+), and the same steps down to F.</p>`;
+
+    app.querySelectorAll("select[data-team]").forEach((el) => el.onchange = () => {
+      const k = el.dataset.team; TS[k] = el.value || null; TS["g" + k] = []; TS["m" + k] = TS[k] ? autoMode(TS[k]) : "bal"; TS.open = null; setTradeHash(); renderTrade();
+    });
+    app.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { TS["m" + b.dataset.mode] = b.dataset.m; setTradeHash(); renderTrade(); });
+    app.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { TS.open = b.dataset.open; TS.q = ""; renderTrade(); const i = app.querySelector("#pq"); if (i) i.focus(); });
+    app.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { TS.open = null; renderTrade(); });
+    app.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { const k = b.dataset.add; TS["g" + k].push(b.dataset.code); setTradeHash(); renderTrade(); });
+    app.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { const k = b.dataset.rm; TS["g" + k] = TS["g" + k].filter((c) => c !== b.dataset.code); setTradeHash(); renderTrade(); });
+    const pq = app.querySelector("#pq");
+    if (pq) pq.oninput = () => { TS.q = pq.value; clearTimeout(pq._t); pq._t = setTimeout(() => { renderTrade(); const n = app.querySelector("#pq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); };
+    const share = app.querySelector("#share");
+    if (share) share.onclick = () => {
+      const url = location.href;
+      const done = (ok) => { app.querySelector("#shared").textContent = ok ? "Link copied." : url; };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done(true), () => done(false)); else done(false);
+    };
+  }
+
+  /* ---------------- Real trades ---------------- */
+  function realSide(tr, abbr, mode) {
+    const side = tr.sides[abbr];
+    const items = [];
+    side.players.forEach((id) => { const p = PBY[id]; items.push({ label: p ? p.name : "Player " + id, sub: p ? `${POS[p.pos] || p.pos} · ${fmt1(p.age)}` : "not valued", v: p ? pVal(p, mode) : 0, vb: p ? p.value : 0, link: p ? "#/player/" + id : null }); });
+    side.picks.forEach((g) => {
+      let v = 0, vb = 0;
+      g.keys.forEach((k) => {
+        const rows = D.picks.filter((r) => pickKey(r) === k);
+        const mine = rows.filter((r) => r.owner === abbr);
+        (mine.length ? mine : rows).forEach((r) => { v += rowVal(r, mode); vb += r.value; });
+      });
+      items.push({ label: g.label, sub: "draft pick", v, vb });
+    });
+    return { items, total: items.reduce((a, x) => a + x.v, 0), totalBal: items.reduce((a, x) => a + x.vb, 0) };
+  }
+  function renderRealTrades() {
+    setTab("trades");
+    const cards = TR.map((tr) => {
+      const [a, b] = tr.teams;
+      const ma = autoMode(a), mb = autoMode(b);
+      const A = realSide(tr, a, ma), B = realSide(tr, b, mb);           // what each team received
+      const Ab = realSide(tr, b, ma), Ba = realSide(tr, a, mb);         // what each gave, in its own mode
+      const ga = grade(A.total, Ab.total), gb = grade(B.total, Ba.total);
+      const col = (abbr, S, g, mode) => `<div class="tcol">
+        <div class="gcard"><div class="grade g${g.letter.replace("+", "p")}">${g.letter}</div><div><b>${esc(tname(abbr))}</b><br><span class="small muted">${g.word} · ${MODES[mode].label}</span></div></div>
+        <div class="small muted" style="margin:6px 0 2px">Received (value ${fmt1(S.totalBal)})</div>
+        <ul class="alist">${S.items.map((x) => `<li>${x.link ? `<a href="${x.link}">${esc(x.label)}</a>` : esc(x.label)} <span class="muted">${fmt1(x.vb)}</span></li>`).join("")}</ul></div>`;
+      const q = `a=${a}&b=${b}&ma=${ma}&mb=${mb}`;
+      return `<div class="card">
+        <div class="small muted">${new Date(tr.date + "T12:00:00Z").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</div>
+        <h2 style="margin:2px 0 10px">${esc(tr.title)}</h2>
+        <div class="tgrid">${col(a, A, ga, ma)}${col(b, B, gb, mb)}</div>
+        <p class="small" style="margin:8px 0 0"><a href="${tr.source}" target="_blank" rel="noopener">Trade details</a></p>
+      </div>`;
+    }).join("");
+    app.innerHTML = `
+      <h1>Real trades, graded</h1>
+      <p class="lede">Recent NHL trades, graded with today's values, so a grade can change as players play and the standings move. Each team is graded with its team type from its playoff odds (win now above 60%, rebuilding below 25%). The numbers next to each asset are standard (balanced) trade value.</p>
+      ${cards}
+      <p class="small muted">Players are valued as they are now, on their new teams. A pick that has changed hands again since the trade is valued in full.</p>`;
   }
 
   /* ---------------- Standings & lottery ---------------- */
@@ -372,12 +618,16 @@
       <h2>3. Pick values</h2>
       <p>Each overall pick has a career value from the regression in "When Losing Pays": <code>114.2 − 40.76 ln(pick) + 3.73 [ln(pick)]²</code>. Its trade value spreads that career over the seasons after the draft the way the careers of players drafted 2005–2010 actually unfolded, then applies the same 10%-per-season discount. A 2027 #1 pick is worth about ${fmt1(D.curve[0].trade[0])} in trade value; a 2027 #32 pick about ${fmt1(D.curve[31].trade[0])}.</p>
       <p>Pick numbers aren't known until the season ends, so the rest of the season is simulated ${D.sims.toLocaleString()} times (${st.remaining_games} games remain). Each team's strength is its share of goals this season, pulled toward league average as if it had also played ${st.k_regress} games at a .500 pace. Home teams get a small edge and about ${Math.round(st.p_ot * 100)}% of games go to overtime. Each simulated season sets the playoff field, plays the playoffs and draws the 2027 lottery under the current rules: two drawings, the worst team's 18.5% odds, a 10-spot limit on moving up, and no team moving up by lottery more than twice in five years. Rounds 2–7 follow reverse standings. For 2028 and 2029, each season's ranking is a noisy copy of the year before (correlation ${st.rho}), then its own lottery.</p>
-      <h2>4. Who owns each pick</h2>
+      <h2>4. Trade grades and team types</h2>
+      <p>A trade is graded for each team by comparing the value it gets with the value it gives. Teams value time differently, so each side uses a team type:</p>
+      <ul>${Object.values(MODES).map((m) => `<li><b>${m.label}:</b> ${m.desc}.</li>`).join("")}</ul>
+      <p>The site picks a type from playoff odds (win now above 60%, rebuilding below 25%, balanced otherwise), and you can change it in the trade builder. A grade is the difference divided by the bigger side plus 10 (the extra 10 keeps small trades from swinging to extreme grades): within ±5% is Fair (B), then Slight win/loss (B+/C) at 5%, Win/Loss (A/D) at 15%, and Big win/loss (A+/F) at 30%.</p>
+      <h2>5. Who owns each pick</h2>
       <p>Traded picks are moved to their current owner using public trade records as of ${new Date(D.ownership_as_of + "T12:00:00Z").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}. Conditional picks are settled inside each simulated season. Conditions modeled:</p>
       <ul>${D.conditions.map((c) => `<li class="small">${esc(c)}</li>`).join("")}</ul>
       <h2>Limits</h2>
       <ul>
-        <li><b>No contracts yet.</b> Values count a player's whole expected future, not just the years his team controls him, and ignore salary and cap hit.</li>
+        <li><b>No contracts yet.</b> Values count a player's whole expected future, not just the years his team controls him, and ignore salary and cap hit. The trade builder doesn't check the salary cap.</li>
         <li>Point shares reward offence and ice time. They rate high-scoring defencemen very well and can miss defensive value that doesn't show up in goals against or plus-minus.</li>
         <li>Prospect values use draft position and NHL games, not junior or college stats yet.</li>
         <li>Team strength uses this season's goals only. Pick ownership is compiled by hand; rounds 2–7 may miss very recent trades.</li>
@@ -394,6 +644,8 @@
     if ((m = h.match(/^#\/team\/([A-Z]{3})/))) renderTeam(m[1]);
     else if ((m = h.match(/^#\/player\/(\d+)/))) renderPlayer(+m[1]);
     else if (h.startsWith("#/players")) renderPlayers();
+    else if (h.startsWith("#/trades")) renderRealTrades();
+    else if (h.startsWith("#/trade")) renderTrade();
     else if (h.startsWith("#/standings")) renderStandings();
     else if (h.startsWith("#/chart")) renderChart();
     else if (h.startsWith("#/method")) renderMethod();
@@ -403,8 +655,10 @@
   Promise.all([
     fetch("data/picks.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("data/players.json", { cache: "no-cache" }).then((r) => r.json()),
-  ]).then(([d, pl]) => {
-    D = d; PL = pl;
+    fetch("data/trades.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => []),
+  ]).then(([d, pl, tr]) => {
+    D = d; PL = pl; TR = tr;
+    buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));
     const when = new Date(d.standings_as_of);
     document.getElementById("updated").textContent = "Updated " + when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
