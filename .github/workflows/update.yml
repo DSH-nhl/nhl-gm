@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: data-commit
   cancel-in-progress: false
 
 jobs:
@@ -33,4 +33,5 @@ jobs:
           git add -A data docs 2>/dev/null || git add -A data
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q origin main
           git push
