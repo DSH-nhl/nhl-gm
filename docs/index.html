@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL Pick Values</title>
+<meta name="description" content="What every NHL team's 2027, 2028 and 2029 draft picks are worth, updated from the live standings.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a href="#/" class="logo">NHL Pick Values</a>
+    <span class="updated" id="updated">Loading…</span>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#/" data-tab="board">Picks</a>
+    <a href="#/standings" data-tab="standings">Standings</a>
+    <a href="#/chart" data-tab="chart">Value chart</a>
+    <a href="#/method" data-tab="method">Method</a>
+  </nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="tip" class="tip" role="status" aria-live="polite" hidden></div>
+<footer class="foot">
+  Independent fan project, not affiliated with the NHL or its teams. Values are model estimates.
+  Data: NHL public stats feed; pick ownership compiled from public trade records.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
