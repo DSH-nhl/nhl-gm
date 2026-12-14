@@ -1,6 +1,10 @@
 name: Probe data APIs
 on:
   workflow_dispatch:
+    inputs:
+      groups:
+        description: "Which APIs to probe (pp, ep, nhl)"
+        default: "pp,ep"
 permissions:
   contents: read
 jobs:
@@ -15,4 +19,4 @@ jobs:
         env:
           PUCKPEDIA_API_KEY: ${{ secrets.PUCKPEDIA_API_KEY }}
           EP_API_KEY: ${{ secrets.EP_API_KEY }}
-        run: python pipeline/probe_apis.py
+        run: python pipeline/probe_apis.py "${{ inputs.groups }}"

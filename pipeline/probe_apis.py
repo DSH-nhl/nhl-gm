@@ -6,6 +6,7 @@ data layout can be checked. Keys come only from environment variables
 """
 import json
 import os
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -58,15 +59,24 @@ def get(url, headers=None, cap=3500):
 
 
 def main():
+    groups = (sys.argv[1] if len(sys.argv) > 1 else "pp,ep").split(",")
     print("PuckPedia key present:", bool(PP), "| Elite Prospects key present:", bool(EP))
-    if PP:
+    if "nhl" in groups:
+        w = "https://api-web.nhle.com/v1"
+        get(f"{w}/draft/rankings/now", cap=1500)
+        get(f"{w}/player/8484801/landing", cap=6000)
+        get("https://records.nhl.com/site/api/draft?cayenneExp=draftYear=2015&limit=2", cap=2500)
+        get(f"{w}/draft/picks/2015/all", cap=1500)
+        get("https://api.nhle.com/stats/rest/en/skater/summary?limit=2&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=2000)
+        get("https://api.nhle.com/stats/rest/en/goalie/summary?limit=1&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=1500)
+    if PP and "pp" in groups:
         q = urllib.parse.quote(PP)
         base = "https://puckpedia.com/api/v3"
         get(f"{base}/players?api_key={q}&limit=2")
         get(f"{base}/teams?api_key={q}&limit=2")
         get(f"{base}/players?api_key={q}&limit=2&page=2")
         get(f"{base}/contracts?api_key={q}&limit=1", cap=600)
-    if EP:
+    if EP and "ep" in groups:
         h = {"X-Api-Key": EP}
         base = "https://api.eliteprospects.com/v1"
         get(f"{base}/leagues?limit=2", h)
