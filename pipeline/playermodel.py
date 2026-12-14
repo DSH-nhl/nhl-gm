@@ -89,6 +89,33 @@ def replacement_levels(st, players, tgp):
 
 class Panel(collections.defaultdict):
     rep = None
+    rep_sv = None
+
+
+def goalie_replacement(st, players):
+    """League save % by season, and replacement save % = league save % plus
+    how far below the league goalies with 5-20 GP (call-ups) were, pooled over
+    +-2 seasons. Measured relative to each season's league save % so a
+    high- or low-scoring season doesn't move it."""
+    lg = collections.defaultdict(lambda: [0, 0])
+    for (pid, s), v in st.items():
+        if players[str(pid)]["pos"] == "G" and v["sa"]:
+            lg[s][0] += v["sa"]; lg[s][1] += v["ga"]
+    lgsv = {s: (1 - lg[s][1] / lg[s][0]) if lg[s][0] else None for s in SEASONS}
+    rp = collections.defaultdict(lambda: [0, 0.0])        # shots, goals allowed above league rate
+    for (pid, s), v in st.items():
+        if players[str(pid)]["pos"] == "G" and v["sa"] and REP_GP[0] <= v["gp"] <= REP_GP[1]:
+            rp[s][0] += v["sa"]; rp[s][1] += v["ga"] - v["sa"] * (1 - lgsv[s])
+    out = {}
+    for s in SEASONS:
+        i = IDX[s]
+        sa = xg = 0.0
+        for ss in SEASONS[max(0, i - 2): i + 3]:
+            if ss == SEASONS[-1]:
+                continue                  # the season in progress is too early to use
+            sa += rp[ss][0]; xg += rp[ss][1]
+        out[s] = {"lg": lgsv[s], "rep": lgsv[s] - xg / sa if sa and lgsv[s] else None}
+    return out
 
 
 def build_panel(players, teams):
@@ -98,16 +125,28 @@ def build_panel(players, teams):
     st = psmod.season_table(rows)
     tgp = team_games(teams)
     rep = replacement_levels(st, players, tgp)
+    rsv = goalie_replacement(st, players)
     panel = Panel(dict)                         # pid -> season -> rec
     for (pid, s), v in st.items():
         f = 82.0 / tgp[s]
         g = psmod.group(players[str(pid)]["pos"])
         gpf = min(1.0, v["gp"] / tgp[s])
-        panel[pid][s] = {"ps82": v["ps"] * f - rep[(s, g)] * v["gp"] * f / 82, "raw82": v["ps"] * f,
+        if g == "G":
+            # Goalies: goals saved above a replacement (call-up) goalie on the
+            # same shots, converted to standings points at the league's goals
+            # per point. Full credit for every save, unlike point shares'
+            # 2-of-7 split.
+            gsar = v["sa"] * (1 - rsv[s]["rep"]) - v["ga"] if v["sa"] else 0.0
+            val82 = gsar / v["mgpp"] * f
+        else:
+            val82 = v["ps"] * f - rep[(s, g)] * v["gp"] * f / 82
+        panel[pid][s] = {"ps82": val82, "raw82": v["ps"] * f,
+                         "sa": v["sa"], "ga": v["ga"],
                          "gpf": gpf, "ps": v["ps"], "rep": rep[(s, g)],
                          "gp": v["gp"], "g": v["g"], "a": v["a"], "toi": v["toi"],
                          "ops": v["ops"], "dps": v["dps"], "gps": v["gps"], "teams": v["teams"]}
     panel.rep = rep
+    panel.rep_sv = rsv
     return panel, tgp, rows
 
 

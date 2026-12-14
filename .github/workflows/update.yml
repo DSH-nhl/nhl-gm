@@ -25,6 +25,8 @@ jobs:
         run: python pipeline/fetch.py
       - name: Refresh active players
         run: python pipeline/fetch_history.py --active-only
+      - name: Projected lines from recent games
+        run: python pipeline/lines.py || echo "lines step failed; keeping yesterday's lines"
       - name: Compute player values
         run: python pipeline/players.py
       - name: Compute pick values

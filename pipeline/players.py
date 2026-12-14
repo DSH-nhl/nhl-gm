@@ -31,6 +31,7 @@ import numpy as np
 import playermodel as pm
 import pointshares as psmod
 import prospects as prmod
+import goalies as gmod
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HIST = ROOT / "data" / "raw" / "history"
@@ -44,11 +45,9 @@ HORIZON = 19                 # future seasons after this one
 TIERS = [(1, 3), (4, 10), (11, 20), (21, 32), (33, 64), (65, 100), (101, 150), (151, 300)]
 COHORT = range(2005, 2011)   # drafts with long enough careers observed
 GP_BUCKETS = [(0, 0), (1, 29), (30, 81)]
-# Point shares give goalies 2 of the 7 shares of credit for goals prevented
-# (a fixed split chosen by Hockey-Reference), which makes even the best
-# goalies look like middle-six forwards. Goalies' above-replacement point
-# shares are counted at 4 of 7 instead: a judgment call, easy to change here.
-GOALIE_CREDIT = 2.0
+# Goalies are valued by goals saved above a call-up goalie (playermodel.py,
+# goalies.py), not point shares; this multiplier stays at 1.
+GOALIE_CREDIT = 1.0
 
 
 def tier_of(p):
@@ -208,6 +207,9 @@ def main():
         "unit": "career point shares above replacement", "paper": PAPER,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")}}))
     pmodels = prmod.fit(prmod.training_rows(players, panel, draft))
+    gmodel = gmod.GoalieModel(players, panel)
+    lgt = [t for t in teams if t["seasonId"] == LAST_FULL]
+    mgpp = sum(t["goalsFor"] for t in lgt) / sum(t["points"] for t in lgt)   # league goals per standings point
     shares = pick_timing(draft, panel)
     ptab, mean_career = prospect_table(draft, panel)
 
@@ -299,6 +301,21 @@ def main():
         rest = (1 - f) * e_rest * scale
         fut = [float(P[n]) * scale for n in range(HORIZON)]
         seasons_nhl = np.array([rest] + fut)                         # index 0 = rest of this season
+        g_extra = {}
+        if grp == "G":
+            gsh = gmodel.G.get(pid, {})
+            recent_shots = sum(gsh.get(x, (0,))[0] for x in (CUR, LAST_FULL, 20242025, 20232024))
+            if recent_shots >= 300:
+                # goalie model: shots he'll face x save % above a call-up
+                a0 = pm.age_at(p["birth"], LAST_FULL)
+                shots, rel, tal = gmodel.project(pid, LAST_FULL, a0, gsh.get(LAST_FULL, (0,))[0],
+                                                 gsh.get(20242025, (0,))[0], talent_season=CUR)
+                pts = np.clip(shots * (rel - gmodel.rep_rel) / mgpp, 0, None) * gmodel.cal
+                active = gp_cur > 0 or status == "roster"
+                rest_g = (1 - f) * pts[0] * (1.0 if active else 0.5)
+                seasons_nhl = np.array([rest_g] + [float(v) * scale for v in pts[1:HORIZON + 1]])
+                g_extra = {"gt": round(tal * 1000, 1), "gsh": int(round(shots[1] * scale)),
+                           "grep": round(-gmodel.rep_rel * 1000, 1)}
 
         career_gp = sum(r["gp"] for r in hist.values())
         dd = p.get("draft") or {}
@@ -360,6 +377,7 @@ def main():
             "s": trim([round(float(v), 2) for v in seasons]),
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         }
+        rec.update(g_extra)
         if grp == "G":
             sa = st["shotsAgainst"]
             rec.update({"w": st["wins"], "l": st["losses"], "otl": st["otLosses"], "so": st["shutouts"],

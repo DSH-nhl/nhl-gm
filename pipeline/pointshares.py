@@ -158,9 +158,11 @@ def season_table(rows):
         k = (r["pid"], r["season"])
         o = out.setdefault(k, {"pid": r["pid"], "season": r["season"], "grp": r["grp"], "gp": 0,
                                "g": 0, "a": 0, "toi": 0.0, "ops": 0.0, "dps": 0.0, "gps": 0.0, "ps": 0.0,
-                               "teams": []})
+                               "sa": 0, "ga": 0, "mgpp": r["mgpp"], "teams": []})
         for f in ("gp", "g", "a", "toi", "ops", "dps", "gps", "ps"):
             o[f] += r[f]
+        o["sa"] += r.get("sa", 0)
+        o["ga"] += r.get("ga", 0)
         o["teams"].append(r["team"])
     return out
 

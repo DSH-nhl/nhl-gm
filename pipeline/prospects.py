@@ -138,3 +138,74 @@ def fit(rows, ridge=1e-4):
 def predict(models, grp, age, lp, lgrp, ppg, nhl):
     X = design([age], [lp], [lgrp], [ppg], [nhl])
     return np.clip(X @ models[grp].T, 0, None)[0]          # K_MAX seasons after the base season
+
+
+# ---------------------------------------------------------------------------
+# Pre-draft model (for ranking draft-eligible players): the same idea using
+# only what is known before the draft -- the player's draft-year season
+# (league, points per game), age and position. No draft slot.
+# ---------------------------------------------------------------------------
+def predraft_design(age, grp, ppg, height):
+    a = (np.asarray(age, float) - 18.0) / 1.0
+    h = (np.asarray(height, float) - 72.0) / 2.0
+    n = len(a)
+    ppg = np.asarray(ppg, float)
+    cols = [np.ones(n), a, a ** 2, h]
+    for g in GROUPS:
+        m = np.array([x == g for x in grp], float)
+        cols += [m, m * ppg, m * ppg * a, m * ppg ** 2]
+    return np.column_stack(cols)
+
+
+def predraft_rows(players, panel, draft, years=DRAFTS):
+    rows = {"F": [], "D": []}
+    for d in draft:
+        y, pid = d["draftYear"], d.get("playerId")
+        if y not in years or not pid or str(pid) not in players:
+            continue
+        p = players[str(pid)]
+        grp = "D" if p["pos"] == "D" else ("G" if p["pos"] == "G" else "F")
+        if grp == "G" or not p.get("birth"):
+            continue
+        s = (y - 1) * 10000 + y                      # the season that ends in his draft year
+        ml = main_league(p, s)
+        if not ml or ml[1] < 10:
+            continue
+        hist = panel.get(pid, {})
+        i = pm.IDX.get(s)
+        if i is None:
+            continue
+        ys = []
+        for k in range(1, K_MAX + 1):
+            if i + k >= len(pm.SEASONS) or pm.SEASONS[i + k] > pm.LAST_FULL:
+                ys.append(np.nan)
+            else:
+                r = hist.get(pm.SEASONS[i + k])
+                ys.append(r["ps82"] if r else 0.0)
+        rows[grp].append(dict(age=pm.age_at(p["birth"], s), grp=ml[0], ppg=ml[2] / ml[1],
+                              height=p.get("height") or d.get("height") or 72, ys=ys, draft=y, pid=pid,
+                              pick=d.get("overallPickNumber")))
+    return rows
+
+
+def fit_predraft(rows, ridge=1e-4):
+    models = {}
+    for grp, rs in rows.items():
+        X = predraft_design([r["age"] for r in rs], [r["grp"] for r in rs], [r["ppg"] for r in rs], [r["height"] for r in rs])
+        Y = np.array([r["ys"] for r in rs])
+        coefs = []
+        for k in range(K_MAX):
+            ok = ~np.isnan(Y[:, k])
+            if ok.sum() < 300:
+                coefs.append(coefs[-1] if coefs else np.zeros(X.shape[1]))
+                continue
+            A = X[ok].T @ X[ok] + ridge * ok.sum() * np.eye(X.shape[1])
+            A[0, 0] -= ridge * ok.sum()
+            coefs.append(np.linalg.solve(A, X[ok].T @ Y[ok, k]))
+        models[grp] = np.array(coefs)
+    return models
+
+
+def predict_predraft(models, grp, age, lgrp, ppg, height):
+    X = predraft_design([age], [lgrp], [ppg], [height])
+    return np.clip(X @ models[grp].T, 0, None)[0]

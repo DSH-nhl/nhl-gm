@@ -6,7 +6,7 @@
   "use strict";
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
-  let D = null, PL = null, PBY = null, TR = [];
+  let D = null, PL = null, PBY = null, TR = [], LN = null;
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
   let plState = { grp: "all", team: "all", status: "all", q: "", n: 100, sort: "value", dir: -1 };
@@ -190,12 +190,14 @@
       { k: "age", l: "Age", f: fmt1 },
       { k: "gp", l: "GP", f: int }, { k: "w", l: "W", f: int }, { k: "l", l: "L", f: int }, { k: "otl", l: "OTL", f: int },
       { k: "sv", l: "SV%", f: dash((v) => v.toFixed(3).replace(/^0/, "")) }, { k: "gaa", l: "GAA", f: dash((v) => v.toFixed(2)) }, { k: "so", l: "SO", f: int },
+      { k: "gt", l: "Quality", f: dash((v) => (v > 0 ? "+" : "") + v.toFixed(1)), t: "Projected save % above league average, in goals per 1,000 shots" },
+      { k: "gsh", l: "Proj shots", f: int, t: "Projected shots faced in 2027–28" },
       { k: "ps", l: "PS", f: fmt1, t: "Point shares this season" },
       { k: "next", l: "Next yr", f: fmt1, get: nextYr, t: "Projected point shares above replacement in 2027–28" },
       { k: "cgp", l: "Car GP", f: int }, { k: "cw", l: "Car W", f: int }, { k: "cps", l: "Car PS", f: fmt1, t: "Career point shares (since 2000–01)" },
     ],
   };
-  const SMALL_KEEP = { sk: ["value", "pts", "ps"], g: ["value", "sv", "ps"] };   // columns kept on narrow screens
+  const SMALL_KEEP = { sk: ["value", "pts", "ps"], g: ["value", "sv", "gt"] };   // columns kept on narrow screens
   const colVal = (c, p) => (c.k === "name" ? p.name : c.get ? c.get(p) : p[c.k]);
   function playerTable(list, sort, opts = {}) {
     const set = opts.set || "sk";
@@ -227,6 +229,26 @@
   }
   const wirePlayers = () => app.querySelectorAll("tr[data-player]").forEach((r) => r.onclick = () => { location.hash = "#/player/" + r.dataset.player; });
   const teamSort = { k: "value", dir: -1 };
+
+
+  function lineupCard(abbr) {
+    const L = LN && LN.teams && LN.teams[abbr];
+    if (!L) return "";
+    const nm = (id) => { const p = PBY[id]; return p ? p.name : (LN.names[String(id)] || "Player " + id); };
+    const val = (id) => (PBY[id] ? PBY[id].value : 0);
+    const cell = (id) => `<a href="#/player/${id}" class="lp"><b>${esc(nm(id))}</b><small>${PBY[id] ? (POS[PBY[id].pos] || PBY[id].pos) + " · " + fmt1(val(id)) : ""}${L.toi[String(id)] ? " · " + L.toi[String(id)] + " min 5v5" : ""}</small></a>`;
+    const row = (label, ids) => `<div class="lrow"><div class="ltag">${label}</div><div class="lcells c${ids.length}">${ids.map(cell).join("")}</div><div class="lval num">${fmt1(ids.reduce((a, id) => a + val(id), 0))}</div></div>`;
+    const last = L.games[0];
+    return `<h2>Projected lineup</h2>
+      <div class="card lineup">
+        <div class="small muted" style="margin-bottom:8px">From who played together at 5-on-5 in the last ${L.games.length} games (most recent ${new Date(last.date + "T12:00:00Z").toLocaleDateString([], { month: "short", day: "numeric" })} vs ${last.opp}). Players who didn't dress last game are left out. The number on the right is the line's total trade value.</div>
+        ${L.F.map((t, i) => row("L" + (i + 1), t)).join("")}
+        <div style="height:8px"></div>
+        ${L.D.map((t, i) => row("D" + (i + 1), t)).join("")}
+        ${L.G ? `<div style="height:8px"></div>${row("G", [L.G])}` : ""}
+        ${L.extra.length ? `<div class="small muted" style="margin-top:8px">Also dressed: ${L.extra.map((id) => esc(nm(id))).join(", ")}</div>` : ""}
+      </div>`;
+  }
 
   /* ---------------- Team page ---------------- */
   function slotChart(t) {
@@ -285,6 +307,7 @@
         <div class="stat"><div class="k">Team type (auto)</div><div class="v" style="font-size:18px">${MODES[autoMode(abbr)].label}</div><div class="s">from playoff odds; used for trade grades</div></div>
         <div class="stat"><div class="k">Pick value, 2027–29</div><div class="v">${fmt1(picksV)}</div><div class="s">own 2027 1st: avg. pick ${fmt1(t.exp_slot_2027)}</div></div>
       </div>
+      ${lineupCard(abbr)}
       <h2>Roster</h2>
       ${playerTable(tp.ros.filter((p) => p.grp !== "G"), teamSort, { compact: true })}
       <h3>Goalies</h3>
@@ -410,6 +433,7 @@
           ${[0, 1, 2, 3, 4, 5].map((i) => `<tr><td class="l">${i === 0 ? "Rest of 2026–27" : seasonLabel(2026 + i)}</td><td class="num">${fmt1(p.s[i] || 0)}</td></tr>`).join("")}
           </tbody></table></div></details>
       </div>
+      ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.</div>` : ""}
       <h2>Value to different teams</h2>
       <div class="stats">
         ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
@@ -776,9 +800,10 @@
       <h2>The unit: trade value</h2>
       <p>Everything is measured in <b>point shares</b>, Hockey-Reference's estimate of how many standings points a player adds. Trade value counts only point shares <b>above replacement</b>: what a player adds beyond a call-up from the minors playing the same games. Replacement level is what players called up for 5–20 games actually earn: about ${PL.meta.replacement.F} point shares per 82 games for forwards, ${PL.meta.replacement.D} for defencemen and ${PL.meta.replacement.G} for goalies. A player's or pick's trade value is the point shares above replacement it is expected to add from today on, with each later season counted 10% less than the one before (this season counts in full). Players and picks use the same rule, so they can be compared and added up.</p>
       <h2>1. Point shares</h2>
-      <p>The site computes point shares for every NHL player-season since 2000–01 from the NHL's own stats, following Hockey-Reference's published method. Checked against Hockey-Reference's career totals for 1,475 retired players, the two match closely (correlation 0.9997 or better for forwards, defencemen and goalies). One change for trade value: point shares give goalies only 2 of 7 shares of the credit for goals prevented, a fixed split that makes even the best goalies look like middle-six forwards. Goalies' above-replacement point shares count double here (4 of 7). That is a judgment call, not a fitted number.</p>
+      <p>The site computes point shares for every NHL player-season since 2000–01 from the NHL's own stats, following Hockey-Reference's published method. Checked against Hockey-Reference's career totals for 1,475 retired players, the two match closely (correlation 0.9997 or better for forwards, defencemen and goalies). Goalies are handled differently, because point shares give them only 2 of 7 shares of the credit for goals prevented and pay them mostly for games played. A goalie's value is <b>goals saved above a call-up goalie</b> (shots faced × how much better his save % is than a call-up's), converted to standings points at the league's goals per point.</p>
       <h2>2. Player values</h2>
       <p>Each NHL player's future seasons are projected from his last three seasons (this one included, weighted by games so far; recent seasons count more) and his age, fit on every NHL player-season from 2002–03 to 2024–25. It predicts what really happened next, including injuries, decline and players leaving the NHL. On seasons it wasn't fit on, projected 10-year totals correlated about 0.79 with what skaters actually produced (about 0.56 for goalies).</p>
+      <p><b>Goalies</b> are projected in two parts. <b>Quality:</b> save % above league average over his last four seasons (recent ones weigh more), pulled toward average by the amount that best predicted the next season's save % for every goalie since 2000. Then it's adjusted for age, since goalies slip a little each year after about 30. <b>Workload:</b> shots he'll face each future season, from his recent shots, quality and age (zero once he's out of the NHL). Goalie save % is the hardest number in hockey to predict, so goalie values are less certain than skaters'. Young starters rank high because they have many seasons ahead.</p>
       <p><b>Prospects</b> (fewer than 82 NHL games) are valued by what past prospects like them went on to do: drafted skaters from 2005–2019, matched on draft slot, age, league and points per game in that league each season after their draft. League strength is learned from the data (a point per game in the NCAA is worth more than one in the OHL, for example). On drafts the model wasn't fit on, it predicted NHL results better than draft slot alone (correlation about 0.65 vs 0.44 for forwards, 0.52 vs 0.39 for defencemen). Goalie prospects, and skaters without a usable season, are valued from draft slot. Young players with some NHL games get a mix, weighted by games played.</p>
       <h2>3. Pick values</h2>
       <p>Each overall pick has a career value: the same log-quadratic curve as "When Losing Pays", re-fit on drafts 2000–2009 counting only point shares above replacement. Its trade value spreads that career over the seasons after the draft the way past careers unfolded, then applies the 10%-per-season discount. A 2027 #1 pick is worth about ${fmt1(D.curve[0].trade[0])} in trade value; a 2027 #32 pick about ${fmt1(D.curve[31].trade[0])}.</p>
@@ -793,7 +818,7 @@
       <h2>Limits</h2>
       <ul>
         <li><b>No contracts yet.</b> Values count a player's whole expected future, not just the years his team controls him, and ignore salary and cap hit. The trade builder doesn't check the salary cap.</li>
-        <li>Point shares reward offence and ice time. They rate high-scoring defencemen very well and can miss defensive value that doesn't show up in goals against or plus-minus.</li>
+        <li>Point shares reward offence and ice time. They rate high-scoring defencemen very well and can miss defensive value that doesn't show up in goals against or plus-minus. Skaters' defensive credit still includes some of their goalie's work (Hockey-Reference's method).</li>
         <li>Prospect values use points per game, not shots, size or scouting reports, and treat each league's scoring the same way for every player in it.</li>
         <li>Team strength uses this season's goals only. Pick ownership is compiled by hand; rounds 2–7 may miss very recent trades.</li>
       </ul>
@@ -822,8 +847,9 @@
     fetch("data/picks.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("data/players.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("data/trades.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => []),
-  ]).then(([d, pl, tr]) => {
-    D = d; PL = pl; TR = tr;
+    fetch("data/lines.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
+  ]).then(([d, pl, tr, ln]) => {
+    D = d; PL = pl; TR = tr; LN = ln;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));
     const when = new Date(d.standings_as_of);
