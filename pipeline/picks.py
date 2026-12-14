@@ -44,6 +44,11 @@ DISCOUNT = 0.90         # value multiplier per year into the future
 ODDS = np.array([18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6.0,
                  5.0, 3.5, 3.0, 2.5, 2.0, 1.5, 0.5, 0.5]) / 100
 B0, B1, B2 = 114.2, -40.7558, 3.7342
+# Teams that moved up by winning a lottery draw (the 2-wins-in-5-years rule,
+# in force since 2022, counts only draws that moved a team up).
+# 2023 CHI 3->1; 2024 none (SJS and CHI won at their own spots);
+# 2025 NYI 10->1, UTA 14->4; 2026 TOR 5->1, SJS 9->2.
+LOTTERY_ADVANCES = {2023: {"CHI"}, 2024: set(), 2025: {"NYI", "UTA"}, 2026: {"TOR", "SJS"}}
 
 
 def pick_value(p):
@@ -52,17 +57,24 @@ def pick_value(p):
     return B0 + B1 * lp + B2 * lp ** 2
 
 
-def lottery(rng):
-    """Pick numbers (1-16) for the 16 non-playoff teams, worst team first."""
+def lottery(rng, blocked=()):
+    """Pick numbers (1-16) for the 16 non-playoff teams, worst team first.
+    blocked: seed indices that may not move up (two advances in five years);
+    their combinations are treated as a redraw."""
     assigned = {}
-    w1 = rng.choice(16, p=ODDS)
+    o1 = ODDS.copy()
+    for b in blocked:
+        if b >= 1:
+            o1[b] = 0.0
+    w1 = rng.choice(16, p=o1 / o1.sum())
     if w1 <= 10:
         assigned[w1] = 1
     else:
         assigned[w1] = w1 + 1 - 10
         assigned[0] = 1
     rem = [i for i in range(16) if i not in assigned]
-    pr = ODDS[rem] / ODDS[rem].sum()
+    o2 = np.array([0.0 if (i in blocked and i >= 2) else ODDS[i] for i in rem])
+    pr = o2 / o2.sum()
     w2 = rem[rng.choice(len(rem), p=pr)]
     target = max(2, w2 + 1 - 10)
     if target not in assigned.values():
@@ -176,11 +188,20 @@ def playoffs(names, key_row, teams, rating, rng):
     return playoff_teams, out_round, div_winners
 
 
-def draft_order_2027(names, key_row, teams, rating, rng):
+def blocked_for(year, adv):
+    """Teams with two lottery advances in the five drafts before `year`."""
+    cnt = {}
+    for y in range(year - 4, year):
+        for a in adv.get(y, ()):
+            cnt[a] = cnt.get(a, 0) + 1
+    return {a for a, c in cnt.items() if c >= 2}
+
+
+def draft_order_2027(names, key_row, teams, rating, rng, blocked=frozenset()):
     """slot1: first-round pick number; later: order in rounds 2-7."""
     po, out_round, div_w = playoffs(names, key_row, teams, rating, rng)
     non = sorted([a for a in names if a not in po], key=lambda a: key_row[names.index(a)])
-    lot = lottery(rng)
+    lot = lottery(rng, [i for i, a in enumerate(non) if a in blocked])
     slot1, later = {}, {}
     for i, a in enumerate(non):
         slot1[a] = lot[i]
@@ -196,11 +217,11 @@ def draft_order_2027(names, key_row, teams, rating, rng):
     return slot1, later
 
 
-def draft_order_future(names, z, rng):
+def draft_order_future(names, z, rng, blocked=frozenset()):
     order = list(np.argsort(z))          # worst first
     non = [names[i] for i in order[:16]]
     po = [names[i] for i in order[16:]]
-    lot = lottery(rng)
+    lot = lottery(rng, [i for i, a in enumerate(non) if a in blocked])
     slot1, later = {}, {}
     for i, a in enumerate(non):
         slot1[a] = lot[i]; later[a] = i + 1
@@ -233,7 +254,9 @@ def main():
     for s in range(N_SIMS):
         row = key[s]
         slot, later = {}, {}
-        s1, l1 = draft_order_2027(names, row, teams, rating, rng)
+        adv = {y: set(v) for y, v in LOTTERY_ADVANCES.items()}
+        s1, l1 = draft_order_2027(names, row, teams, rating, rng, blocked_for(2027, adv))
+        adv[2027] = {a for a in names if l1[a] <= 16 and s1[a] < l1[a]}
         for a in names:
             slot[(2027, a)] = s1[a]; later[(2027, a)] = l1[a]
             slot_hist[a][s1[a]] += 1
@@ -244,7 +267,8 @@ def main():
         z = (row - row.mean()) / (row.std() + 1e-9)
         for y in (2028, 2029):
             z = RHO * z + math.sqrt(1 - RHO ** 2) * rng.standard_normal(n)
-            s_y, l_y = draft_order_future(names, z, rng)
+            s_y, l_y = draft_order_future(names, z, rng, blocked_for(y, adv))
+            adv[y] = {a for a in names if l_y[a] <= 16 and s_y[a] < l_y[a]}
             for a in names:
                 slot[(y, a)] = s_y[a]; later[(y, a)] = l_y[a]
         o = own_mod.resolve(base, slot, later, rng)
