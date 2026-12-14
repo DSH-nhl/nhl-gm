@@ -56,16 +56,58 @@ def team_games(teams):
     return {s: float(np.mean(v)) for s, v in g.items()}
 
 
+REP_GP = (5, 20)          # "replacement level": players called up for 5-20 games
+
+
+def replacement_levels(st, players, tgp):
+    """Point shares per 82 games played by replacement-level players (5-20 GP
+    call-ups), by season and position group. Pooled over neighbouring seasons
+    (+-1 for skaters, +-2 for goalies) because single seasons are noisy."""
+    acc = collections.defaultdict(lambda: [0.0, 0.0])
+    for (pid, s), v in st.items():
+        if REP_GP[0] <= v["gp"] <= REP_GP[1]:
+            g = psmod.group(players[str(pid)]["pos"])
+            a = acc[(s, g)]
+            a[0] += v["ps"] * 82 / tgp[s]; a[1] += v["gp"] * 82 / tgp[s]
+    rep = {}
+    for s in SEASONS:
+        for g, win in (("F", 1), ("D", 1), ("G", 2)):
+            i = IDX[s]
+            num = den = 0.0
+            for ss in SEASONS[max(0, i - win): i + win + 1]:
+                if ss == SEASONS[-1] and s != ss:
+                    continue          # the season in progress is too early to use
+                n, d = acc.get((ss, g), (0.0, 0.0))
+                num += n; den += d
+            rep[(s, g)] = 82 * num / den if den else 0.0
+    # the season in progress uses the previous seasons only
+    last = SEASONS[-1]
+    for g in ("F", "D", "G"):
+        rep[(last, g)] = rep[(SEASONS[-2], g)]
+    return rep
+
+
+class Panel(collections.defaultdict):
+    rep = None
+
+
 def build_panel(players, teams):
+    """Per player-season records. "ps82" is point shares ABOVE REPLACEMENT on
+    an 82-game scale (what the models use); "ps" is raw point shares."""
     rows = psmod.compute(players, teams)
     st = psmod.season_table(rows)
     tgp = team_games(teams)
-    panel = collections.defaultdict(dict)       # pid -> season -> rec
+    rep = replacement_levels(st, players, tgp)
+    panel = Panel(dict)                         # pid -> season -> rec
     for (pid, s), v in st.items():
         f = 82.0 / tgp[s]
-        panel[pid][s] = {"ps82": v["ps"] * f, "gpf": min(1.0, v["gp"] / tgp[s]), "ps": v["ps"],
+        g = psmod.group(players[str(pid)]["pos"])
+        gpf = min(1.0, v["gp"] / tgp[s])
+        panel[pid][s] = {"ps82": v["ps"] * f - rep[(s, g)] * v["gp"] * f / 82, "raw82": v["ps"] * f,
+                         "gpf": gpf, "ps": v["ps"], "rep": rep[(s, g)],
                          "gp": v["gp"], "g": v["g"], "a": v["a"], "toi": v["toi"],
                          "ops": v["ops"], "dps": v["dps"], "gps": v["gps"], "teams": v["teams"]}
+    panel.rep = rep
     return panel, tgp, rows
 
 

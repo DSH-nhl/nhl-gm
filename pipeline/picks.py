@@ -10,9 +10,11 @@
 3. 2028 and 2029: a team's quality carries over only partly from year to
    year, so each later season's ranking is a noisy copy of the previous
    one (correlation RHO), followed by a lottery.
-4. A pick's career value is the expected career point shares of the player
-   taken there, from the log-quadratic model in "When Losing Pays"
-   (Hymovitch 2026): 114.2 - 40.76 ln(p) + 3.73 ln(p)^2, p = overall pick.
+4. A pick's career value is the expected career point shares above
+   replacement of the player taken there: the log-quadratic form of "When
+   Losing Pays" (Hymovitch 2026), re-fit by players.py on drafts 2000-09
+   with point shares above a call-up's level (the paper's own curve, career
+   point shares 114.2 - 40.76 ln(p) + 3.73 ln(p)^2, is kept for reference).
    Its trade value spreads that career over the seasons after the draft the
    way past draftees' careers actually unfolded (data/derived/pick_timing.json,
    from players.py) and counts each later season DISCOUNT less, the same rule
@@ -46,7 +48,11 @@ RHO = 0.55              # year-to-year carryover of team quality
 DISCOUNT = 0.90         # value multiplier per year into the future
 ODDS = np.array([18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6.0,
                  5.0, 3.5, 3.0, 2.5, 2.0, 1.5, 0.5, 0.5]) / 100
-B0, B1, B2 = 114.2, -40.7558, 3.7342
+PAPER = (114.2, -40.7558, 3.7342)       # When Losing Pays: career point shares by pick
+_curve_file = ROOT / "data" / "derived" / "pick_curve.json"
+# Trade values use career point shares ABOVE REPLACEMENT by pick, re-fit by
+# players.py on drafts 2000-09 with the same log-quadratic form.
+B0, B1, B2 = json.loads(_curve_file.read_text())["coef"] if _curve_file.exists() else PAPER
 # Teams that moved up by winning a lottery draw (the 2-wins-in-5-years rule,
 # in force since 2022, counts only draws that moved a team up).
 # 2023 CHI 3->1; 2024 none (SJS and CHI won at their own spots);
@@ -69,10 +75,13 @@ def pv_factor(p, year, now=2027):
     return float(np.interp(math.log(min(p, 234)), mids, facs)) * scale
 
 
-def pick_value(p):
+def pick_value(p, coef=None):
+    b0, b1, b2 = coef or (B0, B1, B2)
     p = np.asarray(p, dtype=float)
-    lp = np.log(np.minimum(p, 234))      # curve's low point is pick 234
-    return B0 + B1 * lp + B2 * lp ** 2
+    lp = np.log(np.minimum(p, 234))
+    if b2 > 0:
+        lp = np.minimum(lp, -b1 / (2 * b2))  # hold flat past the curve's low point
+    return b0 + b1 * lp + b2 * lp ** 2
 
 
 def lottery(rng, blocked=()):
@@ -329,7 +338,7 @@ def main():
             pick_value_totals=totals,
         ))
 
-    curve = [dict(pick=p, value=round(float(pick_value(p)), 1),
+    curve = [dict(pick=p, value=round(float(pick_value(p, PAPER)), 1), career=round(float(pick_value(p)), 1),
                   trade=[round(float(pick_value(p)) * pvf[(y, p)], 2) for y in (2027, 2028, 2029)])
              for p in range(1, 225)]
     out = dict(

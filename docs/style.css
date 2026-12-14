@@ -8,6 +8,7 @@
   --s1: #257de0;          /* series slot 1 */
   --s1-soft: #cce3fd;     /* ramp step 100 */
   --s2: #f47230;          /* series slot 2 */
+  --s3: #00b894;          /* series slot 3 */
   --accent-ink: #1757ac;  /* links on light */
   --radius: 10px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
@@ -24,6 +25,7 @@
     --s1: #338ced;
     --s1-soft: #1b3a5f;
     --s2: #e76624;
+    --s3: #00a888;
     --accent-ink: #84b9f3;
   }
 }
@@ -123,3 +125,8 @@ select.search { padding-right: 28px; }
 .alist { margin: 0; padding-left: 18px; font-size: 14px; }
 .alist li { margin: 2px 0; }
 .result { border-color: var(--s1); }
+.stats table th, .stats table td { padding-left: 8px; padding-right: 8px; }
+.stats .sticky1 { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); min-width: 150px; max-width: 190px; white-space: normal; }
+.stats thead .sticky1 { z-index: 2; }
+tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, var(--surface)); }
+@media (max-width: 640px) { .stats .sticky1 { min-width: 128px; max-width: 150px; } }

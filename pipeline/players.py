@@ -1,17 +1,19 @@
 """Player values in the same unit as pick values.
 
-Trade value = point shares a player is expected to add from today on, with
-each later season counted 10% less than the one before (this season counts
-in full). Pick values use the same rule, so a player and a pick can be
-compared directly.
+Trade value = point shares ABOVE REPLACEMENT (what a call-up from the minors
+would earn in the same games) a player is expected to add from today on,
+with each later season counted 10% less than the one before (this season
+counts in full). Pick values use the same rule, so a player and a pick can
+be compared directly.
 
 Three parts:
   1. NHL players: playermodel.py projects each future season from the last
      three seasons (this one included, weighted by games so far) and age.
-  2. Prospects (drafted, fewer than 82 NHL games): what players taken in the
-     same pick range went on to produce after the same number of seasons
-     since their draft, given how many NHL games they had played by then.
-     Young players with some NHL games get a games-weighted blend of 1 and 2.
+  2. Prospects (fewer than 82 NHL games): skaters by prospects.py (draft slot,
+     age, league and scoring there); goalies, and skaters without a usable
+     season, by what players taken in the same pick range went on to produce
+     at the same stage. Young players with some NHL games get a
+     games-weighted blend of 1 and 2.
   3. Pick timing: how a drafted player's career point shares are spread over
      the seasons after the draft. picks.py uses it to put picks in the same
      present-value unit.
@@ -28,6 +30,7 @@ import numpy as np
 
 import playermodel as pm
 import pointshares as psmod
+import prospects as prmod
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HIST = ROOT / "data" / "raw" / "history"
@@ -41,6 +44,11 @@ HORIZON = 19                 # future seasons after this one
 TIERS = [(1, 3), (4, 10), (11, 20), (21, 32), (33, 64), (65, 100), (101, 150), (151, 300)]
 COHORT = range(2005, 2011)   # drafts with long enough careers observed
 GP_BUCKETS = [(0, 0), (1, 29), (30, 81)]
+# Point shares give goalies 2 of the 7 shares of credit for goals prevented
+# (a fixed split chosen by Hockey-Reference), which makes even the best
+# goalies look like middle-six forwards. Goalies' above-replacement point
+# shares are counted at 4 of 7 instead: a judgment call, easy to change here.
+GOALIE_CREDIT = 2.0
 
 
 def tier_of(p):
@@ -71,15 +79,39 @@ def pick_timing(draft, panel):
         for s, r in panel[pid].items():
             j = s // 10000 - d["draftYear"] + 1
             if 1 <= j <= 25:
-                prof[t, j - 1] += r["ps82"]
+                prof[t, j - 1] += max(0.0, r["ps82"])
     shares = prof / prof.sum(axis=1, keepdims=True)
     return shares
 
 
+PAPER = (114.2, -40.7558, 3.7342)     # When Losing Pays, Table 2 (career point shares)
+CURVE = list(PAPER)                    # replaced in main() by the above-replacement fit
+CURVE_COHORT = range(2000, 2010)
+
+
 def curve(p):
-    """Expected career point shares at overall pick p (When Losing Pays, Table 2)."""
+    """Expected career value at overall pick p under CURVE (log-quadratic in
+    the pick number, held flat past its low point)."""
+    b0, b1, b2 = CURVE
     lp = math.log(min(p, 234))
-    return 114.2 - 40.7558 * lp + 3.7342 * lp * lp
+    if b2 > 0:
+        lp = min(lp, -b1 / (2 * b2))
+    return b0 + b1 * lp + b2 * lp * lp
+
+
+def fit_pick_curve(draft, panel):
+    """Career point shares above replacement by overall pick, drafts 2000-09
+    (careers mostly complete), same log-quadratic form as the paper."""
+    xs, ys = [], []
+    for d in draft:
+        if d["draftYear"] not in CURVE_COHORT or not d.get("overallPickNumber"):
+            continue
+        h = panel.get(d.get("playerId"), {}) if d.get("playerId") else {}
+        xs.append(math.log(min(d["overallPickNumber"], 234)))
+        ys.append(max(0.0, sum(r["ps82"] for r in h.values())))
+    x = np.array(xs)
+    X = np.column_stack([np.ones_like(x), x, x * x])
+    return np.linalg.lstsq(X, np.array(ys), rcond=None)[0].tolist(), len(ys)
 
 
 def prospect_table(draft, panel):
@@ -113,7 +145,7 @@ def prospect_table(draft, panel):
             a[1] += 1
     table = {}
     for (t, c, b), (vec, n) in acc.items():
-        table[(t, c, b)] = (vec / n, n)
+        table[(t, c, b)] = (np.clip(vec / n, 0, None), n)
     mean_career = {t: v[0] / v[1] for t, v in career.items()}
     return table, mean_career
 
@@ -129,6 +161,32 @@ def prospect_lookup(table, t, c, b):
     return (np.zeros(HORIZON + 1), 0)
 
 
+def nhl_stats(p, season=None):
+    """Sum of NHL regular-season rows (one season, or the whole career)."""
+    keys = ("gamesPlayed", "goals", "assists", "points", "plusMinus", "pim", "shots", "powerPlayPoints",
+            "wins", "losses", "otLosses", "shutouts", "goalsAgainst", "shotsAgainst", "gamesStarted")
+    t = dict.fromkeys(keys, 0)
+    toi = 0.0
+    for r in p["seasons"]:
+        if r["league"] != "NHL" or r["type"] != 2 or (season and r["season"] != season):
+            continue
+        for k in keys:
+            t[k] += r.get(k) or 0
+        if r.get("avgToi"):
+            m, sec = r["avgToi"].split(":")
+            toi += (int(m) + int(sec) / 60) * (r.get("gamesPlayed") or 0)
+    t["toi"] = toi
+    return t
+
+
+def mins_toi(r):
+    t = r.get("timeOnIce")
+    if not t:
+        return 0.0
+    m, sec = t.split(":")
+    return int(m) + int(sec) / 60
+
+
 def trim(v):
     while v and v[-1] == 0:
         v.pop()
@@ -142,6 +200,14 @@ def main():
     rosters = json.loads((HIST / "rosters.json").read_text())["teams"]
 
     models = pm.fit(pm.training_rows(players, panel))
+    coefs, n_curve = fit_pick_curve(draft, panel)
+    CURVE[:] = coefs
+    (DERIVED).mkdir(parents=True, exist_ok=True)
+    (DERIVED / "pick_curve.json").write_text(json.dumps({
+        "coef": coefs, "cohort": [CURVE_COHORT.start, CURVE_COHORT.stop - 1], "players": n_curve,
+        "unit": "career point shares above replacement", "paper": PAPER,
+        "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")}}))
+    pmodels = prmod.fit(prmod.training_rows(players, panel, draft))
     shares = pick_timing(draft, panel)
     ptab, mean_career = prospect_table(draft, panel)
 
@@ -154,7 +220,7 @@ def main():
     f = tgp[CUR] / SEASON_GAMES                     # share of this season played
     scale = SEASON_GAMES / 82.0
     nxt_models = pm.fit_next_if_active(pm.training_rows(players, panel))
-    ROOKIE_RATE = {"F": 0.030, "D": 0.040, "G": 0.050}  # PS per game prior for players new to the NHL
+    ROOKIE_RATE = {"F": 0.020, "D": 0.012, "G": 0.0}   # above-replacement PS per game prior for NHL newcomers
     R_GAMES = 25
 
     owner = {}
@@ -196,7 +262,8 @@ def main():
         age_now = pm.age_at(p["birth"], LAST_FULL) + f
         cur_r = hist.get(CUR)
         gp_cur = cur_r["gp"] if cur_r else 0
-        ps_cur = cur_r["ps"] if cur_r else 0.0
+        rep_pg = panel.rep[(CUR, grp)] / 82                       # replacement PS per game
+        ps_cur = (cur_r["ps"] - rep_pg * gp_cur) if cur_r else 0.0   # above replacement, so far
         gpf_cur = min(1.0, gp_cur / tgp[CUR])
 
         # expected rate for the rest of this season (82-game scale)
@@ -238,36 +305,73 @@ def main():
         seasons, how = seasons_nhl, "nhl"
         if career_gp < 82:
             b = gp_bucket(career_gp) or 0
-            if dd.get("overallPick"):
-                t = tier_of(dd["overallPick"])
-                c = LAST_FULL // 10000 - dd["year"]                 # completed seasons since draft
-                vec, n = prospect_lookup(ptab, t, c, b)
-                # anchor to this exact pick's expected career, keep the tier's path
-                vec = vec * curve(dd["overallPick"]) / mean_career[t] * scale
-            else:
-                t, c = len(TIERS) - 1, max(0, int(age_now) - 19)    # undrafted: lowest tier
-                vec, n = prospect_lookup(ptab, t, c, b)
-                vec = vec * scale
+            vec = None
+            if grp != "G":
+                # production model: his scoring in his league this season (or last)
+                base = None
+                ml = prmod.main_league(p, CUR)
+                if ml and ml[1] >= 8:
+                    base = CUR
+                else:
+                    ml = prmod.main_league(p, LAST_FULL)
+                    if ml and ml[1] >= 10:
+                        base = LAST_FULL
+                if base:
+                    lp = math.log(min(dd.get("overallPick") or 234, 234))
+                    pred = prmod.predict(pmodels, grp, pm.age_at(p["birth"], base), lp, ml[0], ml[2] / ml[1], career_gp)
+                    if base == CUR:
+                        vec = np.concatenate([[0.0], pred[:HORIZON]])
+                    else:
+                        vec = np.concatenate([[pred[0] * (1 - f)], pred[1:HORIZON + 1]])
+                    vec = vec * scale
+                    how_p = "scoring"
+            if vec is None:
+                if dd.get("overallPick"):
+                    t = tier_of(dd["overallPick"])
+                    c = LAST_FULL // 10000 - dd["year"]                 # completed seasons since draft
+                    vec, n = prospect_lookup(ptab, t, c, b)
+                    # anchor to this exact pick's expected career, keep the tier's path
+                    vec = vec * curve(dd["overallPick"]) / mean_career[t] * scale
+                else:
+                    t, c = len(TIERS) - 1, max(0, int(age_now) - 19)    # undrafted: lowest tier
+                    vec, n = prospect_lookup(ptab, t, c, b)
+                    vec = vec * scale
+                how_p = "draft"
             w = career_gp / 82
             seasons = w * seasons_nhl + (1 - w) * vec
-            how = "prospect" if career_gp == 0 else "blend"
+            how = ("prospect-" if career_gp == 0 else "blend-") + how_p
+        if grp == "G":
+            seasons = seasons * GOALIE_CREDIT
         val_pv = float(sum(v * DISC ** n for n, v in enumerate(seasons)))
         val_tot = float(seasons.sum())
 
         cur = hist.get(CUR, {})
         last = hist.get(LAST_FULL, {})
-        out.append({
+        st = nhl_stats(p, CUR)
+        car = nhl_stats(p)
+        gp = st["gamesPlayed"]
+        rec = {
             "id": pid, "name": f'{p["first"]} {p["last"]}', "team": team, "status": status,
             "pos": p["pos"], "grp": grp, "age": round(age_now, 1), "num": p.get("number"),
             "draft": [dd.get("year"), dd.get("round"), dd.get("overallPick"), dd.get("teamAbbrev")] if dd else None,
-            "gp": cur.get("gp", 0), "g": cur.get("g", 0), "a": cur.get("a", 0),
-            "ps": round(cur.get("ps", 0.0), 2),
-            "toi": round(cur["toi"] / cur["gp"], 1) if cur.get("gp") and grp != "G" else None,
+            "gp": gp, "ps": round(cur.get("ps", 0.0), 2),
             "ps_last": round(last.get("ps", 0.0), 2), "gp_last": last.get("gp", 0),
-            "career_gp": career_gp,
+            "cgp": car["gamesPlayed"], "cps": round(sum(r["ps"] for r in hist.values()), 1),
             "s": trim([round(float(v), 2) for v in seasons]),
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
-        })
+        }
+        if grp == "G":
+            sa = st["shotsAgainst"]
+            rec.update({"w": st["wins"], "l": st["losses"], "otl": st["otLosses"], "so": st["shutouts"],
+                        "sv": round(1 - st["goalsAgainst"] / sa, 3) if sa else None,
+                        "gaa": round(st["goalsAgainst"] * 60 / (sum(mins_toi(r) for r in p["seasons"] if r["league"] == "NHL" and r["type"] == 2 and r["season"] == CUR) or 1), 2) if gp else None,
+                        "cw": car["wins"]})
+        else:
+            rec.update({"g": st["goals"], "a": st["assists"], "pts": st["points"], "pm": st["plusMinus"],
+                        "pim": st["pim"], "sog": st["shots"], "ppp": st["powerPlayPoints"],
+                        "toi": round(st["toi"] / gp, 1) if gp else None,
+                        "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
+        out.append(rec)
 
     out.sort(key=lambda r: -r["value"])
     i = 0
@@ -279,6 +383,8 @@ def main():
         "generated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "season": CUR, "season_share_played": round(f, 3), "discount": DISC,
         "season_games": SEASON_GAMES, "fit_seasons": [pm.FIT_FIRST, pm.FIT_LAST],
+        "goalie_credit": GOALIE_CREDIT,
+        "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
         "players": len(out),
     }
     DOCS.mkdir(parents=True, exist_ok=True)

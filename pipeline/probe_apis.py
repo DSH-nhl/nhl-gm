@@ -76,6 +76,11 @@ def main():
         get(f"{base}/teams?api_key={q}&limit=2")
         get(f"{base}/players?api_key={q}&limit=2&page=2")
         get(f"{base}/contracts?api_key={q}&limit=1", cap=600)
+        get(f"{base}/players/8478402?api_key={q}", cap=3000)
+        get(f"{base}/players?api_key={q}&limit=1&nhl_id=8478402&include=contract", cap=3000)
+        get(f"{base}/teams/1?api_key={q}", cap=3000)
+        get(f"{base}/teams/1/roster?api_key={q}", cap=1500)
+        get(f"{base}/cap?api_key={q}", cap=800)
     if EP and "ep" in groups:
         h = {"X-Api-Key": EP}
         base = "https://api.eliteprospects.com/v1"
