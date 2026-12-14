@@ -90,3 +90,9 @@ details summary { cursor: pointer; color: var(--accent-ink); font-size: 13.5px; 
   .hide-sm { display: none; }
   .stat .v { font-size: 19px; }
 }
+
+h3 { font-size: 15px; margin: 16px 0 6px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+select.search { padding-right: 28px; }
+.more { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }

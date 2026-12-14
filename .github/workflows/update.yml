@@ -23,9 +23,12 @@ jobs:
       - run: pip install numpy
       - name: Fetch NHL data
         run: python pipeline/fetch.py
+      - name: Refresh active players
+        run: python pipeline/fetch_history.py --active-only
+      - name: Compute player values
+        run: python pipeline/players.py
       - name: Compute pick values
-        run: |
-          if [ -f pipeline/picks.py ]; then python pipeline/picks.py; fi
+        run: python pipeline/picks.py
       - name: Commit changes
         run: |
           git config user.name "nhl-gm data bot"

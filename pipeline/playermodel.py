@@ -1,0 +1,160 @@
+"""Projection model: expected future point shares for every player.
+
+Fit on every NHL player-season from 2002-03 to 2024-25. For a player who
+played in season t, the target is his point shares in each later season
+t+k (zero if he was out of the NHL), so the fit captures aging, regression
+to the mean, injuries and players leaving the league all at once.
+
+Features (seasons t, t-1, t-2 weighted 5:4:3, each scaled to an 82-game
+season): weighted point shares, weighted share of games played, and age.
+One least-squares fit per position group (F, D, G) and per horizon k.
+"""
+import collections
+import datetime as dt
+import json
+import pathlib
+
+import numpy as np
+
+import pointshares as psmod
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HIST = ROOT / "data" / "raw" / "history"
+WEIGHTS = (5, 4, 3)
+K_MAX = 20
+FIT_FIRST, FIT_LAST = 20022003, 20242025   # base seasons used for fitting
+LAST_FULL = 20252026
+
+
+def season_list(first=20002001, last=20262027):
+    out = []
+    y = first // 10000
+    while y * 10000 + y + 1 <= last:
+        if y != 2004:
+            out.append(y * 10000 + y + 1)
+        y += 1
+    return out
+
+
+SEASONS = season_list()
+IDX = {s: i for i, s in enumerate(SEASONS)}
+
+
+def age_at(birth, season):
+    """Age on Feb 1 of the season (Hockey-Reference convention)."""
+    if not birth:
+        return None
+    b = dt.date.fromisoformat(birth)
+    ref = dt.date(season % 10000, 2, 1)
+    return (ref - b).days / 365.25
+
+
+def team_games(teams):
+    g = collections.defaultdict(list)
+    for t in teams:
+        g[t["seasonId"]].append(t["gamesPlayed"])
+    return {s: float(np.mean(v)) for s, v in g.items()}
+
+
+def build_panel(players, teams):
+    rows = psmod.compute(players, teams)
+    st = psmod.season_table(rows)
+    tgp = team_games(teams)
+    panel = collections.defaultdict(dict)       # pid -> season -> rec
+    for (pid, s), v in st.items():
+        f = 82.0 / tgp[s]
+        panel[pid][s] = {"ps82": v["ps"] * f, "gpf": min(1.0, v["gp"] / tgp[s]), "ps": v["ps"],
+                         "gp": v["gp"], "g": v["g"], "a": v["a"], "toi": v["toi"],
+                         "ops": v["ops"], "dps": v["dps"], "gps": v["gps"], "teams": v["teams"]}
+    return panel, tgp, rows
+
+
+def features(hist, season, age, weights=None):
+    """hist: season -> rec. Returns (wps, wgp, age)."""
+    i = IDX[season]
+    ss = SEASONS[max(0, i - 2): i + 1][::-1]
+    w = weights or WEIGHTS
+    num = den = gnum = 0.0
+    for s, wt in zip(ss, w):
+        r = hist.get(s)
+        num += wt * (r["ps82"] if r else 0.0)
+        gnum += wt * (r["gpf"] if r else 0.0)
+        den += wt
+    return num / den, gnum / den, age
+
+
+def design(wps, wgp, age):
+    a = (np.asarray(age) - 27.0) / 5.0
+    wps = np.asarray(wps); wgp = np.asarray(wgp)
+    w2 = wps ** 2 / 10.0
+    return np.column_stack([np.ones_like(a), a, a ** 2, a ** 3, wps, wps * a, wps * a ** 2,
+                            wgp, wgp * a, wps * wgp, w2, w2 * a])
+
+
+def training_rows(players, panel):
+    out = {"F": [], "D": [], "G": []}
+    for pid, hist in panel.items():
+        p = players[str(pid)]
+        grp = psmod.group(p["pos"])
+        for s in hist:
+            if not (FIT_FIRST <= s <= FIT_LAST) or hist[s]["gp"] < 1:
+                continue
+            age = age_at(p["birth"], s)
+            if age is None:
+                continue
+            wps, wgp, _ = features(hist, s, age)
+            i = IDX[s]
+            ys = []
+            for k in range(1, K_MAX + 1):
+                if i + k >= len(SEASONS) or SEASONS[i + k] > LAST_FULL:
+                    ys.append(np.nan)
+                else:
+                    r = hist.get(SEASONS[i + k])
+                    ys.append(r["ps82"] if r else 0.0)
+            nxt = hist.get(SEASONS[i + 1]) if i + 1 < len(SEASONS) else None
+            out[grp].append((wps, wgp, age, ys, pid, s, bool(nxt and nxt["gp"] > 0)))
+    return out
+
+
+def fit_next_if_active(train, ridge=1e-3):
+    """Next-season point shares (82-game scale) for players who did play the
+    next season: used for the rest of the current season."""
+    models = {}
+    for grp, rows in train.items():
+        rows = [r for r in rows if r[6] and not np.isnan(r[3][0])]
+        X = design([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows])
+        y = np.array([r[3][0] for r in rows])
+        A = X.T @ X + ridge * len(y) * np.eye(X.shape[1])
+        models[grp] = np.linalg.solve(A, X.T @ y)[None, :]
+    return models
+
+
+def fit(train, ridge=1e-3):
+    models = {}
+    for grp, rows in train.items():
+        wps = np.array([r[0] for r in rows]); wgp = np.array([r[1] for r in rows])
+        age = np.array([r[2] for r in rows]); Y = np.array([r[3] for r in rows])
+        X = design(wps, wgp, age)
+        coefs = []
+        for k in range(K_MAX):
+            ok = ~np.isnan(Y[:, k])
+            if ok.sum() < 200:
+                coefs.append(coefs[-1] if coefs else np.zeros(X.shape[1]))
+                continue
+            Xk, yk = X[ok], Y[ok, k]
+            A = Xk.T @ Xk + ridge * len(yk) * np.eye(X.shape[1])
+            coefs.append(np.linalg.solve(A, Xk.T @ yk))
+        models[grp] = np.array(coefs)          # K_MAX x n_features
+    return models
+
+
+def predict(models, grp, wps, wgp, age):
+    X = design(np.atleast_1d(wps), np.atleast_1d(wgp), np.atleast_1d(age))
+    P = X @ models[grp].T                      # n x K_MAX
+    return np.clip(P, 0, None)
+
+
+def load_all():
+    players, teams = psmod.load()
+    panel, tgp, rows = build_panel(players, teams)
+    return players, teams, panel, tgp, rows

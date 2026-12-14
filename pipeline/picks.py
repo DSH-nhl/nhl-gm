@@ -9,11 +9,14 @@
    since 2021). That gives each team's distribution of pick numbers.
 3. 2028 and 2029: a team's quality carries over only partly from year to
    year, so each later season's ranking is a noisy copy of the previous
-   one (correlation RHO), followed by a lottery. Future picks are also
-   discounted DISCOUNT per year.
-4. A pick's value is the expected career point shares of the player taken
-   there, from the log-quadratic model in "When Losing Pays" (Hymovitch
-   2026): 114.2 - 40.76 ln(p) + 3.73 ln(p)^2, p = overall pick number.
+   one (correlation RHO), followed by a lottery.
+4. A pick's career value is the expected career point shares of the player
+   taken there, from the log-quadratic model in "When Losing Pays"
+   (Hymovitch 2026): 114.2 - 40.76 ln(p) + 3.73 ln(p)^2, p = overall pick.
+   Its trade value spreads that career over the seasons after the draft the
+   way past draftees' careers actually unfolded (data/derived/pick_timing.json,
+   from players.py) and counts each later season DISCOUNT less, the same rule
+   used for player values. Future seasons have 84 games instead of 82.
 5. Conditional picks (top-10 protection etc.) are settled inside every
    simulation, so each owner's value reflects the chance it gets the pick.
 
@@ -49,6 +52,21 @@ B0, B1, B2 = 114.2, -40.7558, 3.7342
 # 2023 CHI 3->1; 2024 none (SJS and CHI won at their own spots);
 # 2025 NYI 10->1, UTA 14->4; 2026 TOR 5->1, SJS 9->2.
 LOTTERY_ADVANCES = {2023: {"CHI"}, 2024: set(), 2025: {"NYI", "UTA"}, 2026: {"TOR", "SJS"}}
+
+
+TIMING = json.loads((ROOT / "data" / "derived" / "pick_timing.json").read_text())
+
+
+def pv_factor(p, year, now=2027):
+    """Trade value per point of career value for overall pick p in draft `year`:
+    sum over seasons j after the draft of (share of career earned in j) x
+    DISCOUNT^(seasons from now). Interpolated across pick ranges in log(pick)."""
+    mids, facs = [], []
+    for (a, b), sh in zip(TIMING["tiers"], TIMING["shares"]):
+        mids.append(math.log(math.sqrt(a * min(b, 234))))
+        facs.append(sum(x * DISCOUNT ** (j + 1 + year - now) for j, x in enumerate(sh)))
+    scale = TIMING["season_games"] / 82.0
+    return float(np.interp(math.log(min(p, 234)), mids, facs)) * scale
 
 
 def pick_value(p):
@@ -240,7 +258,7 @@ def main():
     base = own_mod.base_owner()
     note = own_mod.notes()
     years = own_mod.YEARS
-    disc = {2027: 1.0, 2028: DISCOUNT, 2029: DISCOUNT ** 2}
+    pvf = {(y, q): pv_factor(q, y) for y in (2027, 2028, 2029) for q in range(1, 225)}
 
     # accumulators
     pick_keys = sorted(base)
@@ -275,7 +293,7 @@ def main():
         for (y, r, orig) in pick_keys:
             pos = slot[(y, orig)] if r == 1 else later[(y, orig)]
             overall = 32 * (r - 1) + pos
-            v = float(pick_value(overall)) * disc[y]
+            v = float(pick_value(overall)) * pvf[(y, overall)]
             k = ((y, r, orig), o[(y, r, orig)])
             acc = owners_seen.setdefault(k, [0, 0.0, 0.0])
             acc[0] += 1; acc[1] += v; acc[2] += overall
@@ -311,7 +329,9 @@ def main():
             pick_value_totals=totals,
         ))
 
-    curve = [dict(pick=p, value=round(float(pick_value(p)), 1)) for p in range(1, 225)]
+    curve = [dict(pick=p, value=round(float(pick_value(p)), 1),
+                  trade=[round(float(pick_value(p)) * pvf[(y, p)], 2) for y in (2027, 2028, 2029)])
+             for p in range(1, 225)]
     out = dict(
         generated_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         standings_as_of=st.get("standingsDateTimeUtc"),

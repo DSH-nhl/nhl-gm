@@ -1,7 +1,7 @@
 name: Refresh player history
 on:
   schedule:
-    - cron: "41 7 * * 1"      # full refresh every Monday
+    - cron: "41 7 2 * *"      # full refresh on the 2nd of each month
   workflow_dispatch:
 permissions:
   contents: write

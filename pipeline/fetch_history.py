@@ -9,7 +9,8 @@ Runs in GitHub Actions (these hosts need no key). Writes to data/raw/history/:
 
 Usage: python pipeline/fetch_history.py [--active-only]
   --active-only refreshes just the players on current rosters and prospect
-  lists (fast; for the daily run). The full run takes about 10 minutes.
+  lists, plus this season's team totals, into overlay files (fast; for the
+  daily run). The full run takes about 6 minutes.
 """
 import concurrent.futures as cf
 import gzip
@@ -146,14 +147,22 @@ def main():
     pfile = OUT / "players.json.gz"
 
     if active_only and pfile.exists():
-        players = {int(k): v for k, v in json.loads(gzip.decompress(pfile.read_bytes())).items()}
-        ids = sorted({i for t in rosters.values() for i in t["roster"] + t["prospects"]})
-        # also anyone who has played this season (call-ups, waivers)
+        # Daily: refresh only players who are on a roster or prospect list or
+        # have played this season, plus this season's team totals. Written as
+        # small overlay files that are not committed (see .gitignore); the
+        # full history file is refreshed monthly.
+        ids = {i for t in rosters.values() for i in t["roster"] + t["prospects"]}
         for r in stats_all("skater/summary", season) + stats_all("goalie/summary", season):
-            ids.append(r["playerId"])
-        ids = sorted(set(ids))
+            ids.add(r["playerId"])
         print("refreshing", len(ids), "active players")
-        players.update(fetch_players(ids))
+        active = fetch_players(sorted(ids))
+        (OUT / "active.json.gz").write_bytes(gzip.compress(json.dumps(active, separators=(",", ":")).encode(), 6))
+        cur = stats_all("team/summary", season)
+        for r in cur:
+            r["seasonId"] = season
+        (OUT / "teams_current.json").write_text(json.dumps(cur))
+        print("active players saved", len(active))
+        return
     else:
         team_rows, ids = [], set()
         last = season // 10000
@@ -184,6 +193,8 @@ def main():
         players = fetch_players(sorted(ids))
 
     pfile.write_bytes(gzip.compress(json.dumps(players, separators=(",", ":")).encode(), 9))
+    for f in ("active.json.gz", "teams_current.json"):     # the full file supersedes overlays
+        (OUT / f).unlink(missing_ok=True)
     print("players saved", len(players), "| file MB", round(pfile.stat().st_size / 1e6, 1))
 
 

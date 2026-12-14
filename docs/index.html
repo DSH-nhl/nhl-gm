@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NHL Pick Values</title>
-<meta name="description" content="What every NHL team's 2027, 2028 and 2029 draft picks are worth, updated from the live standings.">
+<title>NHL GM Values</title>
+<meta name="description" content="Trade values for every NHL player, prospect and draft pick in one unit, updated daily.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <a href="#/" class="logo">NHL Pick Values</a>
+    <a href="#/" class="logo">NHL GM Values</a>
     <span class="updated" id="updated">Loading…</span>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <a href="#/" data-tab="board">Picks</a>
+    <a href="#/" data-tab="board">Teams</a>
+    <a href="#/players" data-tab="players">Players</a>
     <a href="#/standings" data-tab="standings">Standings</a>
-    <a href="#/chart" data-tab="chart">Value chart</a>
+    <a href="#/chart" data-tab="chart">Pick values</a>
     <a href="#/method" data-tab="method">Method</a>
   </nav>
 </header>
@@ -24,7 +25,7 @@
 <div id="tip" class="tip" role="status" aria-live="polite" hidden></div>
 <footer class="foot">
   Independent fan project, not affiliated with the NHL or its teams. Values are model estimates.
-  Data: NHL public stats feed; pick ownership compiled from public trade records.
+  Data: NHL public stats feed; point shares method from Hockey-Reference; pick ownership compiled from public trade records.
 </footer>
 <script src="app.js"></script>
 </body>

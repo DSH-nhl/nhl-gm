@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
+
+# daily overlays (rebuilt every run, not committed)
+data/raw/history/active.json.gz
+data/raw/history/teams_current.json
