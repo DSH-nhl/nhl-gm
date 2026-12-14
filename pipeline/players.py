@@ -188,6 +188,7 @@ def main():
             e_rest = pg * 82 * max(gpf_cur, 0.5)
         else:
             e_rest = 0.0
+        e_rest = max(e_rest, 0.0)      # a player can always be sent down, so no negative expectation
         # this season on an 82-game scale: games so far as played, the rest as expected
         ps82_t = ps_cur * 82 / SEASON_GAMES + e_rest * (1 - f)
         if gp_cur:
