@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-15T17:52Z",
+ "generated_utc": "2026-12-15T18:39Z",
  "passed": 13,
  "failed": 0,
  "checks": [
@@ -61,7 +61,7 @@
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net +0.1 over NHL rosters"
+   "detail": "net +0.2 over NHL rosters"
   },
   {
    "check": "No duplicate players",
@@ -73,7 +73,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "article: 288, release: 192, estimate: 175, none: 128, verified: 25"
+   "detail": "article: 288, release: 192, estimate: 174, none: 128, verified: 25"
   },
   {
    "check": "Site and data files load",
@@ -127,7 +127,7 @@
    "id": 8484801,
    "name": "Macklin Celebrini",
    "team": "SJS",
-   "value": 62.01,
+   "value": 62.02,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -187,7 +187,7 @@
    "id": 8486067,
    "name": "Gavin McKenna",
    "team": "TOR",
-   "value": 48.54,
+   "value": 48.55,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -447,7 +447,7 @@
    "id": 8480002,
    "name": "Nico Hischier",
    "team": "NJD",
-   "value": 31.6,
+   "value": 31.61,
    "aav": 7.25,
    "est": false,
    "src": "release",
