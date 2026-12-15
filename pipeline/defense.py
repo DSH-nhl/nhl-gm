@@ -151,15 +151,25 @@ def shots(g):
     segs = segments(g)
     starts = [s[0] for s in segs]
     out = []
+    # Games before 2019-20 don't say which net each team attacks; a team's
+    # unblocked attempts in a period sit at its attacking end, so the sign of
+    # their summed x gives the direction.
+    guess = {}
+    for typ, per, t, sit, hdef, team, x, *_ in g["plays"]:
+        if typ in ATTEMPTS and x is not None and team:
+            guess[(per, team)] = guess.get((per, team), 0) + x
     last_att = {}                                # team -> time of its last attempt (incl. blocked)
     prev = None                                  # (time, x normalized to the later shooter's direction)
     for typ, per, t, sit, hdef, team, x, y, stype, shooter, goalie in g["plays"]:
         if per is None:
             continue
         tt = (per - 1) * 1200 + t
-        if typ in ATTEMPTS and x is not None and y is not None and team and sit and len(sit) == 4 and hdef:
+        if typ in ATTEMPTS and x is not None and y is not None and team and sit and len(sit) == 4:
             home = team == g["home"]
-            right = (hdef == "left") if home else (hdef == "right")         # attacking the net at x = +89
+            if hdef:
+                right = (hdef == "left") if home else (hdef == "right")     # attacking the net at x = +89
+            else:
+                right = guess.get((per, team), 0) > 0
             xa, ya = (x, y) if right else (-x, -y)
             dist = math.hypot(89 - xa, ya)
             ang = math.degrees(math.atan2(abs(ya), 89 - xa))
@@ -252,6 +262,10 @@ def main():
             rows += [as_tuple(r) + (r["seg"] is not None and r["own"] == 5 and r["opp"] == 5,) for r in sh if not r["en"]]
         shots_by[s] = rows
         print(f"  {s}: {len(rows)} shots", flush=True)
+    empty = [s for s in seasons if not shots_by[s]]
+    if empty:
+        print("no usable shots, skipped:", empty, flush=True)
+    seasons = [s for s in seasons if shots_by[s]]
     # expected goals: fit on every season but the last full one, checked on it
     test_season = seasons[-2] if len(seasons) > 1 else seasons[-1]
     tr = [r for s in seasons if s != test_season for r in shots_by[s]]
