@@ -204,6 +204,8 @@
       { k: "ps", l: "PS", f: fmt1, t: "Point shares this season" },
       { k: "next", l: "Next yr", f: fmt1, get: nextYr, t: "Projected point shares above replacement in 2027–28" },
       { k: "cgp", l: "Car GP", f: int }, { k: "cp", l: "Car P", f: int }, { k: "cps", l: "Car PS", f: fmt1, t: "Career point shares (since 2000–01)" },
+      { k: "xoff", l: "Off xG", f: dash((v) => (v > 0 ? "+" : "") + v.toFixed(2)), t: "Offensive impact at 5-on-5: expected goals for per 60 minutes above average, with linemates and opponents accounted for (last 3 seasons). Not in his value." },
+      { k: "xdef", l: "Def xG", f: dash((v) => (v > 0 ? "+" : "") + v.toFixed(2)), t: "Defensive impact at 5-on-5: expected goals against prevented per 60 minutes, with linemates and opponents accounted for (last 3 seasons). Not in his value." },
       { k: "aav", l: "Cap hit", f: (v) => money(v), t: "Cap hit (average annual value); * = estimated. His page shows the source." , get: aavCell, star: true },
       { k: "yl", l: "Yrs", f: int, t: "Seasons left on the contract, this one included" },
       { k: "exp", l: "Expires", f: (v, p) => expCell(p), t: "Summer the contract ends, and UFA or RFA then" },
@@ -518,6 +520,19 @@
     return s + "</svg>";
   }
 
+  function shotCard(p) {
+    if (p.xdef == null) return "";
+    const regs = PL.players.filter((x) => x.xmin >= 1500);
+    const rank = (k, v) => `#${regs.filter((x) => x[k] > v).length + 1} of ${regs.length} regulars`;
+    const sg = (v) => (v > 0 ? "+" : "") + v.toFixed(2);
+    return `<h2>Shot quality at 5-on-5</h2><div class="card small">
+      <div class="stats" style="margin:0 0 6px">
+        <div class="stat"><div class="k">Offense</div><div class="v">${sg(p.xoff)}</div><div class="s">expected goals for / 60${p.xmin >= 1500 ? " · " + rank("xoff", p.xoff) : ""}</div></div>
+        <div class="stat"><div class="k">Defense</div><div class="v">${sg(p.xdef)}</div><div class="s">expected goals against prevented / 60${p.xmin >= 1500 ? " · " + rank("xdef", p.xdef) : ""}</div></div>
+      </div>
+      <div class="muted">From ${Math.round(p.xmin).toLocaleString()} minutes at 5-on-5 over the last three seasons, crediting him only for what changes when he's on the ice, after accounting for linemates and opponents. Shown for information: in testing it didn't improve on point shares at predicting team results, so it isn't part of his trade value yet (see Method).</div></div>`;
+  }
+
   function contractCard(p) {
     if (p.aav == null && p.fair == null) return "";
     if (p.aav == null) return `<div class="card small">${p.status === "fa" ? "Not under contract." : "No current contract found."} Fair cap hit for his projected value: <b>${money(p.fair)}</b>${p.status === "fa" ? " (roughly what a team signing him today would pay)" : ""}.${p.fa_note ? `<div class="muted" style="margin-top:4px">From his Wikipedia article: “${esc(p.fa_note)}”</div>` : ""}</div>`;
@@ -565,6 +580,7 @@
           </tbody></table></div></details>
       </div>
       ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.</div>` : ""}
+      ${shotCard(p)}
       ${contractCard(p)}
       <h2>Value to different teams</h2>
       <div class="stats">
@@ -1078,6 +1094,7 @@
       <p>Every cap hit comes from one of four places, best first, and each player's page says which: (1) <b>checked by hand</b> (✓) against the team's announcement or a major outlet, for the most valuable players and every correction; (2) the <b>team's own announcement</b>, found through the signings table in Wikipedia's team-season article, which also gives the term and whether the deal starts next season; (3) the player's <b>Wikipedia article</b> (linked to his NHL id through Wikidata), from the sentence describing his latest contract; (4) when only the term is known, an <b>estimate</b> (marked *) from his value. Entry-level deals with no figure stated use the entry-level maximum for the year signed (also marked *). A weekly check re-reads all sources, compares them, and adds more hand-checked contracts. Still not modeled: bonuses, retained salary, injured reserve and buried contracts, so team cap space is an estimate.</p>
       <p><b>Cap flexibility.</b> Team pages and the Teams table show cap space this season and room under next season's cap. Space is not added to team value: a player's value already counts everything he's expected to produce, and space only turns into value when it's used (signing a free agent below his fair price, or taking a bad contract in exchange for picks). The trade builder checks that each side can fit the incoming cap hits.</p>
       <p><b>Contracts in trade value.</b> A player's trade value is his on-ice value plus what his contract and term do to it. For each season of his deal (and any extension already signed), the gap between his fair cap hit and his actual cap hit is turned into value at the market price of a point share above replacement: about $${PL.meta.contracts && PL.meta.contracts.price ? PL.meta.contracts.price.toFixed(2) : "2.75"}M at this season's cap, growing with the cap. So a star on an entry-level deal is worth more than his play alone, and an overpaid veteran less. Seasons after a player can leave as an unrestricted free agent (when his deal ends at 27 or older, or when he reaches 27 if he's restricted) count only as much as the chance he re-signs. That chance is measured, not assumed: of ${PL.meta.contracts && PL.meta.contracts.keep_fit ? PL.meta.contracts.keep_fit.n : "about 230"} veteran contracts signed since 2023, how many were with the team the player was already on, fit against how good he is. Depth players re-sign about 40% of the time, players worth 20 about 70%, stars about 85–90% (capped at 90%). Draft picks use the production-weighted average for players at that age (${PL.meta.contracts && PL.meta.contracts.pick_keep ? Math.round(PL.meta.contracts.pick_keep * 100) : 71}%), from about nine seasons after the draft. A bad enough contract makes a player's value negative: trading him away then grades as a win, and the trade finder shows what his team would have to add to move him, among teams with the cap room. An unknown cap hit adds nothing either way, and an unknown contract length is assumed to have two seasons left. The On-ice column shows value before contracts.</p>
+      <p><b>Defense and shot quality (tested, not in values yet).</b> Point shares see offense well and defense poorly, so the site also rates every skater's 5-on-5 impact on shot quality. An expected-goals model gives every unblocked shot since 2021–22 a goal probability from distance, angle, shot type, rebounds, rush chances and strength (tested on a season it wasn't fit on: AUC ${PL.meta.shot_quality && PL.meta.shot_quality.xg_check ? PL.meta.shot_quality.xg_check.auc : 0.74}). Then a regression splits each stretch of 5-on-5 play's expected goals between the ten skaters on the ice, so no one is credited for linemates or blamed for opponents. Its strength was chosen by how well ratings carry over for players who changed teams, because for them a team that stayed the same can't make a rating look repeatable. The test that matters: predicting every team's goal differential the next season (128 team-seasons, each season predicted by a fit on the others) from players' earlier point shares, with and without these ratings. Defense alone didn't improve the predictions, and offense plus defense improved them only slightly, no more than chance would. So they're shown on player pages and in the Players table (Off xG, Def xG) but not added to value. The test re-runs weekly as seasons are added.</p>
       <p><b>Free agents.</b> "Unsigned now" lists players who played in the NHL last season, have no NHL contract and aren't playing elsewhere this season; anyone whose Wikipedia article says he retired or signed overseas is left out. Their value is what they'd add if signed today. "Free agents 2027" lists contracts that end next summer without an extension.</p>
       <p><b>Fair cap hit</b> comes from what the market paid in deals signed since 2023: a player's share of the cap is fit to his projected value per season over the next three seasons (plus a younger-player term, since RFAs sign for less). <b>Surplus</b> is fair minus actual over the rest of the contract (later seasons count 10% less each), and the contract grade is that surplus as a share of what's left on the deal. Players whose deals end next summer get a <b>projected next contract</b> on the 2027–28 cap of $113.5M. Cap limits: $104M in 2026–27 and $113.5M in 2027–28, as set by the league and players' association, and $127.5M projected for 2028–29.</p>
       <h2>6. Who owns each pick</h2>
@@ -1112,7 +1129,9 @@
     "Picks 27–29": "Value of the team's 2027–2029 draft picks", "Cap space": "This season's cap minus the 23 most-used players' cap hits (estimate)",
     "Space 27–28": "Next season's cap minus deals already signed for it", Roster: "Value of players on the NHL roster", Prospects: "Value of prospects and unsigned draft picks",
     Other: "Value of players in the minors or on injured reserve", Total: "Roster + prospects + other + picks", "Last NHL team": "Team he last played for in the NHL",
-    "GP 25–26": "Games played last season", "PS 25–26": "Point shares last season", "Fair cap hit": "What his projected value would cost on today's market",
+    "GP 25–26": "Games played last season",
+    "Off xG": "Offensive impact at 5-on-5: expected goals for per 60 minutes above average, adjusted for linemates and opponents (last 3 seasons). Shown for information; not in value.",
+    "Def xG": "Defensive impact at 5-on-5: expected goals against prevented per 60 minutes, adjusted for linemates and opponents (last 3 seasons). Shown for information; not in value.", "PS 25–26": "Point shares last season", "Fair cap hit": "What his projected value would cost on today's market",
   };
   const cellKey = (td) => {
     const t = (td.textContent || "").trim().replace(/[−–]/g, "-").replace(/[$,%*+]/g, "").replace(/M$/, "");

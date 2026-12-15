@@ -412,6 +412,33 @@ def trim(v):
     return v
 
 
+def add_shot_quality(out):
+    """5-on-5 offensive and defensive impact (expected goals per 60, from
+    pipeline/defense.py), minutes-weighted over the last three seasons 5:4:3.
+    Shown for information only: the backtest (data/derived/defense_backtest.json)
+    hasn't shown that it improves on point shares, so it is not in values."""
+    f = DERIVED / "defense.json"
+    if not f.exists():
+        return None
+    D = json.loads(f.read_text())
+    R = D["ratings"][str(int(D["lambda"]))]
+    seasons = sorted(D["seasons"], reverse=True)[:3]
+    for r in out:
+        if r["grp"] == "G":
+            continue
+        num_o = num_d = den = mins = 0.0
+        for w, s in zip((5, 4, 3), seasons):
+            rr = R.get(s, {}).get(str(r["id"]))
+            m = (D["seasons"][s]["players"].get(str(r["id"])) or [0])[0]
+            if rr and m > 0:
+                num_o += w * m * rr[0]; num_d += w * m * rr[1]; den += w * m; mins += m
+        if den > 0 and mins >= 200:
+            r["xoff"], r["xdef"], r["xmin"] = round(num_o / den, 3), round(num_d / den, 3), round(mins)
+    bt = DERIVED / "defense_backtest.json"
+    return {"lambda": D["lambda"], "seasons": seasons, "xg_check": D.get("xg_check"),
+            "backtest": json.loads(bt.read_text()) if bt.exists() else None}
+
+
 def main():
     players, teams = psmod.load()
     panel, tgp, rows = pm.build_panel(players, teams)
@@ -637,6 +664,7 @@ def main():
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
         out.append(rec)
 
+    shot_quality = add_shot_quality(out)
     contract_model = add_contracts(out, players, f)
     if contract_model and contract_model.get("pick_keep"):
         pk = contract_model["pick_keep"]
@@ -656,6 +684,7 @@ def main():
         "season_games": SEASON_GAMES, "fit_seasons": [pm.FIT_FIRST, pm.FIT_LAST],
         "goalie_credit": GOALIE_CREDIT,
         "contracts": contract_model,
+        "shot_quality": shot_quality,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
         "players": len(out),
     }
