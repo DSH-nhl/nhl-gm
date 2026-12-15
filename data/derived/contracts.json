@@ -1,5 +1,5 @@
 {
-"generated_utc": "2026-12-15T23:39Z",
+"generated_utc": "2026-12-15T23:48Z",
 "parser": 2,
 "source": "English Wikipedia player and team-season articles (CC BY-SA 4.0), linked via Wikidata P3522; cap hits from the team announcements those articles cite",
 "players_wanted": 1549,
@@ -3476,7 +3476,7 @@
 "elc": false,
 "signed": "2021-07",
 "wiki": "Brandon Carlo",
-"text": "BOS 2021 signings table",
+"text": "He missed most of the 2020\u201321 season with multiple injuries, but returned in 2021\u201322 on a six-year contract extension with the Bruins.",
 "src": "release",
 "url": "https://www.nhl.com/bruins/news/bruins-sign-brandon-carlo-to-six-year-contract-extension-325653042"
 },
@@ -3488,21 +3488,32 @@
 "elc": false,
 "signed": "2025-07",
 "wiki": "Brock Boeser",
-"text": "VAN 2025 signings table",
+"text": "On July 1, 2025, Boeser re-signed with Vancouver through a seven-year, $7.25 million AAV contract.",
 "src": "release",
 "url": "https://www.nhl.com/news/brock-boeser-signs-7-year-contract-with-vancouver-canucks"
 },
 "8478445": {
-"aav": null,
+"aav": 9.15,
 "years": 8,
-"start": 2022,
-"end": 2029,
+"start": 2023,
+"end": 2030,
 "elc": false,
 "signed": "2022-10",
 "wiki": "Mathew Barzal",
-"text": "NYI 2022 signings table",
-"src": "table",
+"text": "On October 4, 2022, Barzal signed an eight-year, $73.2 million contract extension with the Islanders.",
+"src": "article",
 "url": "https://www.nhl.com/islanders/news/islanders-sign-barzal-336051572"
+},
+"8478446": {
+"aav": null,
+"years": 2,
+"start": 2026,
+"end": 2027,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Glenn Gawdin",
+"text": "As a free agent after two seasons within the Kings organization, Gawdin was signed to a two-year, two-way contract with the New York Rangers on July 1, 2026.",
+"src": "article"
 },
 "8478449": {
 "aav": 8.45,
@@ -5519,9 +5530,20 @@
 "elc": false,
 "signed": "2025-06",
 "wiki": "Evan Bouchard",
-"text": "EDM 2025 signings table",
+"text": "On June 30, 2025, Bouchard signed a four-year, $42 million contract extension with an AAV of $10.5 million.",
 "src": "release",
 "url": "https://www.nhl.com/oilers/news/release-oilers-sign-bouchard-to-four-year-contract-extension"
+},
+"8480806": {
+"aav": 1.3,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-07",
+"wiki": "Isac Lundestr\u00f6m",
+"text": "On 1 July 2025, the opening day of free agency, Lundestr\u00f6m was signed to a two-year, $2.6 million contract with the Columbus Blue Jackets.",
+"src": "article"
 },
 "8480807": {
 "aav": 4.286,
@@ -5531,7 +5553,7 @@
 "elc": false,
 "signed": "2022-10",
 "wiki": "Mattias Samuelsson",
-"text": "BUF 2022 signings table",
+"text": "On October 12, 2022, he was signed to a seven-year, $30 million contract extension.",
 "src": "release",
 "url": "https://www.nhl.com/sabres/news/buffalo-sabres-sign-defenseman-mattias-samuelsson-seven-year-contract-336273468"
 },
@@ -9185,6 +9207,50 @@
 "text": "On September 28, 2026, Blankenburg secured a one-year, $1.4 million contract with the Maple Leafs for the 2026\u201327 season.",
 "src": "article"
 },
+"8483567": {
+"aav": null,
+"years": 1,
+"start": 2026,
+"end": 2026,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Georgii Merkulov",
+"text": "On 20 July 2026, Merkulov signed a one-year, two-way contract with the Colorado Avalanche for the 2026\u201327 season.",
+"src": "article"
+},
+"8483573": {
+"aav": 2.0,
+"years": 2,
+"start": 2026,
+"end": 2027,
+"elc": false,
+"signed": "2026-03",
+"wiki": "Ethen Frank",
+"text": "On March 4, 2026, Frank signed a two-year, $4 million contract extension with the Capitals.",
+"src": "article"
+},
+"8483575": {
+"aav": 0.775,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-04",
+"wiki": "Matt Murray (ice hockey, born 1998)",
+"text": "On April 9th, 2025, Murray signed a two-year extension with Nashville worth $775,000 per year.",
+"src": "article"
+},
+"8483609": {
+"aav": 1.25,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-06",
+"wiki": "Adam Klapka",
+"text": "On 10 June 2025, the Flames signed Klapka to a two-year, $2.5 million contract extension.",
+"src": "article"
+},
 "8483659": {
 "aav": 0.855,
 "years": 1,
@@ -11129,7 +11195,7 @@
 "elc": true,
 "signed": "2026-07",
 "wiki": "Nikita Klepov",
-"text": "ANA 2026 signings table",
+"text": "He was then signed by the Ducks to a three-year, entry-level contract on July 25, 2026, foregoing his commitment to Michigan State.",
 "src": "elc-max",
 "url": "https://www.nhl.com/ducks/news/ducks-sign-nikita-klepov-to-three-year-entry-level-contract"
 },
@@ -11141,7 +11207,7 @@
 "elc": true,
 "signed": "2026-07",
 "wiki": "Gavin McKenna",
-"text": "TOR 2026 signings table",
+"text": "He signed a three-year entry-level contract with the Maple Leafs on July 3, and debuted for them on September 29 in Toronto's home opener.",
 "src": "elc-max",
 "url": "https://www.nhl.com/mapleleafs/news/maple-leafs-sign-forward-gavin-mckenna-to-entry-level-contract"
 },
@@ -11153,7 +11219,7 @@
 "elc": true,
 "signed": "2026-07",
 "wiki": "Ivar Stenberg",
-"text": "SJS 2026 signings table",
+"text": "Stenberg signed a three-year, entry-level contract with the Sharks six days later on 2 July, the final day of development camp.",
 "src": "elc-max",
 "url": "https://www.nhl.com/sharks/news/sharks-sign-forward-ivar-stenberg-to-an-entry-level-contract"
 },
