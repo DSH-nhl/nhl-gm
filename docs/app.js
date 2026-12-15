@@ -229,7 +229,7 @@
       ${cols.map((x) => `<th class="${small(x.k)}" data-sk="${x.k}" ${x.t ? `title="${x.t}"` : ""}>${x.l}${sort.k === x.k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((p) => `<tr class="click" data-player="${p.id}">
         <td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${opts.rank && p.rank ? "#" + p.rank + " · " : ""}${POS[p.pos] || p.pos}${opts.team ? " · " + (p.team || "–") : ""}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/IR" : ""}</span></div></td>
-        ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
+        ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
       </tr>`).join("") || `<tr><td class="l muted" colspan="${cols.length + 2}">No players.</td></tr>`}</tbody></table></div>`;
   }
   function wireTable(sort, rerender) {
