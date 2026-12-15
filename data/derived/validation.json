@@ -1,13 +1,13 @@
 {
- "generated_utc": "2026-12-15T21:21Z",
- "passed": 15,
+ "generated_utc": "2026-12-15T21:31Z",
+ "passed": 16,
  "failed": 0,
  "checks": [
   {
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.1 hours old"
+   "detail": "0.2 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
@@ -22,13 +22,19 @@
    "detail": "all 32 teams match"
   },
   {
-   "check": "Player stats match the NHL (181 players compared, within two games)",
+   "check": "Player stats match the NHL (907 players compared, within two games)",
    "ok": true,
    "hard": true,
    "detail": "all match"
   },
   {
-   "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (46 players)",
+   "check": "The player-stats check covered the whole league",
+   "ok": true,
+   "hard": true,
+   "detail": "907 compared, the NHL lists 907 with games"
+  },
+  {
+   "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (872 players)",
    "ok": true,
    "hard": true,
    "detail": "all match"
@@ -73,7 +79,7 @@
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net +0.2 over NHL rosters"
+   "detail": "net +0.1 over NHL rosters"
   },
   {
    "check": "No duplicate players",
