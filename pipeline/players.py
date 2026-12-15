@@ -578,7 +578,60 @@ def blend_shot_quality(out, played):
             "rated": len(rated), **{k: W[k] for k in ("team_seasons", "cv_r2", "share_better", "w_off_90ci", "w_def_90ci")}}
 
 
-def write_team_stats(teams):
+def roster_strength(out, players_raw, panel, models):
+    """Each team's expected goal differential per 82 games from the players on
+    its NHL roster right now, using the model and weights from the shot-quality
+    backtest one season ahead (sq_weights.json): each player's projection made
+    before this season (so picks.py can blend in this season's results without
+    counting them twice) and his 5-on-5 shot quality through last season.
+    Centered on the league average. Also how many games of this season's
+    results the roster estimate is worth, from the same backtest: the gap
+    between its error and the noise in an 82-game goal differential."""
+    f = DERIVED / "sq_weights.json"
+    d = DERIVED / "defense.json"
+    if not f.exists() or not d.exists():
+        return {}, None
+    h = json.loads(f.read_text())["horizons"]["1"]
+    a, b, c = h["coef"]["projection"], h["coef"]["off"], h["coef"]["def"]
+    D = json.loads(d.read_text())
+    R = D["ratings"][str(int(D["lambda"]))]
+    M = sqb.minutes_per82(D)
+    deb = sqb.debuts(M)
+    seasons = sorted(int(x) for x in D["seasons"])
+    prev = pm.SEASONS[pm.IDX[LAST_FULL] - 1]
+    tot = collections.defaultdict(lambda: [0.0, 0.0, 0.0, 0])
+    for r in out:
+        if r["status"] != "roster" or not r["team"]:
+            continue
+        p = players_raw[str(r["id"])]
+        hist = panel.get(r["id"], {})
+        t = tot[r["team"]]
+        t[3] += 1
+        if LAST_FULL in hist or prev in hist:
+            age = pm.age_at(p["birth"], LAST_FULL)
+            wps, wgp, hr = pm.features(hist, LAST_FULL, age)
+            t[0] += float(pm.predict(models, psmod.group(p["pos"]), wps, wgp, age, hr)[0, 0])
+        if r["grp"] != "G":
+            xo, xd, m = sqb.sq_inputs(M, R, r["id"], LAST_FULL, seasons, deb)
+            t[1] += xo * m / 60
+            t[2] += xd * m / 60
+    raw = {k: a * v[0] + b * v[1] + c * v[2] for k, v in tot.items()}
+    mean = float(np.mean(list(raw.values())))
+    prior = {k: round(v - mean, 1) for k, v in raw.items()}
+    # games of evidence the roster estimate is worth: 82 x (noise in an 82-game
+    # goal differential) / (the roster estimate's own error). The noise share
+    # comes from the standard 35-games-of-average regression for goal share.
+    mse = h["cv_rmse"]["projection+off+def"] ** 2
+    var = mse / (1 - h["cv_r2"]["projection+off+def"])
+    k0 = 35.0
+    noise = var * k0 / (82 + k0)
+    err = max(mse - noise, 1e-6)
+    k = float(min(max(82 * noise / err, k0), 120.0))
+    return prior, {"k_games": round(k, 1), "coef": [a, b, c], "team_seasons": h["team_seasons"],
+                   "cv_r2": h["cv_r2"]["projection+off+def"], "sd": round(float(np.std(list(prior.values()))), 1)}
+
+
+def write_team_stats(teams, prior=None, prior_info=None):
     """This season's team stats (for ranks on the site): docs/data/teams.json."""
     import unicodedata
     norm = lambda n: unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower()
@@ -599,7 +652,9 @@ def write_team_stats(teams):
                   "pp": t.get("powerPlayPct"), "pk": t.get("penaltyKillPct"),
                   "sfpg": t.get("shotsForPerGame"), "sapg": t.get("shotsAgainstPerGame"), "fo": t.get("faceoffWinPct"),
                   "so": t.get("teamShutouts")}
-    (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out}, separators=(",", ":")))
+        if prior and a in prior:
+            out[a]["roster_gd82"] = prior[a]
+    (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out, "roster_model": prior_info}, separators=(",", ":")))
     return len(out)
 
 
@@ -936,7 +991,8 @@ def main():
     sq_blend = blend_shot_quality(out, f)
     if shot_quality is not None:
         shot_quality["blend"] = sq_blend
-    print("team stats for", write_team_stats(teams), "teams")
+    prior, prior_info = roster_strength(out, players, panel, models)
+    print("team stats for", write_team_stats(teams, prior, prior_info), "teams", prior_info)
     contract_model = add_contracts(out, players, f)
     if contract_model and contract_model.get("pick_keep"):
         pk = contract_model["pick_keep"]

@@ -1,8 +1,12 @@
 """Value every team's 2027, 2028 and 2029 NHL draft picks.
 
 1. Team strength: each team's goal share this season (Pythagorean win
-   share), pulled toward league average because 30-odd games is a small
-   sample. Strength becomes a win probability for every remaining game.
+   share), pulled toward what its current roster is expected to do
+   (players.py roster_strength: player projections made before the season
+   plus 5-on-5 shot quality, weighted as the team backtest found; worth about
+   80 games of results), or toward league average if that's missing. So a
+   trade changes a team's strength. Strength becomes a win probability for
+   every remaining game.
 2. Simulate the rest of the 2026-27 season many times (points, regulation
    wins), the playoff field (top 3 per division + 2 wild cards per
    conference), the playoffs, and the 2027 draft lottery (rules in place
@@ -12,7 +16,7 @@
    one (correlation RHO), followed by a lottery.
 4. A pick's career value is the expected career point shares above
    replacement of the player taken there: the log-quadratic form of "When
-   Losing Pays" (Hymovitch 2026), re-fit by players.py on drafts 2000-09
+   Losing Pays" (Hymovitch 2026), re-fit by players.py on drafts 2000-16
    with point shares above a call-up's level (the paper's own curve, career
    point shares 114.2 - 40.76 ln(p) + 3.73 ln(p)^2, is kept for reference).
    Its trade value spreads that career over the seasons after the draft the
@@ -137,12 +141,30 @@ def load():
     return st, teams, sorted(games.values()), sc
 
 
-def strength(teams):
+def roster_prior():
+    """Expected goal differential per 82 games from each team's current roster,
+    and how many games of results that estimate is worth (players.py)."""
+    f = OUT / "teams.json"
+    if not f.exists():
+        return {}, K_REGRESS
+    d = json.loads(f.read_text())
+    info = d.get("roster_model") or {}
+    pr = {a: t["roster_gd82"] for a, t in d.get("teams", {}).items() if t.get("roster_gd82") is not None}
+    return pr, float(info.get("k_games") or K_REGRESS)
+
+
+def strength(teams, prior=None, k_prior=K_REGRESS):
+    pyth = lambda gf, ga: gf ** PYTH_EXP / (gf ** PYTH_EXP + ga ** PYTH_EXP)
+    g = sum(t["gf"] for t in teams.values()) / max(1, sum(t["gp"] for t in teams.values()))   # goals per team-game
     r = {}
     for a, t in teams.items():
-        gf, ga = max(t["gf"], 1), max(t["ga"], 1)
-        pyth = gf ** PYTH_EXP / (gf ** PYTH_EXP + ga ** PYTH_EXP)
-        p = (t["gp"] * pyth + K_REGRESS * 0.5) / (t["gp"] + K_REGRESS)
+        obs = pyth(max(t["gf"], 1), max(t["ga"], 1))
+        if prior and a in prior:
+            d = prior[a] / 82 / 2
+            p0, k = pyth(g + d, g - d), k_prior
+        else:
+            p0, k = 0.5, K_REGRESS
+        p = (t["gp"] * obs + k * p0) / (t["gp"] + k)
         r[a] = math.log(p / (1 - p))
     return r
 
@@ -261,7 +283,8 @@ def draft_order_future(names, z, rng, blocked=frozenset()):
 def main():
     rng = np.random.default_rng(SEED)
     st, teams, games, sc = load()
-    rating = strength(teams)
+    prior, k_prior = roster_prior()
+    rating = strength(teams, prior, k_prior)
     names, pts, key = simulate_season(teams, games, rating, rng)
     n = len(names)
 
@@ -358,7 +381,7 @@ def main():
         ownership_as_of=own_mod.AS_OF,
         season=sc["season"],
         sims=N_SIMS,
-        settings=dict(k_regress=K_REGRESS, pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
+        settings=dict(k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
                       rho=RHO, discount=DISCOUNT, remaining_games=len(games)),
         conditions=[c["text"] for c in own_mod.CONDITIONS],
         teams=team_rows,
