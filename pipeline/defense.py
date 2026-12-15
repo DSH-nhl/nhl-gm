@@ -40,7 +40,8 @@ OUT = ROOT / "data" / "derived" / "defense.json"
 UA = {"User-Agent": "nhl-gm fan project (github.com/DSH-nhl/nhl-gm)"}
 SHOT_TYPES = ["wrist", "snap", "slap", "backhand", "tip-in", "deflected", "wrap-around"]
 ATTEMPTS = {"shot-on-goal", "missed-shot", "goal"}           # unblocked attempts (blocked shots have the blocker's spot)
-LAMBDAS = (3000.0, 10000.0, 30000.0, 100000.0)
+LAMBDAS = (3000.0, 10000.0, 30000.0, 100000.0, 300000.0, 1000000.0)
+NO_SHIFTS = []                                              # finished games whose shift chart isn't available
 
 
 def get(url, tries=4):
@@ -77,6 +78,7 @@ def fetch_game(gid):
     shifts = [[s["playerId"], s["teamId"], s["period"], secs(s["startTime"]), secs(s["endTime"])]
               for s in (sh or {}).get("data", []) if s.get("typeCode") == 517 and s.get("startTime") and s.get("endTime")]
     if not shifts:
+        NO_SHIFTS.append(gid)
         return None
     plays = []
     for p in pbp.get("plays", []):
@@ -237,9 +239,9 @@ def main():
 
     per = {}
     for s, gl in games.items():
-        per[s] = [(gid, *shots(g)) for gid, g in gl]
+        per[s] = [(gid, *shots(g), g["home"], g["away"]) for gid, g in gl]
     # expected goals: fit on every season but the last full one, checked on it
-    all_rows = [(s, r) for s in seasons for _, sh, _ in per[s] for r in sh if not r["en"]]
+    all_rows = [(s, r) for s in seasons for _, sh, _, _, _ in per[s] for r in sh if not r["en"]]
     test_season = seasons[-2] if len(seasons) > 1 else seasons[-1]
     tr = [r for s, r in all_rows if s != test_season]
     te = [r for s, r in all_rows if s == test_season]
@@ -257,13 +259,18 @@ def main():
                      "coef": [round(float(v), 5) for v in b]},
            "xg_check": check, "seasons": {}, "repeatability": {}}
     ratings = {}
+    out["calibration"] = {}
     for s in seasons:
+        # scale each season's 5-on-5 xG so it adds up to the goals actually scored
+        five_all = [r for _, sh, _, _, _ in per[s] for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
+        scale = sum(r["goal"] for r in five_all) / max(1e-9, float((1 / (1 + np.exp(-design(five_all) @ b))).sum()))
+        out["calibration"][str(s)] = round(scale, 4)
         stints, onice = [], {}
-        for gid, sh, segs in per[s]:
+        for gid, sh, segs, home, away in per[s]:
             xg_seg = {}
             five = [r for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
             if five:
-                px = 1 / (1 + np.exp(-design(five) @ b))
+                px = scale / (1 + np.exp(-design(five) @ b))
                 for r, v in zip(five, px):
                     key = (r["seg"], r["home"])
                     xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
@@ -275,34 +282,45 @@ def main():
                 stints.append((hs, as_, xh, sec, True))
                 stints.append((as_, hs, xa, sec, False))
                 for p in hs:
-                    o = onice.setdefault(p, [0.0, 0.0, 0.0]); o[0] += sec; o[1] += xh; o[2] += xa
+                    o = onice.setdefault(p, [0.0, 0.0, 0.0, {}]); o[0] += sec; o[1] += xh; o[2] += xa
+                    o[3][home] = o[3].get(home, 0) + sec
                 for p in as_:
-                    o = onice.setdefault(p, [0.0, 0.0, 0.0]); o[0] += sec; o[1] += xa; o[2] += xh
+                    o = onice.setdefault(p, [0.0, 0.0, 0.0, {}]); o[0] += sec; o[1] += xa; o[2] += xh
+                    o[3][away] = o[3].get(away, 0) + sec
         ratings[s] = rapm(stints, LAMBDAS)
         out["seasons"][str(s)] = {"games": len(per[s]), "players": {}}
         print(s, "stints", len(stints), "players", len(onice), flush=True)
         ratings[s]["onice"] = onice
-    # pick the ridge strength whose ratings repeat best from one season to the next
+    # Pick the ridge strength whose defensive ratings repeat best from one season
+    # to the next AMONG PLAYERS WHO CHANGED TEAMS: for them a rating can't repeat
+    # just because the team around them stayed the same.
+    main_team = {s: {p: max(v[3], key=v[3].get) for p, v in ratings[s]["onice"].items()} for s in seasons}
     best, best_r = LAMBDAS[1], -9
     for lam in LAMBDAS:
         rs = []
         for a, c in zip(seasons, seasons[1:]):
             A, C, oa, oc = ratings[a][lam], ratings[c][lam], ratings[a]["onice"], ratings[c]["onice"]
             both = [p for p in A if p in C and oa[p][0] >= 30000 and oc[p][0] >= 30000]     # 500+ minutes both years
-            if len(both) > 50:
-                rs.append((len(both), float(np.corrcoef([A[p][0] for p in both], [C[p][0] for p in both])[0, 1]),
-                           float(np.corrcoef([A[p][1] for p in both], [C[p][1] for p in both])[0, 1])))
-        out["repeatability"][str(int(lam))] = [{"pairs": n, "off_r": round(o, 3), "def_r": round(d, 3)} for n, o, d in rs]
-        score = np.mean([d for _, _, d in rs]) if rs else -9
+            moved = [p for p in both if main_team[a][p] != main_team[c][p]]
+            if len(both) > 50 and len(moved) > 20:
+                r = lambda ps, i, X=A, Y=C: float(np.corrcoef([X[p][i] for p in ps], [Y[p][i] for p in ps])[0, 1])
+                rs.append({"from": a, "pairs": len(both), "off_r": round(r(both, 0), 3), "def_r": round(r(both, 1), 3),
+                           "moved": len(moved), "moved_off_r": round(r(moved, 0), 3), "moved_def_r": round(r(moved, 1), 3)})
+        out["repeatability"][str(int(lam))] = rs
+        score = float(np.mean([x["moved_def_r"] for x in rs])) if rs else -9
         if score > best_r:
             best, best_r = lam, score
     out["lambda"] = best
-    print("repeatability:", out["repeatability"], "chosen lambda", best, flush=True)
+    print("repeatability:", json.dumps(out["repeatability"]), "chosen lambda", best, flush=True)
     for s in seasons:
-        R, oi = ratings[s][best], ratings[s]["onice"]
-        out["seasons"][str(s)]["players"] = {str(p): [round(oi[p][0] / 60, 1), round(oi[p][1], 2), round(oi[p][2], 2), *R[p]]
-                                             for p in R if p in oi}
-    out["columns"] = ["toi5_min", "onice_xgf", "onice_xga", "off_xg60", "def_xg60"]
+        oi = ratings[s]["onice"]
+        out["seasons"][str(s)]["players"] = {str(p): [round(v[0] / 60, 1), round(v[1], 2), round(v[2], 2), main_team[s][p]]
+                                             for p, v in oi.items()}
+    out["ratings"] = {str(int(lam)): {str(s): {str(p): list(v) for p, v in ratings[s][lam].items() if p in ratings[s]["onice"]}
+                                      for s in seasons} for lam in LAMBDAS}
+    out["columns"] = ["toi5_min", "onice_xgf", "onice_xga", "team_id"]
+    out["rating_columns"] = ["off_xg60", "def_xg60"]
+    out["no_shift_games"] = sorted(NO_SHIFTS)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")))
     print("wrote", OUT, round(OUT.stat().st_size / 1e6, 2), "MB")
