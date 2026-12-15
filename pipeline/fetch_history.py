@@ -51,21 +51,20 @@ def get(url, tries=5):
 def stats_all(report, season):
     """Every row of a stats-API report for one regular season.
 
-    Asked for in one piece: page by page, the API's order can shift between
-    pages, which repeats some players and skips others. If it ever returns
-    fewer rows than it says it has, page through and drop the repeats."""
-    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId=2")
-    url = f"{STATS}/{report}?isAggregate=false&isGame=false&cayenneExp={exp}"
-    d = get(f"{url}&start=0&limit=-1") or {}
-    rows, total = d.get("data", []), d.get("total") or 0
-    if len(rows) >= total:
-        return rows
+    The API gives at most 100 rows a request (even when asked for all) and,
+    without a sort, can change the order between pages, which repeats some
+    players and skips others. So: sorted by id, page by page, repeats dropped,
+    and checked against the total it reports."""
     key = "teamId" if report.startswith("team/") else "playerId"
     sort = urllib.parse.quote(json.dumps([{"property": key, "direction": "ASC"}]))
-    found = {r[key]: r for r in rows}
-    for start in range(0, total, 100):
-        for r in (get(f"{url}&sort={sort}&start={start}&limit=100") or {}).get("data", []):
+    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId=2")
+    found, start, total = {}, 0, 1
+    while start < total:
+        d = get(f"{STATS}/{report}?isAggregate=false&isGame=false&sort={sort}&start={start}&limit=100&cayenneExp={exp}") or {}
+        total = d.get("total") or 0
+        for r in d.get("data", []):
             found[r[key]] = r
+        start += 100
     if len(found) < total:
         print(f"warning: {report} {season}: {len(found)} of {total} rows")
     return list(found.values())

@@ -58,11 +58,11 @@ _curve_file = ROOT / "data" / "derived" / "pick_curve.json"
 # Trade values use career point shares ABOVE REPLACEMENT by pick, re-fit by
 # players.py on drafts 2000-09 with the same log-quadratic form.
 B0, B1, B2 = json.loads(_curve_file.read_text())["coef"] if _curve_file.exists() else PAPER
+TRADE_DEADLINE = "2027-03-01"     # 2026-27 trade deadline (announced July 2026)
 # Teams that moved up by winning a lottery draw (the 2-wins-in-5-years rule,
 # in force since 2022, counts only draws that moved a team up).
 # 2023 CHI 3->1; 2024 none (SJS and CHI won at their own spots);
 # 2025 NYI 10->1, UTA 14->4; 2026 TOR 5->1, SJS 9->2.
-TRADE_DEADLINE = "2027-03-01"     # 2026-27 trade deadline (announced July 2026)
 LOTTERY_ADVANCES = {2023: {"CHI"}, 2024: set(), 2025: {"NYI", "UTA"}, 2026: {"TOR", "SJS"}}
 
 

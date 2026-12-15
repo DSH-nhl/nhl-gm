@@ -12,13 +12,14 @@ import json
 import pathlib
 import urllib.request
 
+from fetch_history import stats_all
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs" / "data"
 OUT = ROOT / "data" / "derived" / "validation.json"
 UA = {"User-Agent": "nhl-gm fan project (https://github.com/DSH-nhl/nhl-gm)"}
 SITE = "https://dsh-nhl.github.io/nhl-gm/"
 W = "https://api-web.nhle.com/v1"
-S = "https://api.nhle.com/stats/rest/en"
 
 
 def get(url, raw=False):
@@ -58,10 +59,10 @@ def main():
             bad.append(f'{t["team"]}: site {t["w"]}-{t["l"]}-{t["otl"]} {t["pts"]} pts vs NHL {L["wins"]}-{L["losses"]}-{L["otLosses"]} {L["points"]} pts')
     check("Standings match the NHL (within one game)", not bad, "; ".join(bad[:10]) or "all 32 teams match")
 
-    # 3. player stats vs the NHL, top 150 skaters and all goalies with games
+    # 3. player stats vs the NHL, every skater and goalie with games
     season = PL["meta"]["season"]
-    sk = {r["playerId"]: r for r in get(f"{S}/skater/summary?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2")["data"]}
-    go = {r["playerId"]: r for r in get(f"{S}/goalie/summary?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2")["data"]}
+    by = lambda rep: {r["playerId"]: r for r in stats_all(rep, season)}
+    sk, go = by("skater/summary"), by("goalie/summary")
     bad, n = [], 0
     for p in sorted(players, key=lambda r: -r["value"]):
         if p["grp"] == "G":
@@ -70,17 +71,16 @@ def main():
                 n += 1
                 if abs(r["gamesPlayed"] - p["gp"]) > 2 or abs(r["wins"] - p.get("w", 0)) > 2:
                     bad.append(f'{p["name"]}: site {p["gp"]} GP {p.get("w")} W vs NHL {r["gamesPlayed"]} GP {r["wins"]} W')
-        elif n < 400:
+        else:
             r = sk.get(p["id"])
             if r and p["gp"]:
                 n += 1
                 if abs(r["gamesPlayed"] - p["gp"]) > 2 or abs(r["points"] - p.get("pts", 0)) > 4:
                     bad.append(f'{p["name"]}: site {p["gp"]} GP {p.get("pts")} P vs NHL {r["gamesPlayed"]} GP {r["points"]} P')
     check(f"Player stats match the NHL ({n} players compared, within two games)", not bad, "; ".join(bad[:12]) or "all match")
+    check("The player-stats check covered the whole league", n >= 0.9 * (len(sk) + len(go)), f"{n} compared, the NHL lists {len(sk) + len(go)} with games")
 
     # 3b. faceoffs, hits, blocks, giveaways, takeaways, PP/PK time and shootouts vs the NHL
-    q = f"?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2"
-    by = lambda rep: {r["playerId"]: r for r in get(f"{S}/{rep}{q}")["data"]}
     rt, fo, ti, so, gso = by("skater/realtime"), by("skater/faceoffwins"), by("skater/timeonice"), by("skater/shootout"), by("goalie/shootout")
     bad, n = [], 0
     for p in players:
