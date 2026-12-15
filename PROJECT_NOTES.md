@@ -71,6 +71,7 @@ Last updated: 2026-12-15.
 
 ## 8. Next steps
 
+0. **Missing stats (next):** faceoffs (won, taken, FO%) with "estimated faceoff goals" = (wins − 50% × taken) / ~76.5 at even strength (Schuckers et al.: 76.5 even-strength / 40.9 power-play faceoff wins per goal; 50%→60% ≈ 12 goals, 2 wins a season; a Sloan paper puts an average win at ~0.015 xG; Sportlogiq finds FO% poorly correlated with goals). Show it, don't add it to value (already partly in on-ice shot results). Shootouts (team record, player goals/attempts; display only, mostly luck). Hits, blocks, giveaways, takeaways, PP and PK time on ice. All with ranks and hover definitions. NHL stats API (api.nhle.com/stats/rest/en/skater/...: realtime, faceoffwins, timeonice, shootout; team equivalents), fetched in update.yml.
 1. GM mode: other teams' in-season trades; free-agent bidding (asks respond to competition); more seasons (2028-29+) with aging, contracts and drafts.
 2. January: Central Scouting midterm list → 2027 draft ranking page (model + list blend, sleepers).
 3. Contract coverage to ~100% via the twice-weekly checks; then tighten cap space numbers.
