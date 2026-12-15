@@ -181,6 +181,7 @@ TEAMS = {"ANA": "Anaheim Ducks", "BOS": "Boston Bruins", "BUF": "Buffalo Sabres"
          "VGK": "Vegas Golden Knights", "WPG": "Winnipeg Jets", "WSH": "Washington Capitals"}
 FIRST_SEASON = CUR_START - 8                 # an 8-year deal signed then can still be running
 RELEASE_CACHE = ROOT / "data" / "derived" / "release_cache.json"
+READER_VERSION = 2                            # bump when release_aav changes so cached figures are re-read
 PAGE_UA = {"User-Agent": "Mozilla/5.0 (compatible; nhl-gm fan project; +https://github.com/DSH-nhl/nhl-gm)"}
 
 
@@ -251,6 +252,8 @@ def signing_rows(wt, season):
         last_url = url
         nxt = "double-dagger" in row or "‡" in row
         elc = bool(re.search(r"\{\{\s*dagger\s*\}\}|†", row))
+        if not nxt and not elc and int(ym.group(1)) >= 2 and last_date[0] == season + 1 and last_date[1] <= 6:
+            nxt = True          # a multi-year deal signed in spring is for next season even if not marked
         title = lk.group(1).strip()
         out.append({"title": title, "name": (lk.group(2) or title).strip(), "years": int(ym.group(1)),
                     "elc": elc, "start": season + (1 if nxt else 0), "date": last_date, "url": url})
@@ -270,7 +273,7 @@ AAV_PATTERNS = [
     re.compile(r"(?:average annual value|annual average value|AAV|cap hit|average of)[^$.]{0,40}" + MONEY_RE, re.I),
     re.compile(MONEY_RE + r"\s*(?:AAV|average annual value|per season|annually|per year|a season|a year)", re.I),
 ]
-TOTAL_RE = re.compile(YEARS_RE + r"[^$.]{0,40}" + MONEY_RE, re.I)
+TOTAL_RE = re.compile(YEARS_RE + r"(?:(?!average|annual|AAV|cap hit|per season|per year)[^$.]){0,40}" + MONEY_RE, re.I)
 
 
 def release_aav(text, last, all_lasts, years):
@@ -279,18 +282,21 @@ def release_aav(text, last, all_lasts, years):
     hits = []
     for pat in AAV_PATTERNS:
         for mm in pat.finditer(text):
-            hits.append((mm.start(), money(mm), None))
+            hits.append((mm.start(), money(mm), "aav"))
     for mm in TOTAL_RE.finditer(text):
         y = mm.group("years")
         y = int(y) if y.isdigit() else NUM.get(y.lower())
         v = money(mm)
         if y and v and (y == 1 or v / y >= 0.75):             # a total for the whole term
             hits.append((mm.start(), v / y, y))
+    # a stated average beats a total worked out from the term
+    if any(k == "aav" for _, _, k in hits):
+        hits = [h for h in hits if h[2] == "aav"]
     good = []
     for pos, v, y in hits:
         if not v or not 0.75 <= v <= 21:
             continue
-        if y is not None and y != years:
+        if y not in (None, "aav") and y != years:
             continue
         if len(all_lasts) > 1:
             # attribute to the closest name mentioned before the figure
@@ -344,6 +350,7 @@ def team_signings(titles, want, players):
 
     # read announcements for deals still running (cached: each link read once)
     cache = json.loads(RELEASE_CACHE.read_text()) if RELEASE_CACHE.exists() else {}
+    cache = {u: v for u, v in cache.items() if v.get("v") == READER_VERSION}
     by_url = {}
     for r in rows:
         if r["url"] and r["start"] + r["years"] - 1 >= CUR_START and not r["elc"]:
@@ -360,13 +367,13 @@ def team_signings(titles, want, players):
     with cf.ThreadPoolExecutor(max_workers=3) as ex:
         for n, (u, text) in enumerate(ex.map(read, todo)):
             if text is None:
-                cache[u] = {"ok": False}
+                cache[u] = {"ok": False, "v": READER_VERSION}
                 continue
             found = {}
             for r in by_url[u]:
                 last = r["name"].split()[-1]
                 found[str(r["pid"])] = release_aav(text, last, [x["name"].split()[-1] for x in by_url[u]], r["years"])
-            cache[u] = {"ok": True, "aav": found}
+            cache[u] = {"ok": True, "aav": found, "v": READER_VERSION}
             if n % 100 == 0:
                 print("  announcements", n, "/", len(todo), flush=True)
     RELEASE_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
@@ -403,6 +410,8 @@ def merge_found(article, table):
         if same is None:
             out.append(a)
             continue
+        if a.get("ext_kw") and same["start_fixed"] == same["date"][0] and same["date"][1] >= 7:
+            same["start_fixed"] += 1
         if a["aav"] is not None and same["src"] in ("table", "elc-max"):
             same["aav"], same["src"] = a["aav"], a.get("src", "article")
         same["text"] = a["text"]
@@ -447,7 +456,9 @@ def fa_status(text):
         if not recent:
             continue
         if re.search(r"announced (his|the end of his) (retirement|playing career)|retired from (professional|ice|the nhl)|"
-                     r"his retirement from|decided to retire|officially retired", low):
+                     r"his retirement from|decided to retire|officially retired|(would|will) be (his|the) (final|last) (nhl )?season|"
+                     r"(final|last) season of his (nhl |playing )?career|farewell (season|tour)|\bhas retired\b|"
+                     r"\bretired (after|following|at the end)", low) and not re.search(r"un-?retire|came out of retirement|comeback", low):
             retired, note = True, sn[:200]
         elif re.search(r"sign|agree|join", low) and re.search(ABROAD, sn) and any(y >= CUR_START for y in yrs):
             abroad, note = True, sn[:200]
@@ -477,8 +488,10 @@ def best_contract(found):
     prev_end = None
     for c in dated:
         st = c.get("start_fixed") or start_season(c["date"], c.get("ext_kw"))
-        if not c.get("start_fixed") and c.get("ext_kw") and prev_end is not None and prev_end + 1 > st:
-            st = prev_end + 1                        # an extension starts when the current deal ends
+        if not c.get("start_fixed") and c.get("ext_kw") and prev_end is not None:
+            # an extension starts when the current deal ends; if that deal had
+            # already run out, the "extension" is really a new deal for now
+            st = max(prev_end + 1, start_season(c["date"], False))
         end = st + c["years"] - 1                    # start year of the last season
         prev_end = end
         if end < CUR_START:
