@@ -1,5 +1,5 @@
 {
-"generated_utc": "2026-12-15T00:53Z",
+"generated_utc": "2026-12-15T01:01Z",
 "source": "English Wikipedia articles (CC BY-SA 4.0), linked via Wikidata P3522",
 "players_wanted": 1551,
 "with_article": 1141,
@@ -413,6 +413,16 @@
 "signed": "2024-07",
 "wiki": "Brenden Dillon",
 "text": "After three seasons with the Jets, on July 1, 2024, Dillon signed a three-year, $12 million contract with the New Jersey Devils."
+},
+"8475462": {
+"aav": 1.5,
+"years": 6,
+"start": 2026,
+"end": 2031,
+"elc": false,
+"signed": "2026-06",
+"wiki": "Radko Gudas",
+"text": "He later signed a six-year, $9 million contract extension with the Panthers on 1 July."
 },
 "8475660": {
 "aav": 0.95,
@@ -838,8 +848,8 @@
 "8476468": {
 "aav": 8.0,
 "years": 7,
-"start": 2022,
-"end": 2028,
+"start": 2023,
+"end": 2029,
 "elc": false,
 "signed": "2022-01",
 "wiki": "J. T. Miller",
@@ -884,6 +894,16 @@
 "signed": "2026-00",
 "wiki": "Luke Glendening",
 "text": "Glendening was then signed to a professional tryout with the New York Rangers on October 19, and later signed a one-year contract on October 22."
+},
+"8476826": {
+"aav": 2.33,
+"years": 6,
+"start": 2025,
+"end": 2030,
+"elc": false,
+"signed": "2025-03",
+"wiki": "Yanni Gourde",
+"text": "On June 2, the Lightning signed him to a six-year, US$13,980,000 contract."
 },
 "8476853": {
 "aav": 7.5,
@@ -1055,6 +1075,16 @@
 "signed": "2026-07",
 "wiki": "Teddy Blueger",
 "text": "On 1 July 2026, B\u013cugers signed a two-year, $5 million contract with the Toronto Maple Leafs."
+},
+"8476931": {
+"aav": null,
+"years": 5,
+"start": 2024,
+"end": 2028,
+"elc": false,
+"signed": "2024-00",
+"wiki": "Jake McCabe",
+"text": "On October 28, McCabe signed a five-year contract extension with the Maple Leafs."
 },
 "8476932": {
 "aav": 3.75,
@@ -1269,8 +1299,8 @@
 "8477492": {
 "aav": 12.6,
 "years": 8,
-"start": 2023,
-"end": 2030,
+"start": 2022,
+"end": 2029,
 "elc": false,
 "signed": "2022-09",
 "wiki": "Nathan MacKinnon",
@@ -1325,6 +1355,16 @@
 "signed": "2022-03",
 "wiki": "Rasmus Ristolainen",
 "text": "On 10 March 2022, he signed a five-year contract extension with the Flyers."
+},
+"8477500": {
+"aav": 8.5,
+"years": 8,
+"start": 2023,
+"end": 2030,
+"elc": false,
+"signed": "2023-01",
+"wiki": "Bo Horvat",
+"text": "On February 5, Horvat signed an eight-year, $68 million contract extension with the Islanders."
 },
 "8477501": {
 "aav": 6.125,
@@ -1385,6 +1425,26 @@
 "signed": "2026-07",
 "wiki": "Anthony Mantha",
 "text": "On July 15, 2026, Mantha was signed to a two-year, $9.5 million contract with the New Jersey Devils."
+},
+"8477573": {
+"aav": null,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-09",
+"wiki": "Nathan Walker",
+"text": "On 17th September 2025, Walker signed a two year contract extension with the St."
+},
+"8477810": {
+"aav": 1.75,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-07",
+"wiki": "Joel Hanley",
+"text": "On July 1, 2025, Hanley signed a two-year, $1.75M AAV contract extension with the Calgary Flames."
 },
 "8477919": {
 "aav": 2.1,
@@ -1530,8 +1590,8 @@
 "8477967": {
 "aav": 2.833,
 "years": 3,
-"start": 2025,
-"end": 2027,
+"start": 2026,
+"end": 2028,
 "elc": false,
 "signed": "2025-07",
 "wiki": "Thatcher Demko",
@@ -1780,8 +1840,8 @@
 "8478398": {
 "aav": null,
 "years": 8,
-"start": 2025,
-"end": 2032,
+"start": 2026,
+"end": 2033,
 "elc": false,
 "signed": "2025-10",
 "wiki": "Kyle Connor",
@@ -1903,36 +1963,6 @@
 "signed": "2023-07",
 "wiki": "Sebastian Aho",
 "text": "On 26 July 2023, the Hurricanes re-signed Aho to an eight-year, $78 million contract extension."
-},
-"8478435": {
-"aav": 5.5,
-"years": 5,
-"start": 2026,
-"end": 2030,
-"elc": false,
-"signed": "2026-07",
-"wiki": "Daniel Vlada\u0159",
-"text": "On 1 July 2026, Vlada\u0159 signed a five-year, $27.5 million extension with the Flyers."
-},
-"8478438": {
-"aav": null,
-"years": 3,
-"start": 2026,
-"end": 2028,
-"elc": false,
-"signed": "2026-07",
-"wiki": "Tommy Novak",
-"text": "On July 31, 2026, Novak signed a three-year contract with the Penguins."
-},
-"8478439": {
-"aav": 8.75,
-"years": 8,
-"start": 2024,
-"end": 2031,
-"elc": false,
-"signed": "2024-07",
-"wiki": "Travis Konecny",
-"text": "On July 25, 2024, the Flyers signed Konecny to an eight-year, $70 million contract extension."
 },
 "8478440": {
 "aav": 5.0,
@@ -2057,8 +2087,8 @@
 "8478493": {
 "aav": 5.25,
 "years": 8,
-"start": 2022,
-"end": 2029,
+"start": 2021,
+"end": 2028,
 "elc": false,
 "signed": "2021-07",
 "wiki": "Joel Eriksson Ek",
@@ -2127,6 +2157,17 @@
 "end": 2038,
 "signed": "2022-07"
 }
+},
+"8478550": {
+"aav": 11.0,
+"years": 2,
+"start": 2028,
+"end": 2029,
+"elc": false,
+"signed": "2028-00",
+"wiki": "Artemi Panarin",
+"text": "On the same day, Panarin and the Kings agreed to a two-year, $22 million contract extension.",
+"future_only": true
 },
 "8478840": {
 "aav": 4.1,
@@ -2429,8 +2470,8 @@
 "8479406": {
 "aav": 6.8,
 "years": 5,
-"start": 2025,
-"end": 2029,
+"start": 2026,
+"end": 2030,
 "elc": false,
 "signed": "2025-10",
 "wiki": "Filip Gustavsson",
@@ -2585,6 +2626,46 @@
 "signed": "2025-03",
 "wiki": "Mathieu Olivier",
 "text": "On March 5, 2025, Olivier signed a six year, $18 million contract extension with the Blue Jackets."
+},
+"8479675": {
+"aav": 4.2,
+"years": 5,
+"start": 2023,
+"end": 2027,
+"elc": false,
+"signed": "2022-12",
+"wiki": "Trevor Moore (ice hockey)",
+"text": "On December 15, 2022, the Kings signed Moore to a five-year contract extension with an average annual value of $4.2 million."
+},
+"8479772": {
+"aav": 0.875,
+"years": 2,
+"start": 2026,
+"end": 2027,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Zack MacEwen",
+"text": "On July 1, 2026, MacEwen signed a two-year, $1.75 million contract with the Toronto Maple Leafs."
+},
+"8479942": {
+"aav": null,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-01",
+"wiki": "Dominik Shine",
+"text": "During the 2024\u201325 season, in the midst of a career year offensively in his ninth season with the Griffins, Shine was signed to a two-year league minimum NHL contract with the Detroit Red Wings on Jan"
+},
+"8479944": {
+"aav": null,
+"years": 2,
+"start": 2026,
+"end": 2027,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Zach Aston-Reese",
+"text": "On July 1, 2026, Aston-Reese signed a two-year contract with the Philadelphia Flyers."
 },
 "8479973": {
 "aav": 3.75,
@@ -2795,6 +2876,16 @@
 "signed": "2021-07",
 "wiki": "Miro Heiskanen",
 "text": "On 17 July 2021, Heiskanen signed an eight-year, $67.6 million contract with the Stars."
+},
+"8480045": {
+"aav": 4.75,
+"years": 5,
+"start": 2024,
+"end": 2028,
+"elc": false,
+"signed": "2024-00",
+"wiki": "Ukko-Pekka Luukkonen",
+"text": "After the season, Luukkonen filed for salary arbitration, however prior to the hearing, he and the Sabres agreed to terms on a five-year, $23.75 million contract extension, including a five-team no tr"
 },
 "8480064": {
 "aav": 7.95,
@@ -3014,46 +3105,6 @@
 "wiki": "Kiefer Sherwood",
 "text": "He signed a five-year contract extension on March 4, 2026."
 },
-"8480762": {
-"aav": null,
-"years": 4,
-"start": 2025,
-"end": 2028,
-"elc": false,
-"signed": "2025-06",
-"wiki": "Eric Robinson (ice hockey)",
-"text": "Carolina resigned Robinson to a 4-year deal, 6.8M contract on June 20, 2025 that expires in the 2028-29 season"
-},
-"8480796": {
-"aav": 6.0,
-"years": 7,
-"start": 2025,
-"end": 2031,
-"elc": false,
-"signed": "2025-07",
-"wiki": "Martin Feh\u00e9rv\u00e1ry",
-"text": "On 1 July 2025, Fehervary signed a seven-year, $42 million contract extension with the Capitals, carrying an average annual value of $6 million through the 2032\u201333 season."
-},
-"8480797": {
-"aav": 5.0,
-"years": 6,
-"start": 2022,
-"end": 2027,
-"elc": false,
-"signed": "2021-09",
-"wiki": "Joel Farabee",
-"text": "Following his career-best season, Farabee signed a six-year, $30 million contract extension with the Flyers on September 2, 2021."
-},
-"8480800": {
-"aav": 7.85,
-"years": 6,
-"start": 2021,
-"end": 2026,
-"elc": false,
-"signed": "2021-10",
-"wiki": "Quinn Hughes",
-"text": "As contract discussions continued into the following season, Hughes missed most of training camp and preseason games before signing a six-year, $47.1 million contract on October 1, 2021."
-},
 "8480801": {
 "aav": 8.214,
 "years": 7,
@@ -3234,6 +3285,16 @@
 "wiki": "Noah Dobson",
 "text": "Immediately following the transaction, he was signed to an eight-year contract extension worth $9.5 million annually with the Canadiens."
 },
+"8480879": {
+"aav": 1.6,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-07",
+"wiki": "Jacob Bernard-Docker",
+"text": "In the offseason he signed a two-year, $3.2 million extension with the Red Wings."
+},
 "8480887": {
 "aav": 0.85,
 "years": 1,
@@ -3364,6 +3425,16 @@
 "signed": "2024-07",
 "wiki": "Yegor Sharangovich",
 "text": "On July 1, 2024, Sharangovich was re-signed to a five-year, $28.75 million contract extension with the Flames."
+},
+"8481122": {
+"aav": 1.35,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": false,
+"signed": "2023-08",
+"wiki": "Simon Benoit",
+"text": "After 54 games and leading the Leafs in hits with 205 at that juncture in the season, Benoit was rewarded with a three-year extension with the club worth an average value of $1.35 million per year."
 },
 "8481163": {
 "aav": null,
@@ -3679,6 +3750,63 @@
 "signed": "2026-07",
 "wiki": "Vladislav Kolyachonok",
 "text": "On 1 July 2026, Kolyachonok was signed to a one-year, $850,000 contract with the New Jersey Devils for the 2026\u201327 season."
+},
+"8481611": {
+"aav": null,
+"years": 4,
+"start": 2026,
+"end": 2029,
+"elc": false,
+"signed": "2026-00",
+"wiki": "Pyotr Kochetkov",
+"text": "On 23 November, Kochetkov was signed to a four-year extension until 2026\u201327."
+},
+"8481617": {
+"aav": 2.95,
+"years": 3,
+"start": 2025,
+"end": 2027,
+"elc": false,
+"signed": "2025-09",
+"wiki": "Vasily Podkolzin",
+"text": "Podkolzin signed a three-year, $8,850,000 contract on 23 September 2025 after recording 24 points during his first year with the team."
+},
+"8481618": {
+"aav": 2.9,
+"years": 4,
+"start": 2024,
+"end": 2027,
+"elc": false,
+"signed": "2023-07",
+"wiki": "Alex Newhook",
+"text": "On July 11, 2023, Newhook was signed by the Canadiens to a four-year, $11.6 million contract extension.",
+"ext": {
+"aav": 5.55,
+"years": 4,
+"start": 2028,
+"end": 2031,
+"signed": "2026-09"
+}
+},
+"8481656": {
+"aav": 3.375,
+"years": 5,
+"start": 2024,
+"end": 2028,
+"elc": false,
+"signed": "2024-01",
+"wiki": "Aliaksei Protas",
+"text": "On 19 January 2024, Protas signed a five-year contract extension with the Capitals, carrying an average annual value of $3.375 million through the 2028\u201329 season."
+},
+"8481668": {
+"aav": null,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2024-07",
+"wiki": "Art\u016brs \u0160ilovs",
+"text": "In July 2024, \u0160ilovs signed a two-year contract extension with the Canucks."
 },
 "8481692": {
 "aav": 7.5,
@@ -4017,36 +4145,6 @@
 "wiki": "Hendrix Lapierre",
 "text": "On July 3, 2026, Lapierre signed a two-year contract with Pittsburgh."
 },
-"8482153": {
-"aav": null,
-"years": 1,
-"start": 2026,
-"end": 2026,
-"elc": false,
-"signed": "2026-09",
-"wiki": "Brendan Brisson",
-"text": "On September 4, 2026, Brisson was signed to a one-year contract by the Toronto Maple Leafs."
-},
-"8482155": {
-"aav": 4.1,
-"years": 3,
-"start": 2026,
-"end": 2028,
-"elc": false,
-"signed": "2025-08",
-"wiki": "Alex Laferriere",
-"text": "On August 2, 2025, Laferriere signed a three-year, $12.3 million contract extension with the Kings."
-},
-"8482159": {
-"aav": 7.1,
-"years": 8,
-"start": 2026,
-"end": 2033,
-"elc": false,
-"signed": "2026-07",
-"wiki": "Tyson Foerster",
-"text": "On July 1, 2026, Foerster signed an eight-year, $56.8 million extension with the Flyers."
-},
 "8482160": {
 "aav": 0.85,
 "years": 1,
@@ -4146,6 +4244,16 @@
 "signed": "2026-07",
 "wiki": "Artem Shlaine",
 "text": "After a season with their AHL affiliate, Shlaine secured an NHL contract after he was signed to a one-year, two-way contract with the Dallas Stars for the 2026\u201327 season on July 1, 2026."
+},
+"8482245": {
+"aav": 4.6,
+"years": 4,
+"start": 2023,
+"end": 2026,
+"elc": false,
+"signed": "2022-00",
+"wiki": "Artem Zub",
+"text": "On 21 December, Zub signed a four-year, $18.4 million extension with the Senators."
 },
 "8482447": {
 "aav": 1.1,
@@ -4571,6 +4679,16 @@
 "wiki": "Shane Lachance",
 "text": "On April 16, they signed him to a two-year, entry-level contract beginning in the fall, and an American Hockey League (AHL) contract to finish the season with their minor league affiliate, the Utica C"
 },
+"8482982": {
+"aav": null,
+"years": 3,
+"start": 2026,
+"end": 2028,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Jet Greaves",
+"text": "He signed a three-year contract with the Columbus Blue Jackets on July 23, 2026."
+},
 "8483039": {
 "aav": null,
 "years": 2,
@@ -4804,26 +4922,6 @@
 "signed": "2025-05",
 "wiki": "Danila Yurov",
 "text": "At the conclusion of his contract with Metallurg following the 2024\u201325 season, Yurov was signed by his draft club, the Minnesota Wild to a three-year, entry-level contract on 16 May 2025."
-},
-"8483546": {
-"aav": 0.75,
-"years": 2,
-"start": 2025,
-"end": 2026,
-"elc": false,
-"signed": "2024-09",
-"wiki": "Marshall Rifai",
-"text": "On September 5, 2024, Rifai signed a two-year, $1.5 million contract extension with the Maple Leafs."
-},
-"8483548": {
-"aav": 1.9,
-"years": 3,
-"start": 2026,
-"end": 2028,
-"elc": false,
-"signed": "2026-02",
-"wiki": "Brandon Bussi",
-"text": "On February 16, Bussi signed a three-year contract worth $5.7 million to stay with the Hurricanes."
 },
 "8483567": {
 "aav": null,
@@ -5573,6 +5671,16 @@
 "wiki": "Carter Yakemchuk",
 "text": "He was later signed to a three-year, entry-level contract with the Senators on August 6, 2024."
 },
+"8484762": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-06",
+"wiki": "Beckett Sennecke",
+"text": "He signed an entry-level contract with the Ducks on July 5."
+},
 "8484767": {
 "aav": 0.975,
 "years": 3,
@@ -5592,6 +5700,76 @@
 "signed": "2024-07",
 "wiki": "Zayne Parekh",
 "text": "He was drafted ninth overall by the Calgary Flames, and signed a three-year entry-level contract with the team on July 5, 2024."
+},
+"8484769": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-07",
+"wiki": "Terik Parascak",
+"text": "He signed an entry-level contract with the team on July 5, 2024."
+},
+"8484770": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-10",
+"wiki": "Sam O'Reilly",
+"text": "On October 21, 2024, O'Reilly signed a three-year entry-level contract with the Oilers."
+},
+"8484775": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-09",
+"wiki": "Eriks Mateiko",
+"text": "On September 27, 2024, he signed a three-year entry-level contract with the Capitals, set to begin in the 2025\u201326 season."
+},
+"8484779": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-00",
+"wiki": "Jett Luchanko",
+"text": "He signed a three-year entry-level contract with the organization on July 6."
+},
+"8484783": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-07",
+"wiki": "Artyom Levshunov",
+"text": "He signed a three-year, entry-level contract with the Blackhawks on July 6, 2024."
+},
+"8484786": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-07",
+"wiki": "Cole Beaudoin",
+"text": "He was later signed to a three-year, entry-level contract with Utah on July 22, 2024."
+},
+"8484787": {
+"aav": null,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": false,
+"signed": "2025-03",
+"wiki": "Aron Kiviharju",
+"text": "On 11 March 2025, Kiviharju signed a two-year contract extension with HIFK."
 },
 "8484790": {
 "aav": 0.975,
@@ -5766,6 +5944,16 @@
 "signed": "2025-06",
 "wiki": "Alfons Freij",
 "text": "He was later signed to a three-year, entry-level contract with draft club, the Winnipeg Jets of the NHL, however would continue on loan with Timr\u00e5 IK on June 15, 2025."
+},
+"8484859": {
+"aav": 0.975,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2024-00",
+"wiki": "Stian Solberg",
+"text": "He signed an entry-level contract with the Ducks on July 5."
 },
 "8484860": {
 "aav": 0.975,
@@ -5974,6 +6162,16 @@
 "wiki": "James Hagens",
 "text": "Two weeks later, after scoring four points in six games with Providence, Hagens signed a three-year entry-level contract worth $975,000 per year with the Boston."
 },
+"8485400": {
+"aav": 0.975,
+"years": 3,
+"start": 2026,
+"end": 2028,
+"elc": true,
+"signed": "2026-04",
+"wiki": "Roger McQueen",
+"text": "On April 18, he signed a three-year, entry-level contract with the Ducks."
+},
 "8485402": {
 "aav": 0.975,
 "years": 3,
@@ -6073,36 +6271,6 @@
 "signed": "2026-07",
 "wiki": "Dillon Boucher (ice hockey)",
 "text": "On July 2, 2026, he signed a one-year, two-way contract with the Chicago Blackhawks."
-},
-"8485702": {
-"aav": 1.6,
-"years": 1,
-"start": 2026,
-"end": 2026,
-"elc": false,
-"signed": "2026-07",
-"wiki": "Maxim Shabanov",
-"text": "On 2 July 2026, Shabanov was signed to a one-year, $1.6 million deal with the Minnesota Wild for the 2026\u201327 season."
-},
-"8485957": {
-"aav": 0.975,
-"years": 3,
-"start": 2026,
-"end": 2028,
-"elc": true,
-"signed": "2026-07",
-"wiki": "Alberts \u0160mits",
-"text": "On 15 July 2026, he was signed to a three-year, entry-level contract by the Rangers. \u0160mits attended Rangers' training camp for the 2026\u201327 season and after the conclusion of pre-season camp was named "
-},
-"8486025": {
-"aav": 0.975,
-"years": 3,
-"start": 2026,
-"end": 2028,
-"elc": true,
-"signed": "2026-04",
-"wiki": "Viggo Bj\u00f6rck",
-"text": "On 11 July, Djurg\u00e5rdens IF announced that Bj\u00f6rck had chosen to sign with the Winnipeg Jets, who later signed him to a three-year, entry-level contract."
 },
 "8486052": {
 "aav": 0.975,
