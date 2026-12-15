@@ -75,6 +75,22 @@ def main():
         get("https://search.d3.nhle.com/api/v1/search/player?culture=en-us&limit=5&q=dupont&active=true", cap=2500)
         get("https://api-web.nhle.com/v1/draft/rankings/2027/1", cap=1500)
         get("https://api-web.nhle.com/v1/draft/rankings/2026/1", cap=600)
+    if "wiki" in groups:
+        import re
+        for title in ("2026–27 Toronto Maple Leafs season", "2025–26 Toronto Maple Leafs season",
+                      "2024–25 Detroit Red Wings season", "2026–27 Dallas Stars season"):
+            url = ("https://en.wikipedia.org/w/api.php?action=parse&prop=wikitext&formatversion=2&format=json&page="
+                   + urllib.parse.quote(title))
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                    wt = json.load(r)["parse"]["wikitext"]
+            except Exception as e:  # noqa: BLE001
+                print("ERR", title, repr(e))
+                continue
+            m = re.search(r"===\s*Signings\s*===(.*?)(\n==[^=]|\n===\s*\w)", wt, re.S)
+            print("=" * 100)
+            print(title, "| length", len(wt), "| signings found:", bool(m))
+            print((m.group(1) if m else wt[:1500])[:5000])
     if PP and "pp" in groups:
         q = urllib.parse.quote(PP)
         base = "https://puckpedia.com/api/v3"
