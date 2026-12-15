@@ -19,6 +19,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/avalanche/news/avalanche-re-signs-josh-manson-334954752": {
+"aav": {
+"8476312": null
+},
+"ok": true,
+"start": {
+"8476312": 2022
+},
+"v": 3
+},
 "https://www.nhl.com/avalanche/news/avalanche-re-signs-mittelstadt": {
 "aav": {
 "8479999": null
@@ -36,6 +46,16 @@
 "ok": true,
 "start": {
 "8477501": 2022
+},
+"v": 3
+},
+"https://www.nhl.com/avalanche/news/avalanche-sign-ivan-ivan": {
+"aav": {
+"8483930": null
+},
+"ok": true,
+"start": {
+"8483930": null
 },
 "v": 3
 },
@@ -66,6 +86,16 @@
 "ok": true,
 "start": {
 "8477492": 2023
+},
+"v": 3
+},
+"https://www.nhl.com/avalanche/news/avalanche-signs-malinski": {
+"aav": {
+"8484258": null
+},
+"ok": true,
+"start": {
+"8484258": null
 },
 "v": 3
 },
@@ -109,6 +139,36 @@
 },
 "v": 3
 },
+"https://www.nhl.com/avalanche/news/avalanche-signs-tynan-ahcan": {
+"aav": {
+"8482072": null
+},
+"ok": true,
+"start": {
+"8482072": null
+},
+"v": 3
+},
+"https://www.nhl.com/avalanche/news/avalanche-signs-victor-olofsson": {
+"aav": {
+"8478109": null
+},
+"ok": true,
+"start": {
+"8478109": null
+},
+"v": 3
+},
+"https://www.nhl.com/avalanche/news/avalanche-signs-wedgewood": {
+"aav": {
+"8475809": null
+},
+"ok": true,
+"start": {
+"8475809": 2026
+},
+"v": 3
+},
 "https://www.nhl.com/avalanche/news/devon-toews-extension": {
 "aav": {
 "8478038": null
@@ -146,6 +206,16 @@
 "ok": true,
 "start": {
 "8481568": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/blackhawks/news/release-blackhawks-sign-lukas-reichel-to-two-year-contract-extension": {
+"aav": {
+"8482117": null
+},
+"ok": true,
+"start": {
+"8482117": 2024
 },
 "v": 3
 },
@@ -199,6 +269,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/bluejackets/news/blue-jacket-sign-jet-greaves-to-two-year-contract": {
+"aav": {
+"8482982": null
+},
+"ok": true,
+"start": {
+"8482982": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/bluejackets/news/blue-jackets-re-sign-erik-gudbranson-to-one-year-contract": {
 "aav": {
 "8475790": null
@@ -219,6 +299,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/bluejackets/news/blue-jackets-sign-daemon-hunt-to-two-way-contract": {
+"aav": {
+"8482094": null
+},
+"ok": true,
+"start": {
+"8482094": null
+},
+"v": 3
+},
 "https://www.nhl.com/bluejackets/news/blue-jackets-sign-danton-heinen-to-one-year-contract": {
 "aav": {
 "8478046": null
@@ -236,6 +326,16 @@
 "ok": true,
 "start": {
 "8481716": 2025
+},
+"v": 3
+},
+"https://www.nhl.com/bluejackets/news/blue-jackets-sign-forward-mikael-pyyhtia": {
+"aav": {
+"8482451": null
+},
+"ok": true,
+"start": {
+"8482451": null
 },
 "v": 3
 },
@@ -279,6 +379,36 @@
 },
 "v": 3
 },
+"https://www.nhl.com/bluejackets/news/cbj-sign-d-andrew-peeke-to-a-three-year-contract-extension-335865766": {
+"aav": {
+"8479369": 2.75
+},
+"ok": true,
+"start": {
+"8479369": 2023
+},
+"v": 3
+},
+"https://www.nhl.com/bluejackets/news/cole-sillinger-signs-contract-two-year-contract-with-blue-jackets": {
+"aav": {
+"8482705": 2.25
+},
+"ok": true,
+"start": {
+"8482705": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/bluejackets/news/columbus-blue-jackets-sign-forward-boone-jenner-to-four-year-extension-325835530": {
+"aav": {
+"8476432": 3.75
+},
+"ok": true,
+"start": {
+"8476432": 2022
+},
+"v": 3
+},
 "https://www.nhl.com/bluejackets/news/columbus-blue-jackets-sign-g-elvis-merzlikins-to-five-year-extension-326246678": {
 "aav": {
 "8478007": 5.4
@@ -306,6 +436,26 @@
 "ok": true,
 "start": {
 "8484166": 2026
+},
+"v": 3
+},
+"https://www.nhl.com/blues/news/blues-acquire-faulk-in-deal-with-hurricanes-309425306": {
+"aav": {
+"8475753": 6.5
+},
+"ok": true,
+"start": {
+"8475753": null
+},
+"v": 3
+},
+"https://www.nhl.com/blues/news/blues-sign-3-players-to-2-way-contracts": {
+"aav": {
+"8479644": null
+},
+"ok": true,
+"start": {
+"8479644": null
 },
 "v": 3
 },
@@ -369,6 +519,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/blues/news/kessel-signs-two-year-contract-extension-with-blues": {
+"aav": {
+"8482516": 0.8
+},
+"ok": true,
+"start": {
+"8482516": null
+},
+"v": 3
+},
 "https://www.nhl.com/blues/news/mcmichael-signs-6-year-deal-with-blues": {
 "aav": {
 "8481580": 6.75
@@ -386,6 +546,16 @@
 "ok": true,
 "start": {
 "8476892": 2022
+},
+"v": 3
+},
+"https://www.nhl.com/blues/news/sundqvist-signs-two-year-extension-with-blues": {
+"aav": {
+"8476897": 1.5
+},
+"ok": true,
+"start": {
+"8476897": null
 },
 "v": 3
 },
@@ -456,6 +626,16 @@
 "ok": true,
 "start": {
 "8480280": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/canadiens/news/canadiens-sign-forward-brendan-gallagher-to-a-six-year-contract-extens-319456122": {
+"aav": {
+"8475848": 6.5
+},
+"ok": true,
+"start": {
+"8475848": 2021
 },
 "v": 3
 },
@@ -569,6 +749,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/canadiens/news/four-year-contract-for-kirby-dach-335482244": {
+"aav": {
+"8481523": 3.362
+},
+"ok": true,
+"start": {
+"8481523": 2022
+},
+"v": 3
+},
 "https://www.nhl.com/canadiens/news/four-year-contract-for-zachary-bolduc-sept-13-2026": {
 "aav": {
 "8482737": 4.2
@@ -596,6 +786,16 @@
 "ok": true,
 "start": {
 "8482132": null
+},
+"v": 3
+},
+"https://www.nhl.com/canadiens/news/one-year-contract-for-defenseman-william-trudeau-july-3-2025": {
+"aav": {
+"8482806": null
+},
+"ok": true,
+"start": {
+"8482806": null
 },
 "v": 3
 },
@@ -649,6 +849,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/canadiens/news/two-year-contract-for-arber-xhekaj": {
+"aav": {
+"8482964": 1.3
+},
+"ok": true,
+"start": {
+"8482964": null
+},
+"v": 3
+},
 "https://www.nhl.com/canadiens/news/two-year-contract-for-goaltender-jakub-dobes-july-6-2025": {
 "aav": {
 "8482487": 0.965
@@ -666,6 +876,16 @@
 "ok": true,
 "start": {
 "8481593": null
+},
+"v": 3
+},
+"https://www.nhl.com/canadiens/news/two-year-contract-for-justin-barron": {
+"aav": {
+"8482111": 1.15
+},
+"ok": true,
+"start": {
+"8482111": null
 },
 "v": 3
 },
@@ -719,6 +939,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/canucks/news/canucks-agree-to-terms-with-goaltender-arturs-silovs-on-a-2-year-contract": {
+"aav": {
+"8481668": null
+},
+"ok": true,
+"start": {
+"8481668": null
+},
+"v": 3
+},
 "https://www.nhl.com/canucks/news/canucks-agree-to-terms-with-guillaume-brisebois-on-a-one-year-two-way-contract-2026": {
 "aav": {
 "8478465": null
@@ -769,6 +999,36 @@
 },
 "v": 3
 },
+"https://www.nhl.com/canucks/news/canucks-sign-demko-323125448": {
+"aav": {
+"8477967": 5.0
+},
+"ok": true,
+"start": {
+"8477967": null
+},
+"v": 3
+},
+"https://www.nhl.com/canucks/news/canucks-sign-forward-conor-garland-325822130": {
+"aav": {
+"8478856": 4.95
+},
+"ok": true,
+"start": {
+"8478856": null
+},
+"v": 3
+},
+"https://www.nhl.com/capitals/news/capitals-re-sign-captain-alex-ovechkin-325823014": {
+"aav": {
+"8471214": 9.5
+},
+"ok": true,
+"start": {
+"8471214": 2021
+},
+"v": 3
+},
 "https://www.nhl.com/capitals/news/capitals-re-sign-charlie-lindgren": {
 "aav": {
 "8479292": 3.0
@@ -776,6 +1036,36 @@
 "ok": true,
 "start": {
 "8479292": null
+},
+"v": 3
+},
+"https://www.nhl.com/capitals/news/capitals-re-sign-clay-stevenson": {
+"aav": {
+"8483532": null
+},
+"ok": true,
+"start": {
+"8483532": null
+},
+"v": 3
+},
+"https://www.nhl.com/capitals/news/capitals-re-sign-defenseman-martin-fehervary-345218066": {
+"aav": {
+"8480796": 2.675
+},
+"ok": true,
+"start": {
+"8480796": null
+},
+"v": 3
+},
+"https://www.nhl.com/capitals/news/capitals-re-sign-defenseman-nick-jensen-341648166": {
+"aav": {
+"8475324": 4.05
+},
+"ok": true,
+"start": {
+"8475324": null
 },
 "v": 3
 },
@@ -819,6 +1109,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/capitals/news/capitals-re-sign-john-carlson-299259278": {
+"aav": {
+"8474590": 8.0
+},
+"ok": true,
+"start": {
+"8474590": null
+},
+"v": 3
+},
 "https://www.nhl.com/capitals/news/capitals-re-sign-logan-thompson": {
 "aav": {
 "8480313": 5.85
@@ -836,6 +1136,16 @@
 "ok": true,
 "start": {
 "8476880": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/coyotes/news/coyotes-sign-ekman-larsson-to-eight-year-contract/c-299366204": {
+"aav": {
+"8475171": null
+},
+"ok": true,
+"start": {
+"8475171": null
 },
 "v": 3
 },
@@ -859,6 +1169,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/devils/news/cholowski-re-signs-with-devils-release-7-1-25": {
+"aav": {
+"8479395": 0.775
+},
+"ok": true,
+"start": {
+"8479395": null
+},
+"v": 3
+},
 "https://www.nhl.com/devils/news/devils-agree-to-terms-with-luke-hughes-on-7-year-deal-release-10-1-25": {
 "aav": {
 "8482684": 9.0
@@ -869,6 +1189,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/devils/news/devils-sign-luke-hughes-release-343266486": {
+"aav": {
+"8482684": null
+},
+"ok": true,
+"start": {
+"8482684": 2022
+},
+"v": 3
+},
 "https://www.nhl.com/devils/news/devils-tender-offer-sheet-to-hayton-release-7-1-26": {
 "aav": {
 "8480849": 4.775
@@ -876,6 +1206,26 @@
 "ok": true,
 "start": {
 "8480849": null
+},
+"v": 3
+},
+"https://www.nhl.com/devils/news/erik-haula-re-signs-with-devils--release/c-344985468": {
+"aav": {
+"8475287": null
+},
+"ok": true,
+"start": {
+"8475287": null
+},
+"v": 3
+},
+"https://www.nhl.com/devils/news/filmon-signs-with-devils-to-3-year-elc--release/c-342907176": {
+"aav": {
+"8483439": null
+},
+"ok": true,
+"start": {
+"8483439": null
 },
 "v": 3
 },
@@ -915,6 +1265,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/devils/news/halonen-contract-release": {
+"aav": {
+"8483531": null
+},
+"ok": true,
+"start": {
+"8483531": null
+},
+"v": 3
+},
 "https://www.nhl.com/devils/news/hughes-signs-extension-with-devils-release-328484984": {
 "aav": {
 "8481559": 8.0
@@ -935,6 +1295,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/devils/news/malek-signs-elc-release": {
+"aav": {
+"8482867": null
+},
+"ok": true,
+"start": {
+"8482867": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/devils/news/marc-mclaughlin-contract-release-7-1-25": {
+"aav": {
+"8483397": null
+},
+"ok": true,
+"start": {
+"8483397": null
+},
+"v": 3
+},
 "https://www.nhl.com/devils/news/meier-signs-8-year-deal-with-devils-release-345067524": {
 "aav": {
 "8478414": 8.8
@@ -945,6 +1325,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/devils/news/release-hischier-signs-seven-year-deal-310241124": {
+"aav": {
+"8480002": 7.25
+},
+"ok": true,
+"start": {
+"8480002": 2020
+},
+"v": 3
+},
 "https://www.nhl.com/devils/news/siegenthaler-signs-five-year-contract-extension-release-335096646": {
 "aav": {
 "8478399": 3.4
@@ -952,6 +1342,16 @@
 "ok": true,
 "start": {
 "8478399": 2023
+},
+"v": 3
+},
+"https://www.nhl.com/ducks/news/ducks-agree-to-terms-with-drysdale-on-three-year-contract-extension": {
+"aav": {
+"8482142": null
+},
+"ok": true,
+"start": {
+"8482142": 2023
 },
 "v": 3
 },
@@ -995,6 +1395,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/ducks/news/ducks-sign-defenseman-lacombe-to-two-year-contract-extension": {
+"aav": {
+"8481605": null
+},
+"ok": true,
+"start": {
+"8481605": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/ducks/news/ducks-sign-dostal-to-five-year-contract": {
 "aav": {
 "8480843": null
@@ -1012,6 +1422,16 @@
 "ok": true,
 "start": {
 "8483445": 2026
+},
+"v": 3
+},
+"https://www.nhl.com/ducks/news/ducks-sign-gibson-to-eight-year-contract-extension-299674484": {
+"aav": {
+"8476434": null
+},
+"ok": true,
+"start": {
+"8476434": 2019
 },
 "v": 3
 },
@@ -1135,6 +1555,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/ducks/news/ducks-zegras-agree-to-terms-on-three-year-contract": {
+"aav": {
+"8481533": null
+},
+"ok": true,
+"start": {
+"8481533": 2023
+},
+"v": 3
+},
 "https://www.nhl.com/flames/news/flames-extend-jonathan-huberdeau-335186752": {
 "aav": {
 "8476456": 10.5
@@ -1205,6 +1635,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/flyers/news/flyers-re-sign-defenseman-adam-ginning-to-a-contract-extension": {
+"aav": {
+"8480874": 0.787
+},
+"ok": true,
+"start": {
+"8480874": null
+},
+"v": 3
+},
 "https://www.nhl.com/flyers/news/flyers-re-sign-defenseman-helge-grans-to-contract-extension": {
 "aav": {
 "8482169": 0.787
@@ -1265,6 +1705,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/flyers/news/flyers-resign-forward-bobby-brink-to-a-two-year-contract": {
+"aav": {
+"8481553": 1.5
+},
+"ok": true,
+"start": {
+"8481553": null
+},
+"v": 3
+},
 "https://www.nhl.com/flyers/news/flyers-sign-defenseman-nick-seeler-to-a-four-year-contract-extension": {
 "aav": {
 "8476372": 2.7
@@ -1292,6 +1742,26 @@
 "ok": true,
 "start": {
 "8480797": 2022
+},
+"v": 3
+},
+"https://www.nhl.com/flyers/news/flyers-sign-ryan-poehling-to-a-two-year-contract-extension": {
+"aav": {
+"8480068": 1.9
+},
+"ok": true,
+"start": {
+"8480068": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/flyers/news/flyers-sign-scott-laughton-to-five-year-contract-extension-323566086": {
+"aav": {
+"8476872": null
+},
+"ok": true,
+"start": {
+"8476872": null
 },
 "v": 3
 },
@@ -1435,6 +1905,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/goldenknights/news/vegas-golden-knights-sign-cole-schwindt-jonas-rondbjerg-and-raphael-lavoie-to-one-year-contracts": {
+"aav": {
+"8481534": null
+},
+"ok": true,
+"start": {
+"8481534": null
+},
+"v": 3
+},
 "https://www.nhl.com/goldenknights/news/vegas-golden-knights-sign-forward-alexander-holtz-to-two-year-contract": {
 "aav": {
 "8482125": 0.838
@@ -1525,6 +2005,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/hurricanes/news/canes-agree-to-terms-with-necas": {
+"aav": {
+"8480039": 6.5
+},
+"ok": true,
+"start": {
+"8480039": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/hurricanes/news/canes-agree-to-terms-with-stankoven-on-eight-year-contract-extension": {
 "aav": {
 "8482702": 6.0
@@ -1565,6 +2055,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/hurricanes/news/canes-re-sign-drury-to-two-year-contract": {
+"aav": {
+"8480835": 1.725
+},
+"ok": true,
+"start": {
+"8480835": null
+},
+"v": 3
+},
 "https://www.nhl.com/hurricanes/news/canes-re-sign-martinook-to-three-year-contract": {
 "aav": {
 "8476921": 3.05
@@ -1585,6 +2085,18 @@
 },
 "v": 3
 },
+"https://www.nhl.com/hurricanes/news/canes-sign-brind-amour-fensore-to-one-year-contracts": {
+"aav": {
+"8480291": null,
+"8481562": null
+},
+"ok": true,
+"start": {
+"8480291": null,
+"8481562": null
+},
+"v": 3
+},
 "https://www.nhl.com/hurricanes/news/canes-sign-eric-robinson-to-four-year-extension": {
 "aav": {
 "8480762": 1.7
@@ -1592,6 +2104,16 @@
 "ok": true,
 "start": {
 "8480762": 2025
+},
+"v": 3
+},
+"https://www.nhl.com/hurricanes/news/canes-sign-gunler-bayreuther-to-one-year-deals": {
+"aav": {
+"8482080": null
+},
+"ok": true,
+"start": {
+"8482080": null
 },
 "v": 3
 },
@@ -1615,6 +2137,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/hurricanes/news/canes-sign-suzuki-agree-to-terms-with-seeley-on-one-year-contracts": {
+"aav": {
+"8481576": null
+},
+"ok": true,
+"start": {
+"8481576": null
+},
+"v": 3
+},
+"https://www.nhl.com/hurricanes/news/canes-sign-tyson-jost-to-one-year-contract": {
+"aav": {
+"8479370": null
+},
+"ok": true,
+"start": {
+"8479370": null
+},
+"v": 3
+},
 "https://www.nhl.com/islanders/news/horvat-signs-eight-year-deal-with-islanders-340737682": {
 "aav": {
 "8477500": null
@@ -1635,6 +2177,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/islanders/news/islanders-sign-deangelo": {
+"aav": {
+"8477950": null
+},
+"ok": true,
+"start": {
+"8477950": null
+},
+"v": 3
+},
 "https://www.nhl.com/islanders/news/islanders-sign-engvall-345166280": {
 "aav": {
 "8478115": null
@@ -1642,6 +2194,36 @@
 "ok": true,
 "start": {
 "8478115": null
+},
+"v": 3
+},
+"https://www.nhl.com/islanders/news/islanders-sign-foudy": {
+"aav": {
+"8480853": null
+},
+"ok": true,
+"start": {
+"8480853": null
+},
+"v": 3
+},
+"https://www.nhl.com/islanders/news/islanders-sign-gatcomb": {
+"aav": {
+"8483553": null
+},
+"ok": true,
+"start": {
+"8483553": null
+},
+"v": 3
+},
+"https://www.nhl.com/islanders/news/islanders-sign-george": {
+"aav": {
+"8483448": null
+},
+"ok": true,
+"start": {
+"8483448": null
 },
 "v": 3
 },
@@ -1725,6 +2307,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/islanders/news/islanders-sign-warren-june-2026": {
+"aav": {
+"8481569": null
+},
+"ok": true,
+"start": {
+"8481569": null
+},
+"v": 3
+},
+"https://www.nhl.com/islanders/news/lee-agrees-to-terms-on-a-seven-year-contract-308152422": {
+"aav": {
+"8475314": null
+},
+"ok": true,
+"start": {
+"8475314": null
+},
+"v": 3
+},
 "https://www.nhl.com/islanders/news/pageau-signs-3-year-contract-with-islanders": {
 "aav": {
 "8476419": null
@@ -1732,6 +2334,16 @@
 "ok": true,
 "start": {
 "8476419": 2026
+},
+"v": 3
+},
+"https://www.nhl.com/islanders/news/pageau-signs-six-year-extension-315482770": {
+"aav": {
+"8476419": null
+},
+"ok": true,
+"start": {
+"8476419": null
 },
 "v": 3
 },
@@ -1752,6 +2364,16 @@
 "ok": true,
 "start": {
 "8479644": 2026
+},
+"v": 3
+},
+"https://www.nhl.com/jets/news/jets-agreed-to-terms-with-forward-cole-perfetti-on-a-two-year-contract": {
+"aav": {
+"8482149": 3.25
+},
+"ok": true,
+"start": {
+"8482149": null
 },
 "v": 3
 },
@@ -1835,6 +2457,38 @@
 },
 "v": 3
 },
+"https://www.nhl.com/jets/news/jets-sign-gustafsson-and-stanley-to-two-year-contract-extensions": {
+"aav": {
+"8479378": 1.25,
+"8481019": 0.835
+},
+"ok": true,
+"start": {
+"8479378": null,
+"8481019": null
+},
+"v": 3
+},
+"https://www.nhl.com/jets/news/jets-sign-heinola-to-a-two-year-contract-extensionjets-sign-heinola-to-a-two-year-contract-extension": {
+"aav": {
+"8481572": 0.8
+},
+"ok": true,
+"start": {
+"8481572": null
+},
+"v": 3
+},
+"https://www.nhl.com/jets/news/jets-sign-poulter-to-a-one-year-contract-extension": {
+"aav": {
+"8483659": 0.855
+},
+"ok": true,
+"start": {
+"8483659": null
+},
+"v": 3
+},
 "https://www.nhl.com/jets/news/jets-sign-scheifele-and-hellebuyck-to-seven-year-contract-extensions": {
 "aav": {
 "8476460": null,
@@ -1844,6 +2498,26 @@
 "start": {
 "8476460": null,
 "8476945": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/kings/news/drew-doughty-signs-historic-8-year-88-million-contract-with-la-kings-299365186": {
+"aav": {
+"8474563": 11.0
+},
+"ok": true,
+"start": {
+"8474563": null
+},
+"v": 3
+},
+"https://www.nhl.com/kings/news/kings-sign-forward-adrian-kempe-to-a-four-year-contract-extension-334908230": {
+"aav": {
+"8477960": 5.5
+},
+"ok": true,
+"start": {
+"8477960": 2022
 },
 "v": 3
 },
@@ -1864,6 +2538,36 @@
 "ok": true,
 "start": {
 "8476826": null
+},
+"v": 3
+},
+"https://www.nhl.com/lightning/news/lightning-re-sign-d-declan-carlile-to-a-two-year-two-way-contract": {
+"aav": {
+"8483398": null
+},
+"ok": true,
+"start": {
+"8483398": null
+},
+"v": 3
+},
+"https://www.nhl.com/lightning/news/lightning-re-sign-forward-mitchell-chaffee-to-a-two-year-one-way-contractt": {
+"aav": {
+"8482070": null
+},
+"ok": true,
+"start": {
+"8482070": null
+},
+"v": 3
+},
+"https://www.nhl.com/lightning/news/lightning-sign-d-emil-lilleberg-to-two-year-contract-extension": {
+"aav": {
+"8482929": 0.8
+},
+"ok": true,
+"start": {
+"8482929": 2025
 },
 "v": 3
 },
@@ -1907,6 +2611,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/lightning/news/tampa-bay-lightning-re-sign-forward-nick-abruzzese-to-one-year-two-way-contract": {
+"aav": {
+"8481720": null
+},
+"ok": true,
+"start": {
+"8481720": null
+},
+"v": 3
+},
+"https://www.nhl.com/lightning/news/tampa-bay-lightning-sign-defenseman-charle-edouard-d-astous-to-one-year-contract-extension-2026": {
+"aav": {
+"8480426": 0.875
+},
+"ok": true,
+"start": {
+"8480426": null
+},
+"v": 3
+},
 "https://www.nhl.com/lightning/news/tampa-bay-lightning-sign-defenseman-mikhail-sergachev-forward-anthony-cirelli-and-defenseman-erik-cernak-to-eight-year-contract-extensions/c-334957962": {
 "aav": {
 "8478416": null,
@@ -1938,6 +2662,16 @@
 "ok": true,
 "start": {
 "8478010": null
+},
+"v": 3
+},
+"https://www.nhl.com/lightning/news/tampa-bay-lightning-sign-forward-nikita-kucherov-to-contract-extension-299449650": {
+"aav": {
+"8476453": 9.5
+},
+"ok": true,
+"start": {
+"8476453": 2019
 },
 "v": 3
 },
@@ -2018,6 +2752,16 @@
 "ok": true,
 "start": {
 "8479318": null
+},
+"v": 3
+},
+"https://www.nhl.com/mapleleafs/news/maple-leafs-re-sign-defenceman-timothy-liljegren": {
+"aav": {
+"8480043": 3.0
+},
+"ok": true,
+"start": {
+"8480043": null
 },
 "v": 3
 },
@@ -2173,6 +2917,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/news/andrei-kuzmenko-signs-1-year-contract-with-los-angeles-kings": {
+"aav": {
+"8483808": 4.3
+},
+"ok": true,
+"start": {
+"8483808": null
+},
+"v": 3
+},
 "https://www.nhl.com/news/brayden-mcnabb-signs-3-year-contract-with-vegas": {
 "aav": {
 "8475188": 3.65
@@ -2223,6 +2977,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/news/coyotes-sign-schmaltz-to-seven-year-contract-extension-306274410": {
+"aav": {
+"8477951": null
+},
+"ok": true,
+"start": {
+"8477951": 2019
+},
+"v": 3
+},
 "https://www.nhl.com/news/florida-panthers-sign-carter-verhaeghe-to-eight-year-contract": {
 "aav": {
 "8477409": null
@@ -2260,6 +3024,36 @@
 "ok": true,
 "start": {
 "8477964": null
+},
+"v": 3
+},
+"https://www.nhl.com/news/ilya-samsonov-signs-1-year-contract-with-vegas-golden-knights": {
+"aav": {
+"8481604": 1.835
+},
+"ok": true,
+"start": {
+"8481604": null
+},
+"v": 3
+},
+"https://www.nhl.com/news/jason-dickinson-signs-two-year-contract-with-chicago-blackhawks": {
+"aav": {
+"8477450": 4.25
+},
+"ok": true,
+"start": {
+"8477450": null
+},
+"v": 3
+},
+"https://www.nhl.com/news/joel-kiviranta-signs-1-year-contract-with-colorado-avalanche": {
+"aav": {
+"8481641": null
+},
+"ok": true,
+"start": {
+"8481641": null
 },
 "v": 3
 },
@@ -2313,6 +3107,28 @@
 },
 "v": 3
 },
+"https://www.nhl.com/news/nick-foligno-chicago-blackhawks-agree-on-contract-extension": {
+"aav": {
+"8473422": 4.5
+},
+"ok": true,
+"start": {
+"8473422": null
+},
+"v": 3
+},
+"https://www.nhl.com/news/nils-lundkvist-mavrik-bourque-sign-one-year-contracts-with-stars": {
+"aav": {
+"8480878": null,
+"8482145": 4.5
+},
+"ok": true,
+"start": {
+"8480878": null,
+"8482145": null
+},
+"v": 3
+},
 "https://www.nhl.com/news/noah-dobson-traded-to-canadiens-by-islanders-gets-eight-year-contract": {
 "aav": {
 "8480865": 9.5
@@ -2363,6 +3179,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/oilers/news/release-oilers-agree-to-terms-with-kulak-on-four-year-contract-334957738": {
+"aav": {
+"8476967": 2.75
+},
+"ok": true,
+"start": {
+"8476967": null
+},
+"v": 3
+},
 "https://www.nhl.com/oilers/news/release-oilers-extend-shakir-mukhamadullin-spencer-stastney": {
 "aav": {
 "8481056": 1.575,
@@ -2395,6 +3221,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/oilers/news/release-oilers-re-sign-kapanen-to-one-year-contract": {
+"aav": {
+"8477953": 1.3
+},
+"ok": true,
+"start": {
+"8477953": null
+},
+"v": 3
+},
 "https://www.nhl.com/oilers/news/release-oilers-re-sign-kasperi-kapanen-to-one-year-contract": {
 "aav": {
 "8477953": 2.6
@@ -2422,6 +3258,16 @@
 "ok": true,
 "start": {
 "8486161": null
+},
+"v": 3
+},
+"https://www.nhl.com/oilers/news/release-oilers-re-sign-stecher-to-two-year-contract": {
+"aav": {
+"8479442": 0.787
+},
+"ok": true,
+"start": {
+"8479442": null
 },
 "v": 3
 },
@@ -2495,6 +3341,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/oilers/news/release-oilers-sign-jarventie-to-contract-extension": {
+"aav": {
+"8482162": 0.775
+},
+"ok": true,
+"start": {
+"8482162": null
+},
+"v": 3
+},
 "https://www.nhl.com/oilers/news/release-oilers-sign-jason-dickinson-to-five-year-contract": {
 "aav": {
 "8477450": 4.0
@@ -2525,6 +3381,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/oilers/news/release-oilers-sign-pickard-to-two-year-extension": {
+"aav": {
+"8475717": 1.0
+},
+"ok": true,
+"start": {
+"8475717": null
+},
+"v": 3
+},
 "https://www.nhl.com/oilers/news/release-oilers-sign-podkolzin-to-three-year-extension": {
 "aav": {
 "8481617": 2.95
@@ -2542,6 +3408,16 @@
 "ok": true,
 "start": {
 "8480831": null
+},
+"v": 3
+},
+"https://www.nhl.com/oilers/news/release-oilers-sign-skinner-to-three-year-extension-338957566": {
+"aav": {
+"8479973": 2.6
+},
+"ok": true,
+"start": {
+"8479973": null
 },
 "v": 3
 },
@@ -2585,6 +3461,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-defenseman-mike-benning-on-a-one-year-two-way-contract": {
+"aav": {
+"8482107": null
+},
+"ok": true,
+"start": {
+"8482107": null
+},
+"v": 3
+},
 "https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-defenseman-niko-mikkola-on-an-eight-year-contract-extension": {
 "aav": {
 "8478859": null
@@ -2592,6 +3478,16 @@
 "ok": true,
 "start": {
 "8478859": 2026
+},
+"v": 3
+},
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-defenseman-tobias-bjornfot-on-a-one-year-two-way-contract": {
+"aav": {
+"8481600": null
+},
+"ok": true,
+"start": {
+"8481600": null
 },
 "v": 3
 },
@@ -2635,6 +3531,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-forward-mackie-samoskevich-on-a-one-year-contract": {
+"aav": {
+"8482713": null
+},
+"ok": true,
+"start": {
+"8482713": null
+},
+"v": 3
+},
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-forward-patrick-giles-to-a-two-year-two-way-contract": {
+"aav": {
+"8480825": null
+},
+"ok": true,
+"start": {
+"8480825": null
+},
+"v": 3
+},
 "https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-forward-sam-bennett-on-eight-year-contract-extension": {
 "aav": {
 "8477935": null
@@ -2652,6 +3568,26 @@
 "ok": true,
 "start": {
 "8477933": 2024
+},
+"v": 3
+},
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-forward-wilmer-skoog-on-a-one-year-two-way-contract": {
+"aav": {
+"8484380": null
+},
+"ok": true,
+"start": {
+"8484380": null
+},
+"v": 3
+},
+"https://www.nhl.com/panthers/news/florida-panthers-agree-to-terms-with-goaltender-daniil-tarasov-on-one-year-contract": {
+"aav": {
+"8480193": null
+},
+"ok": true,
+"start": {
+"8480193": null
 },
 "v": 3
 },
@@ -2675,6 +3611,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/panthers/news/spencer-knight-agrees-to-terms-on-contract-extension-with-florida-pant-335820808": {
+"aav": {
+"8481519": null
+},
+"ok": true,
+"start": {
+"8481519": 2023
+},
+"v": 3
+},
 "https://www.nhl.com/penguins/news/penguins-agree-to-terms-kris-letang-six-year-contract-extension-334842348": {
 "aav": {
 "8471724": 6.1
@@ -2695,6 +3641,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/penguins/news/penguins-agree-to-terms-with-forward-evgeni-malkin-to-a-four-year-cont-334951704": {
+"aav": {
+"8471215": 6.1
+},
+"ok": true,
+"start": {
+"8471215": 2022
+},
+"v": 3
+},
 "https://www.nhl.com/penguins/news/penguins-agree-to-terms-with-tristan-jarry-on-a-five-year-contract-345166514": {
 "aav": {
 "8477465": 5.375
@@ -2705,6 +3661,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/penguins/news/penguins-re-sign-defenseman-jack-st-ivany-to-a-three-year-contract": {
+"aav": {
+"8481030": 0.775
+},
+"ok": true,
+"start": {
+"8481030": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/penguins/news/penguins-re-sign-forward-rickard-rakell-to-a-six-year-contract-extensi-334933002": {
 "aav": {
 "8476483": 5.0
@@ -2712,6 +3678,16 @@
 "ok": true,
 "start": {
 "8476483": 2022
+},
+"v": 3
+},
+"https://www.nhl.com/penguins/news/penguins-re-sign-goaltender-alex-nedeljkovic-to-a-two-year-contract": {
+"aav": {
+"8477968": 2.5
+},
+"ok": true,
+"start": {
+"8477968": 2024
 },
 "v": 3
 },
@@ -2735,6 +3711,18 @@
 },
 "v": 3
 },
+"https://www.nhl.com/penguins/news/penguins-sign-forwards-philip-tomasino-and-connor-dewar-to-one-year-contracts": {
+"aav": {
+"8480980": 1.1,
+"8481577": 1.75
+},
+"ok": true,
+"start": {
+"8480980": 2025,
+"8481577": null
+},
+"v": 3
+},
 "https://www.nhl.com/predators/news/nashville-predators-sign-filip-forsberg-to-eight-year-68-million-contract/c-334911156": {
 "aav": {
 "8476887": null
@@ -2742,6 +3730,16 @@
 "ok": true,
 "start": {
 "8476887": null
+},
+"v": 3
+},
+"https://www.nhl.com/predators/news/nashville-predators-sign-jeremy-lauzon-to-four-year-8-million-contract-334591936": {
+"aav": {
+"8478468": 2.0
+},
+"ok": true,
+"start": {
+"8478468": null
 },
 "v": 3
 },
@@ -2765,6 +3763,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/predators/news/predators-sign-cole-smith-to-two-year-2-million-contract": {
+"aav": {
+"8482062": 1.0
+},
+"ok": true,
+"start": {
+"8482062": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/predators/news/predators-sign-justin-barron-to-one-year-1-575-million-contract-2026-07-05": {
 "aav": {
 "8482111": 1.575
@@ -2785,6 +3793,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/predators/news/predators-sign-mark-jankowski-to-two-year-1-6-million-contract": {
+"aav": {
+"8476873": 0.8
+},
+"ok": true,
+"start": {
+"8476873": null
+},
+"v": 3
+},
 "https://www.nhl.com/predators/news/predators-sign-mavrik-bourque-to-six-year-33-million-contract-2026-07-04": {
 "aav": {
 "8482145": 5.5
@@ -2792,6 +3810,16 @@
 "ok": true,
 "start": {
 "8482145": null
+},
+"v": 3
+},
+"https://www.nhl.com/predators/news/predators-sign-spencer-stastney-to-two-year-contract": {
+"aav": {
+"8481056": null
+},
+"ok": true,
+"start": {
+"8481056": null
 },
 "v": 3
 },
@@ -2835,6 +3863,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-brett-berard-342517656": {
+"aav": {
+"8482132": null
+},
+"ok": true,
+"start": {
+"8482132": 2023
+},
+"v": 3
+},
+"https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-connor-mackey": {
+"aav": {
+"8482067": null
+},
+"ok": true,
+"start": {
+"8482067": null
+},
+"v": 3
+},
 "https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-filip-chytil-on-four-year-extension-342878310": {
 "aav": {
 "8480078": null
@@ -2845,6 +3893,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-jacob-trouba-308295134": {
+"aav": {
+"8476885": null
+},
+"ok": true,
+"start": {
+"8476885": null
+},
+"v": 3
+},
 "https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-jaroslav-chmelar": {
 "aav": {
 "8482877": null
@@ -2852,6 +3910,16 @@
 "ok": true,
 "start": {
 "8482877": null
+},
+"v": 3
+},
+"https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-jonny-brodzinski": {
+"aav": {
+"8477380": null
+},
+"ok": true,
+"start": {
+"8477380": null
 },
 "v": 3
 },
@@ -2872,6 +3940,16 @@
 "ok": true,
 "start": {
 "8482666": null
+},
+"v": 3
+},
+"https://www.nhl.com/rangers/news/rangers-agree-to-terms-with-victor-mancini": {
+"aav": {
+"8483768": null
+},
+"ok": true,
+"start": {
+"8483768": null
 },
 "v": 3
 },
@@ -2935,6 +4013,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/redwings/news/red-wings-sign-carter-mazur-to-three-year-entry-level-contract-342803112": {
+"aav": {
+"8482802": null
+},
+"ok": true,
+"start": {
+"8482802": 2023
+},
+"v": 3
+},
 "https://www.nhl.com/redwings/news/red-wings-sign-defenseman-anton-johansson-to-three-year-entry-level-contract": {
 "aav": {
 "8483679": null
@@ -2985,6 +4073,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/redwings/news/red-wings-sign-john-leonard-to-one-year-contract": {
+"aav": {
+"8481077": 0.775
+},
+"ok": true,
+"start": {
+"8481077": null
+},
+"v": 3
+},
+"https://www.nhl.com/redwings/news/red-wings-sign-jonatan-berggren-to-one-year-contract-extension": {
+"aav": {
+"8481013": 1.825
+},
+"ok": true,
+"start": {
+"8481013": null
+},
+"v": 3
+},
 "https://www.nhl.com/redwings/news/red-wings-sign-michael-brandsegg-nygard-to-three-year-entry-level-contract": {
 "aav": {
 "8484794": 0.975
@@ -3005,6 +4113,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/redwings/news/red-wings-sign-nate-danielson-to-entry-level-contract-345313764": {
+"aav": {
+"8484160": null
+},
+"ok": true,
+"start": {
+"8484160": null
+},
+"v": 3
+},
+"https://www.nhl.com/redwings/news/red-wings-sign-patrick-kane-to-one-year-contract-extension-x2427": {
+"aav": {
+"8474141": 3.0
+},
+"ok": true,
+"start": {
+"8474141": null
+},
+"v": 3
+},
 "https://www.nhl.com/redwings/news/red-wings-sign-sheldon-dries-to-two-year-two-way-contract-extension": {
 "aav": {
 "8480326": null
@@ -3022,6 +4150,16 @@
 "ok": true,
 "start": {
 "8482171": null
+},
+"v": 3
+},
+"https://www.nhl.com/sabres/news/buffalo-sabres-agree-to-terms-with-forward-beck-malenstyn-on-2-year-contract": {
+"aav": {
+"8479359": 1.35
+},
+"ok": true,
+"start": {
+"8479359": null
 },
 "v": 3
 },
@@ -3135,6 +4273,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/sabres/news/buffalo-sabres-sign-peyton-krebs": {
+"aav": {
+"8481522": 1.45
+},
+"ok": true,
+"start": {
+"8481522": null
+},
+"v": 3
+},
 "https://www.nhl.com/sabres/news/buffalo-sabres-sign-ryan-mcleod-contract": {
 "aav": {
 "8480802": 5.0
@@ -3205,6 +4353,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/sharks/news/san-jose-sharks-re-sign-forward-colin-white": {
+"aav": {
+"8478400": null
+},
+"ok": true,
+"start": {
+"8478400": null
+},
+"v": 3
+},
 "https://www.nhl.com/sharks/news/sharks-re-sign-defenseman-erik-karlsson-307872926": {
 "aav": {
 "8474578": null
@@ -3212,6 +4370,26 @@
 "ok": true,
 "start": {
 "8474578": null
+},
+"v": 3
+},
+"https://www.nhl.com/sharks/news/sharks-re-sign-defenseman-henry-thrun": {
+"aav": {
+"8481567": 1.0
+},
+"ok": true,
+"start": {
+"8481567": null
+},
+"v": 3
+},
+"https://www.nhl.com/sharks/news/sharks-re-sign-defenseman-mario-ferraro-335175248": {
+"aav": {
+"8479983": null
+},
+"ok": true,
+"start": {
+"8479983": null
 },
 "v": 3
 },
@@ -3235,6 +4413,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/sharks/news/sharks-re-sign-forward-ethan-cardwell": {
+"aav": {
+"8482206": null
+},
+"ok": true,
+"start": {
+"8482206": null
+},
+"v": 3
+},
 "https://www.nhl.com/sharks/news/sharks-re-sign-forward-patrick-giles": {
 "aav": {
 "8480825": null
@@ -3242,6 +4430,16 @@
 "ok": true,
 "start": {
 "8480825": null
+},
+"v": 3
+},
+"https://www.nhl.com/sharks/news/sharks-sign-carl-grundstrom-to-two-year-contract": {
+"aav": {
+"8479336": 1.8
+},
+"ok": true,
+"start": {
+"8479336": null
 },
 "v": 3
 },
@@ -3272,6 +4470,16 @@
 "ok": true,
 "start": {
 "8484801": null
+},
+"v": 3
+},
+"https://www.nhl.com/sharks/news/sharks-sign-forward-ty-dellandrea": {
+"aav": {
+"8480848": 1.3
+},
+"ok": true,
+"start": {
+"8480848": 2018
 },
 "v": 3
 },
@@ -3365,6 +4573,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/stars/news/dallas-stars-sign-captain-jamie-benn-to-one-year-1-million-contract-extension-062625": {
+"aav": {
+"8473994": 1.0
+},
+"ok": true,
+"start": {
+"8473994": 2025
+},
+"v": 3
+},
 "https://www.nhl.com/stars/news/dallas-stars-sign-center-roope-hintz-to-an-eight-year-contract-extensi-338167204": {
 "aav": {
 "8478449": 8.45
@@ -3455,6 +4673,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/stars/news/dallas-stars-sign-tyler-seguin-to-eight-year-contract-extension-300091120": {
+"aav": {
+"8475794": 9.85
+},
+"ok": true,
+"start": {
+"8475794": 2019
+},
+"v": 3
+},
 "https://www.nhl.com/utah/news/utah-hockey-club-signs-forward-dylan-guenther-to-eight-year-contract": {
 "aav": {
 "8482699": null
@@ -3485,6 +4713,26 @@
 },
 "v": 3
 },
+"https://www.nhl.com/utah/news/utah-hockey-club-signs-michael-kesselring-to-two-year-contract": {
+"aav": {
+"8480891": null
+},
+"ok": true,
+"start": {
+"8480891": null
+},
+"v": 3
+},
+"https://www.nhl.com/utah/news/utah-hockey-club-signs-vladislav-kolyachonok-to-two-year-contract": {
+"aav": {
+"8481609": null
+},
+"ok": true,
+"start": {
+"8481609": null
+},
+"v": 3
+},
 "https://www.nhl.com/utah/news/utah-mammoth-sign-forward-jack-mcbain-to-five-year-contract-release-7-7-25": {
 "aav": {
 "8480855": 4.25
@@ -3505,6 +4753,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/utah/news/utah-signs-forward-kailer-yamamoto-to-one-year-two-way-contract-release-7-1-25": {
+"aav": {
+"8479977": 0.775
+},
+"ok": true,
+"start": {
+"8479977": null
+},
+"v": 3
+},
 "https://www.nhl.com/utah/news/utah-signs-nick-schmaltz-to-eight-year-contract-extension-release-3-11-26": {
 "aav": {
 "8477951": 8.0
@@ -3512,6 +4770,16 @@
 "ok": true,
 "start": {
 "8477951": null
+},
+"v": 3
+},
+"https://www.nhl.com/wild/news/minnesota-wild-extends-bogosian-030624": {
+"aav": {
+"8474567": 1.25
+},
+"ok": true,
+"start": {
+"8474567": 2024
 },
 "v": 3
 },
@@ -3597,6 +4865,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/wild/news/minnesota-wild-signs-ryan-hartman-to-contract-extension-100723": {
+"aav": {
+"8477451": 4.0
+},
+"ok": true,
+"start": {
+"8477451": 2024
+},
+"v": 3
+},
 "https://www.nhl.com/wild/news/wild-re-signs-gaudreau-041323-343492078": {
 "aav": {
 "8477919": 2.1
@@ -3607,6 +4885,16 @@
 },
 "v": 3
 },
+"https://www.nhl.com/wild/news/wild-re-signs-gustavsson-073123-345478132": {
+"aav": {
+"8479406": 3.75
+},
+"ok": true,
+"start": {
+"8479406": 2023
+},
+"v": 3
+},
 "https://www.nhl.com/wild/news/wild-signs-boldy-011623-340000034": {
 "aav": {
 "8481557": 7.0
@@ -3614,6 +4902,46 @@
 "ok": true,
 "start": {
 "8481557": 2023
+},
+"v": 3
+},
+"https://www.nhl.com/wild/news/wild-signs-kaprizov-092121-326243568": {
+"aav": {
+"8478864": 9.0
+},
+"ok": true,
+"start": {
+"8478864": 2021
+},
+"v": 3
+},
+"https://www.sportsnet.ca/nhl/article/blues-sign-jake-neighbours-to-two-year-extension/": {
+"aav": {
+"8482089": 3.75
+},
+"ok": true,
+"start": {
+"8482089": null
+},
+"v": 3
+},
+"https://www.sportsnet.ca/nhl/article/blues-sign-nathan-walker-to-two-year-1-55m-extension/": {
+"aav": {
+"8477573": 0.775
+},
+"ok": true,
+"start": {
+"8477573": null
+},
+"v": 3
+},
+"https://www.sportsnet.ca/nhl/article/michael-carcone-signs-one-year-deal-with-mammoth/": {
+"aav": {
+"8479619": null
+},
+"ok": true,
+"start": {
+"8479619": null
 },
 "v": 3
 },
