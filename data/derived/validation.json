@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-15T03:07Z",
+ "generated_utc": "2026-12-15T03:20Z",
  "passed": 11,
  "failed": 0,
  "checks": [
@@ -61,7 +61,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "article: 290, release: 195, estimate: 160, none: 143, verified: 22"
+   "detail": "article: 292, estimate: 189, release: 188, none: 117, verified: 24"
   },
   {
    "check": "Site and data files load",
@@ -132,24 +132,14 @@
    "exp": 2030
   },
   {
-   "id": 8476453,
-   "name": "Nikita Kucherov",
-   "team": "TBL",
-   "value": 52.53,
-   "aav": null,
-   "est": false,
-   "src": null,
-   "exp": null
-  },
-  {
    "id": 8483457,
    "name": "Lane Hutson",
    "team": "MTL",
    "value": 52.07,
-   "aav": 8.85,
-   "est": false,
-   "src": "release",
-   "exp": 2034
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
   },
   {
    "id": 8483431,
@@ -199,7 +189,7 @@
    "aav": 8.35,
    "est": false,
    "src": "article",
-   "exp": 2031
+   "exp": 2033
   },
   {
    "id": 8481557,
@@ -219,7 +209,7 @@
    "aav": 7.85,
    "est": false,
    "src": "release",
-   "exp": 2027
+   "exp": 2028
   },
   {
    "id": 8483516,
@@ -279,7 +269,7 @@
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
-   "exp": 2027
+   "exp": 2029
   },
   {
    "id": 8482699,
@@ -406,9 +396,9 @@
    "name": "Joel Hofer",
    "team": "STL",
    "value": 35.0,
-   "aav": 3.4,
+   "aav": 0.775,
    "est": false,
-   "src": "release",
+   "src": "article",
    "exp": 2027
   },
   {
@@ -429,7 +419,7 @@
    "aav": 6.5,
    "est": false,
    "src": "article",
-   "exp": 2031
+   "exp": 2032
   },
   {
    "id": 8480023,
@@ -448,7 +438,7 @@
    "value": 32.76,
    "aav": 7.143,
    "est": false,
-   "src": "release",
+   "src": "article",
    "exp": 2030
   },
   {
@@ -456,9 +446,9 @@
    "name": "Mark Scheifele",
    "team": "WPG",
    "value": 32.6,
-   "aav": 11.65,
-   "est": true,
-   "src": "table",
+   "aav": 8.5,
+   "est": false,
+   "src": "article",
    "exp": 2031
   },
   {
@@ -470,6 +460,16 @@
    "est": false,
    "src": "article",
    "exp": 2033
+  },
+  {
+   "id": 8477404,
+   "name": "Jake Guentzel",
+   "team": "TBL",
+   "value": 32.44,
+   "aav": 9.0,
+   "est": false,
+   "src": "article",
+   "exp": 2031
   }
  ]
 }
