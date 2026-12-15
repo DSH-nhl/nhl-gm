@@ -129,6 +129,12 @@ def main():
     odd = [p["name"] for p in players if p["value"] < 0 and not (p.get("cval", 0) < 0 and p.get("aav") is not None)]
     check("Negative trade values come only from contracts", not odd, ", ".join(odd[:10]) or
           f'{sum(p["value"] < 0 for p in players)} players with contracts worth less than nothing')
+    bl = (PL["meta"].get("shot_quality") or {}).get("blend") or {}
+    if bl.get("used"):
+        net = sum(p.get("sqv", 0) for p in players if p["status"] == "roster")
+        big = [f'{p["name"]} {p["sqv"]:+.1f}' for p in players if abs(p.get("sqv", 0)) > 30]
+        check("Shot-quality blend moves value between players without changing the total", abs(net) < 5 and not big,
+              f"net {net:+.1f} over NHL rosters" + (f"; outsized: {', '.join(big[:5])}" if big else ""))
     ids = [p["id"] for p in players]
     check("No duplicate players", len(ids) == len(set(ids)), f"{len(ids) - len(set(ids))} duplicates")
 

@@ -40,11 +40,13 @@ jobs:
         run: |
           python pipeline/defense_backtest.py
           python pipeline/defense_backtest.py multi
+      - name: Weights for shot quality in player values
+        run: python pipeline/sq_backtest.py
       - name: Commit
         run: |
           git config user.name "nhl-gm data bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/derived/defense.json data/derived/defense_backtest.json
+          git add data/derived/defense.json data/derived/defense_backtest.json data/derived/sq_weights.json
           git diff --cached --quiet || git commit -m "Defence ratings $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q origin main
           git push

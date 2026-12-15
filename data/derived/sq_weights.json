@@ -1,0 +1,247 @@
+{
+ "horizons": {
+  "1": {
+   "team_seasons": 314,
+   "seasons": [
+    20162017,
+    20252026
+   ],
+   "cv_rmse": {
+    "projection": 38.83,
+    "projection+def": 38.33,
+    "projection+off+def": 37.12
+   },
+   "cv_r2": {
+    "projection": 0.337,
+    "projection+def": 0.353,
+    "projection+off+def": 0.394
+   },
+   "share_better": 0.996,
+   "coef_projection_only": 2.517,
+   "coef": {
+    "projection": 1.618,
+    "off": 1.72,
+    "def": 1.416
+   },
+   "keep": 0.643,
+   "w_off": 0.684,
+   "w_def": 0.562,
+   "young_share_effect": [
+    -20.8,
+    19.1
+   ],
+   "keep_by_age": {
+    "young": [
+     0.536,
+     0.134
+    ],
+    "older": [
+     0.68,
+     0.102
+    ]
+   },
+   "keep_90ci": [
+    0.515,
+    0.75
+   ],
+   "w_off_90ci": [
+    0.447,
+    0.947
+   ],
+   "w_def_90ci": [
+    0.301,
+    0.843
+   ]
+  },
+  "2": {
+   "team_seasons": 284,
+   "seasons": [
+    20172018,
+    20252026
+   ],
+   "cv_rmse": {
+    "projection": 42.02,
+    "projection+def": 41.6,
+    "projection+off+def": 40.78
+   },
+   "cv_r2": {
+    "projection": 0.241,
+    "projection+def": 0.257,
+    "projection+off+def": 0.286
+   },
+   "share_better": 0.968,
+   "coef_projection_only": 2.396,
+   "coef": {
+    "projection": 1.625,
+    "off": 1.828,
+    "def": 1.581
+   },
+   "keep": 0.678,
+   "w_off": 0.763,
+   "w_def": 0.66,
+   "young_share_effect": [
+    -20.4,
+    19.6
+   ],
+   "keep_by_age": {
+    "young": [
+     0.583,
+     0.153
+    ],
+    "older": [
+     0.732,
+     0.133
+    ]
+   },
+   "keep_90ci": [
+    0.529,
+    0.799
+   ],
+   "w_off_90ci": [
+    0.435,
+    1.175
+   ],
+   "w_def_90ci": [
+    0.327,
+    1.02
+   ]
+  },
+  "3": {
+   "team_seasons": 253,
+   "seasons": [
+    20182019,
+    20252026
+   ],
+   "cv_rmse": {
+    "projection": 44.12,
+    "projection+def": 44.09,
+    "projection+off+def": 43.5
+   },
+   "cv_r2": {
+    "projection": 0.201,
+    "projection+def": 0.202,
+    "projection+off+def": 0.223
+   },
+   "share_better": 0.843,
+   "coef_projection_only": 2.289,
+   "coef": {
+    "projection": 1.631,
+    "off": 2.002,
+    "def": 1.512
+   },
+   "keep": 0.713,
+   "w_off": 0.875,
+   "w_def": 0.66,
+   "young_share_effect": [
+    4.2,
+    19.7
+   ],
+   "keep_by_age": {
+    "young": [
+     0.73,
+     0.179
+    ],
+    "older": [
+     0.7,
+     0.164
+    ]
+   },
+   "keep_90ci": [
+    0.554,
+    0.848
+   ],
+   "w_off_90ci": [
+    0.416,
+    1.428
+   ],
+   "w_def_90ci": [
+    0.213,
+    1.151
+   ]
+  },
+  "4": {
+   "team_seasons": 222,
+   "seasons": [
+    20192020,
+    20252026
+   ],
+   "cv_rmse": {
+    "projection": 46.72,
+    "projection+def": 46.07,
+    "projection+off+def": 45.47
+   },
+   "cv_r2": {
+    "projection": 0.146,
+    "projection+def": 0.169,
+    "projection+off+def": 0.191
+   },
+   "share_better": 0.935,
+   "coef_projection_only": 2.047,
+   "coef": {
+    "projection": 1.323,
+    "off": 2.297,
+    "def": 2.549
+   },
+   "keep": 0.646,
+   "w_off": 1.122,
+   "w_def": 1.245,
+   "young_share_effect": [
+    25.1,
+    19.1
+   ],
+   "keep_by_age": {
+    "young": [
+     0.815,
+     0.22
+    ],
+    "older": [
+     0.484,
+     0.218
+    ]
+   },
+   "keep_90ci": [
+    0.408,
+    0.834
+   ],
+   "w_off_90ci": [
+    0.457,
+    1.925
+   ],
+   "w_def_90ci": [
+    0.636,
+    1.928
+   ]
+  }
+ },
+ "survival": {
+  "19": 0.975,
+  "20": 0.973,
+  "21": 0.967,
+  "22": 0.964,
+  "23": 0.949,
+  "24": 0.946,
+  "25": 0.925,
+  "26": 0.927,
+  "27": 0.923,
+  "28": 0.927,
+  "29": 0.912,
+  "30": 0.887,
+  "31": 0.904,
+  "32": 0.875,
+  "33": 0.854,
+  "34": 0.831,
+  "35": 0.808,
+  "36": 0.72,
+  "37": 0.668,
+  "38": 0.569,
+  "39": 0.571,
+  "40": 0.537
+ },
+ "note": "keep = weight on the projection, w_off/w_def = point shares per expected goal, all in the projection-only model's units",
+ "pooled": {
+  "keep": 0.67,
+  "w_off": 0.757,
+  "w_def": 0.662,
+  "share_better_h1": 0.996
+ }
+}

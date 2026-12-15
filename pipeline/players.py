@@ -29,6 +29,7 @@ import pathlib
 import numpy as np
 
 import playermodel as pm
+import sq_backtest as sqb
 import pointshares as psmod
 import prospects as prmod
 import goalies as gmod
@@ -42,6 +43,7 @@ SEASON_GAMES = 84            # 2026-27 onward
 CUR = 20262027
 LAST_FULL = 20252026
 HORIZON = 19                 # future seasons after this one
+MAX_AGE = 42                 # no projected value for seasons played older than this
 TIERS = [(1, 3), (4, 10), (11, 20), (21, 32), (33, 64), (65, 100), (101, 150), (151, 300)]
 COHORT = range(2005, 2011)   # drafts with long enough careers observed
 GP_BUCKETS = [(0, 0), (1, 29), (30, 81)]
@@ -412,6 +414,57 @@ def trim(v):
     return v
 
 
+def blend_shot_quality(out, played):
+    """Blend 5-on-5 shot quality into each skater's season values, with weights
+    from data/derived/sq_weights.json (pipeline/sq_backtest.py: the site's own
+    projections, refit without peeking, plus shot quality, predicting team goal
+    differential). In that test goal differential = a*projection + b*offense xG
+    + c*defense xG, versus A*projection alone. Expressed in the projection-only
+    model's units (divide by A), each season becomes
+        a/A * value + b/A * offense xG + c/A * defense xG + K * 5v5 minutes,
+    where K keeps the total over NHL skaters unchanged, so value only moves
+    between players (toward those whose shot results beat what their point
+    shares suggest) and stays on the same scale as picks and prospects."""
+    f = DERIVED / "sq_weights.json"
+    D = DERIVED / "defense.json"
+    if not f.exists() or not D.exists():
+        return None
+    W = json.loads(f.read_text())
+    if W.get("share_better", 0) < 0.95:                 # only if the backtest says it helps
+        return {"used": False, **W}
+    A = W["coef_projection_only"]
+    keep, go, gd = W["coef"]["projection"] / A, W["coef"]["off"] / A, W["coef"]["def"] / A
+    dj = json.loads(D.read_text())
+    seasons = sorted(dj["seasons"], reverse=True)[:3]
+    rated = []
+    for r in out:
+        if r["grp"] == "G" or r.get("xoff") is None:
+            continue
+        mw = sum(w * (dj["seasons"][sn]["players"].get(str(r["id"])) or [0.0])[0] for w, sn in zip((5, 4, 3), seasons)) / 12.0
+        if mw < 100:
+            continue
+        s1 = r["s"][1] if len(r["s"]) > 1 else 0.0
+        mins = [mw * ((1 - played) if n == 0 else min(1.3, max(0.0, (r["s"][n] + 1) / (s1 + 1)))) for n in range(len(r["s"]))]
+        rated.append((r, mins))
+    if not rated:
+        return None
+    # K: per-minute credit that keeps next season's total over NHL skaters unchanged
+    ros = [(r, m) for r, m in rated if r["status"] == "roster" and len(r["s"]) > 1]
+    tot_s = sum(r["s"][1] for r, m in ros)
+    tot_new = sum(keep * r["s"][1] + go * r["xoff"] * m[1] / 60 + gd * r["xdef"] * m[1] / 60 for r, m in ros)
+    K = (tot_s - tot_new) / sum(m[1] for r, m in ros)
+    for r, mins in rated:
+        old = list(r["s"])
+        r["s"] = [max(0.0, keep * v + (go * r["xoff"] + gd * r["xdef"]) * mins[n] / 60 + K * mins[n]) for n, v in enumerate(old)]
+        r["s"] = trim([round(v, 3) for v in r["s"]])
+        before = r["value"]
+        r["value"] = round(sum(v * DISC ** n for n, v in enumerate(r["s"])), 2)
+        r["total"] = round(sum(r["s"]), 2)
+        r["sqv"] = round(r["value"] - before, 2)            # what shot quality added or took away
+    return {"used": True, "keep": round(keep, 3), "w_off": round(go, 3), "w_def": round(gd, 3), "k_per_min": round(K, 5),
+            "rated": len(rated), **{k: W[k] for k in ("team_seasons", "cv_r2", "share_better", "w_off_90ci", "w_def_90ci")}}
+
+
 def write_team_stats(teams):
     """This season's team stats (for ranks on the site): docs/data/teams.json."""
     import unicodedata
@@ -437,31 +490,101 @@ def write_team_stats(teams):
     return len(out)
 
 
-def add_shot_quality(out):
+def add_shot_quality(out, played):
     """5-on-5 offensive and defensive impact (expected goals per 60, from
-    pipeline/defense.py), minutes-weighted over the last three seasons 5:4:3.
-    Shown for information only: the backtest (data/derived/defense_backtest.json)
-    hasn't shown that it improves on point shares, so it is not in values."""
+    pipeline/defense.py), minutes-weighted over the last three seasons 5:4:3,
+    and the 5-on-5 minutes per 82 games they're based on."""
     f = DERIVED / "defense.json"
     if not f.exists():
         return None
     D = json.loads(f.read_text())
     R = D["ratings"][str(int(D["lambda"]))]
-    seasons = sorted(D["seasons"], reverse=True)[:3]
+    M = sqb.minutes_per82(D)
+    deb = sqb.debuts(M)
+    seasons = sorted(int(x) for x in D["seasons"])
+    t0 = seasons[-1]
     for r in out:
         if r["grp"] == "G":
             continue
-        num_o = num_d = den = mins = 0.0
-        for w, s in zip((5, 4, 3), seasons):
-            rr = R.get(s, {}).get(str(r["id"]))
-            m = (D["seasons"][s]["players"].get(str(r["id"])) or [0])[0]
-            if rr and m > 0:
-                num_o += w * m * rr[0]; num_d += w * m * rr[1]; den += w * m; mins += m
-        if den > 0 and mins >= 200:
-            r["xoff"], r["xdef"], r["xmin"] = round(num_o / den, 3), round(num_d / den, 3), round(mins)
+        xo, xd, m82 = sqb.sq_inputs(M, R, r["id"], t0, seasons, deb, partial={CUR: played} if t0 == CUR else None)
+        raw = sum((D["seasons"][str(x)]["players"].get(str(r["id"])) or [0])[0] for x in seasons[-3:])
+        if raw > 0:
+            r["xoff"], r["xdef"], r["xmin"], r["xm82"] = round(xo, 3), round(xd, 3), round(raw), round(m82)
     bt = DERIVED / "defense_backtest.json"
-    return {"lambda": D["lambda"], "seasons": seasons, "xg_check": D.get("xg_check"),
+    return {"lambda": D["lambda"], "seasons": [str(x) for x in seasons[-3:]][::-1], "xg_check": D.get("xg_check"),
             "backtest": json.loads(bt.read_text()) if bt.exists() else None}
+
+
+def blend_shot_quality(out, played):
+    """Blend 5-on-5 shot quality into skaters' season values.
+
+    Weights come from data/derived/sq_weights.json (pipeline/sq_backtest.py):
+    the site's own projection model, refit each time on earlier seasons only,
+    predicting team goal differential one to four seasons ahead, with and
+    without the players' shot-quality ratings. With them, the projection's
+    weight falls to `keep` of what it was alone, and each expected goal a
+    player adds (offense) or prevents (defense) is worth w_off / w_def point
+    shares. So each season of a skater's NHL projection becomes
+        keep * value + (w_off * offense + w_def * defense) * minutes / 60 + K * minutes,
+    where minutes = his 5v5 minutes per 82 games times the chance he's still
+    playing that season (by age), and K, set season by season, keeps the total
+    over NHL skaters unchanged. So value moves between players, the scale stays
+    the same as for picks, prospects and goalies, and nothing is counted twice.
+    Prospect-model value (players with under 82 games) is untouched; their
+    NHL part is blended in proportion to games played, as before."""
+    f = DERIVED / "sq_weights.json"
+    if not f.exists():
+        return None
+    W = json.loads(f.read_text())
+    P = W.get("pooled") or {}
+    if not P or P.get("share_better_h1", 0) < 0.95:          # only if the backtest says it helps
+        return {"used": False}
+    keep, go, gd = P["keep"], P["w_off"], P["w_def"]
+    surv = {int(a): v for a, v in W["survival"].items()}
+    lo, hi = min(surv), max(surv)
+    r1 = lambda a: surv[min(max(int(round(a)), lo), hi)] if int(round(a)) <= hi else max(0.3, surv[hi] - 0.05 * (int(round(a)) - hi))
+    rated = []
+    for r in out:
+        parts = r.pop("_sq", None)
+        if parts is None or r.get("xm82", 0) < 100:
+            continue
+        w, snhl, vec = parts
+        age_cur = r["age"] - played + 1               # age in this season's terms
+        mins, pr = [], 1.0
+        for n in range(len(snhl)):
+            if n >= 1:
+                pr *= r1(age_cur + n - 1)
+            mins.append(0.0 if age_cur + n > MAX_AGE + 0.5 else r["xm82"] * (1 - played if n == 0 else pr))
+        sq = [(go * r["xoff"] + gd * r["xdef"]) * m / 60 for m in mins]
+        rated.append((r, w, snhl, vec, np.array(mins), np.array(sq)))
+    for r in out:
+        r.pop("_sq", None)
+    if not rated:
+        return None
+    L = max(len(x[2]) for x in rated)
+    K = np.zeros(L)
+    ros = [x for x in rated if x[0]["status"] == "roster"]
+    for _ in range(6):                    # a value can't go below zero, so solve K with that floor in place
+        for n in range(L):
+            rows_n = [(w, sn[n], m[n], q[n]) for r, w, sn, vec, m, q in ros if n < len(sn)]
+            want = sum(w * sn for w, sn, m, q in rows_n)
+            got = sum(w * max(0.0, keep * sn + q + K[n] * m) for w, sn, m, q in rows_n)
+            den = sum(w * m for w, sn, m, q in rows_n if keep * sn + q + K[n] * m > 0)
+            if den > 0:
+                K[n] += (want - got) / den
+    moved = []
+    for r, w, snhl, vec, mins, sq in rated:
+        nhl_new = np.clip(keep * snhl + sq + K[:len(snhl)] * mins, 0, None)
+        seasons = w * nhl_new + ((1 - w) * vec if vec is not None else 0.0)
+        before = r["value"]
+        r["s"] = trim([round(float(v), 2) for v in seasons])
+        r["value"] = round(float(sum(v * DISC ** n for n, v in enumerate(seasons))), 2)
+        r["total"] = round(float(np.sum(seasons)), 2)
+        r["sqv"] = round(r["value"] - before, 2)               # what shot quality added or took away
+        moved.append(abs(r["sqv"]))
+    return {"used": True, "keep": keep, "w_off": go, "w_def": gd, "k_per_min": [round(float(k), 5) for k in K[:6]],
+            "rated": len(rated), "median_move": round(float(np.median(moved)), 2),
+            "test": {h: {k: v[k] for k in ("team_seasons", "cv_r2", "share_better", "keep", "w_off", "w_def")} for h, v in W["horizons"].items()}}
 
 
 def main():
@@ -588,7 +711,9 @@ def main():
         wps, wgp, hr = pm.features(h2, CUR, pm.age_at(p["birth"], CUR))
         P = pm.predict(models, grp, wps, wgp, pm.age_at(p["birth"], CUR), hr)[0]   # 2027-28 onward
         rest = (1 - f) * e_rest * scale
-        fut = [float(P[n]) * scale for n in range(HORIZON)]
+        a_cur = pm.age_at(p["birth"], CUR)
+        # the fitted age terms drift upward far past the ages in the data; nobody plays past about 42
+        fut = [float(P[n]) * scale if a_cur + n + 1 <= MAX_AGE else 0.0 for n in range(HORIZON)]
         seasons_nhl = np.array([rest] + fut)                         # index 0 = rest of this season
         g_extra = {}
         if grp == "G":
@@ -609,6 +734,7 @@ def main():
         career_gp = sum(r["gp"] for r in hist.values())
         dd = p.get("draft") or {}
         seasons, how = seasons_nhl, "nhl"
+        sq_parts = (1.0, seasons_nhl * 1.0, None)
         if career_gp < 82 and age_now < 27:            # prospect models were fit on players up to about 26
             b = gp_bucket(career_gp) or 0
             vec = None
@@ -645,6 +771,7 @@ def main():
                 how_p = "draft"
             w = career_gp / 82
             seasons = w * seasons_nhl + (1 - w) * vec
+            sq_parts = (w, seasons_nhl * 1.0, vec * 1.0)
             how = ("prospect-" if career_gp == 0 else "blend-") + how_p
         if grp == "G":
             seasons = seasons * GOALIE_CREDIT
@@ -667,6 +794,8 @@ def main():
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         }
         rec.update(g_extra)
+        if grp != "G":
+            rec["_sq"] = sq_parts
         if status == "fa":
             lastnhl = max((x for x in p["seasons"] if x["league"] == "NHL" and x["type"] == 2), key=lambda x: (x["season"], x.get("seq", 0)))
             rec["last_team"] = lastnhl.get("team")
@@ -689,7 +818,10 @@ def main():
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
         out.append(rec)
 
-    shot_quality = add_shot_quality(out)
+    shot_quality = add_shot_quality(out, f)
+    sq_blend = blend_shot_quality(out, f)
+    if shot_quality is not None:
+        shot_quality["blend"] = sq_blend
     print("team stats for", write_team_stats(teams), "teams")
     contract_model = add_contracts(out, players, f)
     if contract_model and contract_model.get("pick_keep"):
