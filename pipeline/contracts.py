@@ -113,7 +113,7 @@ def find_contracts(text):
                 last_date, last_i = (int(ym[-1]), None), i
         low = s.lower()
         # sentences about relatives, teammates or someone else's deal
-        if re.search(r"\b(brother|sister|father|son|cousin|uncle|nephew|teammate|agent|coach|wife)\b", low):
+        if re.search(r"\b(brother|sister|father|son|cousin|uncle|nephew|wife)\b", low):
             continue
         if "contract" not in low and "extension" not in low and " deal" not in low and " pact" not in low:
             continue
