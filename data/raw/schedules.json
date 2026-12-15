@@ -7196,7 +7196,7 @@
     "home": "COL",
     "away": "UTA",
     "home_score": 0,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
@@ -11083,7 +11083,7 @@
     "id": 2026020532,
     "date": "2026-12-14",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "PHI",
     "away": "FLA",
     "home_score": 4,
@@ -19846,7 +19846,7 @@
     "id": 2026020532,
     "date": "2026-12-14",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "PHI",
     "away": "FLA",
     "home_score": 4,
@@ -26640,7 +26640,7 @@
     "home": "COL",
     "away": "UTA",
     "home_score": 0,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
