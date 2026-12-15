@@ -159,3 +159,4 @@ table.ranks td.l { white-space: normal; }
   table.ranks td, table.ranks th { padding-left: 6px; padding-right: 6px; }
   table.ranks td.l { font-size: 13px; }
 }
+.retsel { font: inherit; font-size: 12px; margin-left: auto; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); min-height: 32px; }

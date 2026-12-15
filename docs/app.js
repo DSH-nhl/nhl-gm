@@ -730,6 +730,7 @@
       ma: MODES[q.ma] ? q.ma : (a ? autoMode(a) : "bal"),
       mb: MODES[q.mb] ? q.mb : (b ? autoMode(b) : "bal"),
       ga: (q.ga || "").split(".").filter(Boolean), gb: (q.gb || "").split(".").filter(Boolean),
+      ret: Object.fromEntries((q.ret || "").split(".").filter(Boolean).map((x) => x.split("~")).filter(([c, r]) => c && [25, 50].includes(+r)).map(([c, r]) => [c, +r])),
       open: null, q: "",
     };
   }
@@ -741,12 +742,30 @@
     if (TS.b) parts.push("mb=" + TS.mb);
     if (TS.ga.length) parts.push("ga=" + TS.ga.join("."));
     if (TS.gb.length) parts.push("gb=" + TS.gb.join("."));
+    const ret = Object.entries(TS.ret || {}).filter(([c]) => TS.ga.includes(c) || TS.gb.includes(c));
+    if (ret.length) parts.push("ret=" + ret.map(([c, r]) => c + "~" + r).join("."));
     return "#/trade" + (parts.length ? "?" + parts.join("&") : "");
   }
   function setTradeHash() { history.replaceState(null, "", tradeHash()); }
+  /* Retained salary (CBA): the trading team keeps up to 50% of the cap hit for
+     the rest of the deal. That money is value moving with the player: the
+     receiving team gets a cheaper contract, the sending team keeps paying. Per
+     season: share x cap hit / (market price of a point share x that season's cap). */
+  const capIn = (y) => { const c = PL.meta.contracts && PL.meta.contracts.cap; return c && c[y] != null ? c[y] : (c ? c["2029"] || 113.5 : 113.5) * Math.pow(1.05, y - 2029); };
+  function retainedSeasons(p, pct) {
+    const out = [];
+    if (!pct || p.aav == null || !p.yl || !PL.meta.contracts) return out;
+    const k = PL.meta.contracts.k_share, played = PL.meta.season_share_played || 0;
+    for (let n = 0; n < p.yl; n++) out.push((pct / 100) * p.aav * (n === 0 ? 1 - played : 1) / (k * capIn(2026 + n)));
+    return out;
+  }
   function assetById(team, code) {
     if (!team) return null;
-    return teamAssets(team).find((x) => x.kind + x.id === code) || null;
+    const x = teamAssets(team).find((y) => y.kind + y.id === code) || null;
+    const pct = TS && TS.ret ? TS.ret[code] : 0;
+    if (!x || x.kind !== "p" || !pct) return x;
+    const rs = retainedSeasons(PBY[+x.id], pct);
+    return { ...x, ret: pct, label: `${x.label} (${pct}% retained)`, val: (mode) => x.val(mode) + rs.reduce((a, v, n) => a + MODES[mode].w(n) * v, 0) };
   }
   // expected value an asset adds in each season from this one on (no discount; contracts and
   // free-agency risk included), used for the trade builder's season-by-season chart
@@ -755,7 +774,8 @@
     if (!x) return out;
     if (x.kind === "p") {
       const p = PBY[+x.id], cs = p.cs || [], cf = p.ctlf != null ? p.ctlf : 99, k = p.ctlw != null ? p.ctlw : UFA_KEEP();
-      for (let n = 0; n < N; n++) out[n] = (p.s[n] || 0) * (n >= cf ? k : 1) + (cs[n] || 0);
+      const rs = retainedSeasons(p, x.ret || 0);
+      for (let n = 0; n < N; n++) out[n] = (p.s[n] || 0) * (n >= cf ? k : 1) + (cs[n] || 0) + (rs[n] || 0);
       return out;
     }
     const tm = D.timing, scale = tm.season_games / 82;
@@ -861,6 +881,24 @@
     }
     return ratingSets.map((_, k) => ({ names, made: Array.from(made[k], (x) => x / SIM_N), pts: Array.from(ptsSum[k], (x) => x / SIM_N) }));
   }
+  // CBA rules the trade can be checked against with the site's data (2025 CBA)
+  function cbaChecks() {
+    const notes = [], cap = capIn(2026);
+    for (const [me, codes] of [["a", TS.ga], ["b", TS.gb]]) {
+      const abbr = TS[me], other = TS[me === "a" ? "b" : "a"], name = team(abbr).name;
+      const ret = codes.filter((c) => (TS.ret || {})[c]).map((c) => [PBY[+c.slice(1)], TS.ret[c]]).filter(([p]) => p);
+      const kept = ret.reduce((a, [p, r]) => a + p.aav * r / 100, 0);
+      if (ret.length > 3) notes.push(`⚠ ${esc(name)} retains salary on ${ret.length} contracts; a team can carry at most 3 retained contracts at a time.`);
+      if (kept > 0.15 * cap) notes.push(`⚠ ${esc(name)} would keep ${money(kept)} of retained cap hits; the total can't pass 15% of the cap (${money(0.15 * cap)}).`);
+      // NHL roster size: players on the NHL roster coming in vs going out
+      const ros = (c) => c.filter((x) => x[0] === "p").map((x) => PBY[+x.slice(1)]).filter((p) => p && p.status === "roster").length;
+      const net = ros(me === "a" ? TS.gb : TS.ga) - ros(codes);
+      const now = PL.players.filter((p) => p.team === abbr && p.status === "roster").length;
+      if (net > 0 && now + net > 23) notes.push(`${esc(name)} adds ${net} NHL roster player${net === 1 ? "" : "s"} (${now + net} listed, injured players included): with a 23-man active limit it may have to send someone down or put him on waivers.`);
+    }
+    const rules = `Rules checked: retention of up to 50% of a cap hit, at most 3 retained contracts and 15% of the cap per team, and the 23-man active roster. Not checked (no reliable free data): contracts a team already retains, the 50-contract limit, no-trade clauses, and the rule that a retained contract can't be retained again within 75 regular-season days.`;
+    return `<div class="small" style="margin-top:10px"><b>CBA check:</b> ${notes.length ? notes.join("<br>") : "no problems found."}<div class="muted">${rules}</div></div>`;
+  }
   function tradeOdds() {
     if (!D.sim || !TST || !D.settings.roster_prior) return "";
     const rpOf = (codes) => codes.filter((c) => c[0] === "p").map((c) => PBY[+c.slice(1)]).filter((p) => p && p.rp != null).reduce((acc, p) => acc + p.rp, 0);
@@ -902,7 +940,7 @@
         <select class="search wide" id="sel${key}" data-team="${key}"><option value="">Choose a team</option>${opts}</select>
         ${abbr ? `<div class="seg modeseg" role="group" aria-label="Team type">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${key}" data-m="${k}" aria-pressed="${mode === k}">${m.short}</button>`).join("")}</div>
         <div class="small muted" style="margin:6px 0 8px">${esc(team(abbr).name)} sends:</div>
-        <div class="chips">${assets.map((x) => `<span class="chip"><span><b>${esc(x.label)}</b><small>${esc(x.sub)} · ${fmt1(x.val("bal"))}</small></span><button aria-label="Remove ${esc(x.label)}" data-rm="${key}" data-code="${x.kind + x.id}">×</button></span>`).join("") || `<span class="muted small">Nothing yet.</span>`}</div>
+        <div class="chips">${assets.map((x) => `<span class="chip"><span><b>${esc(x.label)}</b><small>${esc(x.sub)} · ${fmt1(x.val("bal"))}</small></span>${x.kind === "p" && PBY[+x.id].aav != null && PBY[+x.id].yl ? `<select class="retsel" data-ret="${x.kind + x.id}" aria-label="Salary retained by ${esc(team(abbr).name)}" title="Share of his cap hit ${esc(team(abbr).name)} keeps paying"><option value="0">No retention</option>${[25, 50].map((r) => `<option value="${r}" ${x.ret === r ? "selected" : ""}>Retain ${r}%</option>`).join("")}</select>` : ""}<button aria-label="Remove ${esc(x.label)}" data-rm="${key}" data-code="${x.kind + x.id}">×</button></span>`).join("") || `<span class="muted small">Nothing yet.</span>`}</div>
         ${TS.open === key ? picker : `<button class="more" data-open="${key}">+ Add player or pick</button>`}` : ""}
       </div>`;
     };
@@ -939,12 +977,13 @@
         <div class="small muted" style="margin-top:8px">Standard (balanced) value, after the quality-over-quantity adjustment: ${esc(team(TS.a).name)} sends ${fmt1(balA)}${TS.ga.length > 1 ? ` (${fmt1(rawSum(TS.a, TS.ga, "bal"))} before)` : ""}, ${esc(team(TS.b).name)} sends ${fmt1(balB)}${TS.gb.length > 1 ? ` (${fmt1(rawSum(TS.b, TS.gb, "bal"))} before)` : ""}.</div>
         ${(() => {
           if (!PL.meta.contracts) return "";
-          const capOf = (team, codes) => codes.filter((c) => c[0] === "p").map((c) => PBY[+c.slice(1)]).filter(Boolean).reduce((a, p) => a + (p.aav != null ? p.aav : 0), 0);
+          const capOf = (team, codes) => codes.filter((c) => c[0] === "p").map((c) => [PBY[+c.slice(1)], (TS.ret || {})[c] || 0]).filter(([p]) => p).reduce((a, [p, r]) => a + (p.aav != null ? p.aav * (1 - r / 100) : 0), 0);
           const sa = capOf(TS.a, TS.ga), sb = capOf(TS.b, TS.gb);
           const ca = teamCap(TS.a), cb = teamCap(TS.b);
           const line = (abbr, c, inn, out) => { const after = c.space + out - inn; return `${esc(team(abbr).name)} takes on ${money(inn)}, sends out ${money(out)} → est. cap space after: <b>${money(after)}</b>${after < 0 ? " ⚠ over the cap" : ""}`; };
           return `<div class="small" style="margin-top:10px"><b>Cap check (estimated):</b><br>${line(TS.a, ca, sb, sa)}<br>${line(TS.b, cb, sa, sb)}</div>`;
         })()}
+        ${cbaChecks()}
         ${tradeOdds()}
         ${even}
         <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
@@ -955,7 +994,7 @@
     }
     app.innerHTML = `
       <h1>Build a trade</h1>
-      <p class="lede">Pick two teams and what each one sends. Each team's side is graded with its own team type: a contender counts this season and next the most, a rebuilding team counts the future most, so both teams can come out ahead. Cap hits come from team announcements, reports and Wikipedia, and some are estimated, so the cap check is a guide, not the league's official number.</p>
+      <p class="lede">Pick two teams and what each one sends. Each team's side is graded with its own team type: a contender counts this season and next the most, a rebuilding team counts the future most, so both teams can come out ahead. Cap hits come from team announcements, reports and Wikipedia, and some are estimated, so the cap check is a guide, not the league's official number. A team can keep up to 50% of a traded player's cap hit (retained salary): the receiving team gets a cheaper contract and the sending team keeps paying, so the player is worth more in the trade by what that money buys. The CBA check covers retention limits and the 23-man roster, and the result shows how each team's playoff chances change this season.</p>
       <div class="tgrid">${side("a")}${side("b")}</div>
       ${result}
       <p class="small muted">Quality over quantity: on each side the best piece counts in full, the 2nd 80%, the 3rd 65%, the 4th 55% and the rest about half, so a pile of small pieces can't add up to a star. Grades compare what a team gets with what it gives, in its own team-type value, as a share of the bigger side plus 10: within ±5% is Fair (B); +5% Slight win (B+), +15% Win (A), +30% Big win (A+), and the same steps down to F.</p>`;
@@ -967,6 +1006,7 @@
     app.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { TS.open = b.dataset.open; TS.q = ""; renderTrade(); const i = app.querySelector("#pq"); if (i) i.focus(); });
     app.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { TS.open = null; renderTrade(); });
     app.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { const k = b.dataset.add; TS["g" + k].push(b.dataset.code); setTradeHash(); renderTrade(); });
+    app.querySelectorAll("[data-ret]").forEach((el) => el.onchange = () => { TS.ret = TS.ret || {}; const r = +el.value; if (r) TS.ret[el.dataset.ret] = r; else delete TS.ret[el.dataset.ret]; setTradeHash(); renderTrade(); });
     app.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { const k = b.dataset.rm; TS["g" + k] = TS["g" + k].filter((c) => c !== b.dataset.code); setTradeHash(); renderTrade(); });
     const pq = app.querySelector("#pq");
     if (pq) pq.oninput = () => { TS.q = pq.value; clearTimeout(pq._t); pq._t = setTimeout(() => { renderTrade(); const n = app.querySelector("#pq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); };
