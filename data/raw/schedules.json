@@ -7192,12 +7192,12 @@
     "id": 2026020534,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "COL",
     "away": "UTA",
     "home_score": 2,
-    "away_score": 2,
-    "last_period": null
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020548,
@@ -22778,12 +22778,12 @@
     "id": 2026020535,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "SJS",
     "away": "VAN",
-    "home_score": 3,
-    "away_score": 1,
-    "last_period": null
+    "home_score": 5,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020550,
@@ -26636,12 +26636,12 @@
     "id": 2026020534,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "COL",
     "away": "UTA",
     "home_score": 2,
-    "away_score": 2,
-    "last_period": null
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020545,
@@ -27617,12 +27617,12 @@
     "id": 2026020535,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "SJS",
     "away": "VAN",
-    "home_score": 3,
-    "away_score": 1,
-    "last_period": null
+    "home_score": 5,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020549,
