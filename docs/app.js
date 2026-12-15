@@ -692,6 +692,7 @@
       <div class="small">Through ${end} (${p.yl} season${p.yl === 1 ? "" : "s"} left, this one included), then ${p.fa || "free agent"}.${p.ext ? ` Already extended: ${money(p.ext[0])} for ${p.ext[1]} more season${p.ext[1] === 1 ? "" : "s"} (to ${p.ext[2]}).` : ""}</div>
       <div class="small" style="margin-top:4px">Fair cap hit today: <b>${money(p.fair)}</b>${p.cgrade ? ` · Contract grade <b>${p.cgrade}</b> (surplus ${p.surplus > 0 ? "+" : ""}${p.surplus.toFixed(1)}M over the deal)` : ""}${p.next_aav && !p.ext ? ` · Projected next contract: <b>${money(p.next_aav)}</b>` : ""}</div>
       <div class="small muted" style="margin-top:4px">${contractSource(p)}</div>
+      ${p.wv ? `<div class="small" style="margin-top:6px"><b>Waivers:</b> ${p.wv[0] ? "exempt (can be sent to the minors without waivers)" : "must clear waivers to be sent to the minors"} · first contract at age ${p.wv[1]}: exempt for ${p.wv[5]} season${p.wv[5] === 1 ? "" : "s"}${p.wv[3] ? ` or ${p.wv[3]} NHL games` : ""}, whichever comes first; ${p.wv[4]} season${p.wv[4] === 1 ? "" : "s"} and ${p.wv[2]} NHL games so far (estimate; doesn't track the 30-day rule after clearing).</div>` : ""}
       ${p.cs ? `<div class="small" style="margin-top:10px"><b>What the contract does to his trade value, by season</b> (above zero: he's paid less than his play is worth that season; below: more)</div><div class="chart">${contractChart(p)}</div>` : ""}
       ${p.ctlf != null && p.pvalue != null ? `<div class="small muted">${p.ctlf <= 0 ? `He can already leave as a free agent, so every season counts ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.` : `His team controls him through ${seasonLabel(2025 + p.ctlf)}${p.exp && 2025 + p.ctlf >= p.exp ? " (restricted free agency after this deal)" : ""}; after that he can leave as a UFA, so later seasons count ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.`}</div>` : ""}</div>`;
   }
@@ -737,7 +738,7 @@
       <div class="stats">
         ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
       </div>
-      ${p.status === "fa" ? `<p><a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
+      ${p.status === "fa" ? `<p><a class="btn" href="#/sign?p=${p.id}">Sign him (GM mode)</a> <a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
     window.scrollTo(0, 0);
   }
@@ -1311,6 +1312,78 @@
   /* ---------------- Free agents ---------------- */
   const faSort = { k: "value", dir: -1 };
   const faState = { kind: "now", grp: "all", type: "all" };
+  /* ---- GM mode: sign a free agent ----
+     Pick a team, a cap hit and a term within the CBA limits (league minimum to
+     20% of the cap; 7 years to re-sign with his last team, 6 elsewhere). Shows
+     cap room after, what the deal is worth against his fair cap hit each
+     season, a contract grade, and how the team's playoff chances move. */
+  const minIn = (y) => ({ 2025: 0.775, 2026: 0.85, 2027: 0.9, 2028: 0.95, 2029: 1.0 }[y] || 1.0 * Math.pow(1.05, y - 2029));
+  function fairPctAt(p, n) {
+    const b = PL.meta.contracts.coef, s = p.s.concat(new Array(30).fill(0));
+    const proj = (s[n + 1] + s[n + 2] + s[n + 3]) / 3, young = p.age + n < 26 ? 1 : 0;
+    const v = b[0] + b[1] * proj + b[2] * proj * proj + b[3] * young;
+    return Math.min(PL.meta.max_share || 0.2, Math.max(v, minIn(2026 + n) / capIn(2026 + n)));
+  }
+  function renderSign() {
+    setTab("fa");
+    const q = parseQuery(location.hash), p = PBY[+q.p];
+    if (!p || p.status !== "fa") { app.innerHTML = `<h1>Sign a free agent</h1><p>Pick an unsigned player from <a href="#/fa">Free agents</a>.</p>`; return; }
+    const teams = D.teams.slice().sort((x, y) => cmp(x.name, y.name)), t = teams.some((x) => x.team === q.t) ? q.t : "";
+    const own = t && p.last_team === t, maxYrs = own ? 7 : 6, minAav = minIn(2026), maxAav = Math.round((PL.meta.max_share || 0.2) * capIn(2026) * 100) / 100;
+    const aav = q.aav != null && !isNaN(+q.aav) ? +q.aav : Math.round((p.next_aav || p.fair || minAav) * 100) / 100;
+    const yrs = Math.max(1, Math.min(7, q.y ? +q.y : 3));
+    const set = (o) => { const v = { p: p.id, t, aav, y: yrs, ...o }; location.hash = `#/sign?p=${v.p}${v.t ? "&t=" + v.t : ""}&aav=${v.aav}&y=${v.y}`; };
+    const errs = [];
+    if (aav < minAav - 1e-9) errs.push(`The cap hit must be at least the league minimum, ${money(minAav)}.`);
+    if (aav > maxAav + 1e-9) errs.push(`The cap hit can't be more than 20% of the cap, ${money(maxAav)}.`);
+    if (yrs > maxYrs) errs.push(`${own ? "Re-signing with his last team" : "Signing with a new team"} allows at most ${maxYrs} years.`);
+    let body = "";
+    if (t && !errs.length) {
+      const k = PL.meta.contracts.k_share, played = PL.meta.season_share_played || 0, rows = [];
+      let sur = 0, onice = 0, surM = 0;
+      for (let n = 0; n < yrs; n++) {
+        const cap = capIn(2026 + n), f = n === 0 ? 1 - played : 1, fair = fairPctAt(p, n) * cap;
+        const sv = (fair - aav) * f / (k * cap), ov = (p.s[n] || 0);
+        sur += Math.pow(0.9, n) * sv; onice += Math.pow(0.9, n) * ov; surM += (fair - aav) * f;
+        rows.push(`<tr><td class="l">${n === 0 ? "Rest of 2026–27" : seasonLabel(2026 + n)}</td><td class="num">${money(fair)}</td><td class="num">${fmt1(ov)}</td><td class="num">${sv > 0 ? "+" : ""}${fmt1(sv)}</td></tr>`);
+      }
+      const ratio = surM / Math.max(1, aav * yrs);
+      const g = [[0.4, "A+"], [0.2, "A"], [0.05, "B+"], [-0.05, "B"], [-0.2, "C"], [-0.4, "D"], [-1e9, "F"]].find(([x]) => ratio >= x)[1];
+      const room = teamCap(t).space - aav;
+      let odds = "";
+      if (p.rp != null && D.sim && TST && D.settings.roster_prior) {
+        const ck = `sign|${t}|${p.id}`;
+        if (!simCache[ck]) { const [b, a] = simPlayoffs([teamRatings({}), teamRatings({ [t]: p.rp })]); simCache[ck] = { b, a }; }
+        const { b, a } = simCache[ck], i = b.names.indexOf(t), d = Math.round((a.made[i] - b.made[i]) * 100);
+        odds = `<p class="small"><b>Playoff chances this season:</b> ${pctSmart(b.made[i])} → <b>${pctSmart(a.made[i])}</b> (${d > 0 ? "+" : ""}${d}); projected points ${fmt1(b.pts[i])} → ${fmt1(a.pts[i])}. He adds ${p.rp > 0 ? "+" : ""}${fmt1(p.rp)} goals per 82 to the roster.</p>`;
+      }
+      body = `<div class="card result">
+        <div class="gcard"><div class="grade g${g.replace("+", "p")}">${g}</div><div><b>${esc(p.name)} to ${esc(team(t).name)}</b><br><span class="small">${money(aav)} × ${yrs} year${yrs === 1 ? "" : "s"} · ${surM >= 0 ? "saves" : "costs"} ${money(Math.abs(surM))} against his fair pay over the deal</span></div></div>
+        <p class="small"><b>Value of the deal:</b> on-ice ${fmt1(onice)} + contract ${sur > 0 ? "+" : ""}${fmt1(sur)} = <b>${fmt1(onice + sur)}</b> (point shares above a call-up, each later season counted 10% less, as everywhere on the site).</p>
+        <p class="small"><b>Cap room after signing:</b> ${money(room)}${room < 0 ? " ⚠ over the cap: the team would have to clear space first" : ""} (estimated, from known and estimated cap hits).</p>
+        ${odds}
+        <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Season</th><th>Fair cap hit</th><th>On-ice value</th><th>Contract value</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+      </div>`;
+    }
+    app.innerHTML = `<p><a href="#/player/${p.id}">← ${esc(p.name)}</a></p>
+      <h1>Sign ${esc(p.name)}</h1>
+      <p class="lede">GM mode: offer a contract and see what it does to the team. Fair cap hit today: <b>${money(p.fair)}</b>${p.next_aav ? `; projected next contract ${money(p.next_aav)}` : ""}. Last NHL team: ${esc(p.last_team || "–")}.</p>
+      <div class="card">
+        <label class="small muted" for="st">Team</label>
+        <select class="search wide" id="st"><option value="">Choose a team</option>${teams.map((x) => `<option value="${x.team}" ${x.team === t ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+          <label class="small">Cap hit ($M)<br><input class="search" id="sa" type="number" step="0.05" min="${minAav}" max="${maxAav}" value="${aav}" style="width:120px"></label>
+          <label class="small">Years<br><select class="search" id="sy">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}" ${n === yrs ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        </div>
+        <div class="small muted" style="margin-top:8px">CBA limits: ${money(minAav)} to ${money(maxAav)} a season; up to 7 years to re-sign with his last team, 6 with a new one.</div>
+        ${errs.length ? `<p class="small" style="color:var(--bad, #b00020)">⚠ ${errs.join("<br>⚠ ")}</p>` : ""}
+      </div>
+      ${t ? body : `<p class="small muted">Choose a team to see the deal.</p>`}`;
+    document.getElementById("st").onchange = (e) => set({ t: e.target.value });
+    document.getElementById("sa").onchange = (e) => set({ aav: Math.round(+e.target.value * 100) / 100 });
+    document.getElementById("sy").onchange = (e) => set({ y: +e.target.value });
+  }
+
   function renderInsights() {
     setTab("insights");
     const m = PL.meta, link = (id) => { const p = PBY[id]; return p ? `<a href="#/player/${id}">${esc(p.name)}</a> <span class="muted small">${esc(p.team || "")}</span>` : ""; };
@@ -1501,6 +1574,7 @@
     else if (h.startsWith("#/players")) renderPlayers();
     else if (h.startsWith("#/fa")) renderFA();
     else if (h.startsWith("#/insights")) renderInsights();
+    else if (h.startsWith("#/sign")) renderSign();
     else if (h.startsWith("#/trades")) renderRealTrades();
     else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();

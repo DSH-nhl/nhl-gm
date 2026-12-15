@@ -408,6 +408,7 @@ def add_contracts(out, players_raw, played=0.0):
         if any(abs(x) >= 0.005 for x in cs):
             r["cs"] = trim([round(x, 2) for x in cs])
         r["ctlf"], r["ctlw"] = ctlf, round(ctlw, 3)
+    add_waivers(out, players_raw, C)
     return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
             "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP,
             "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3)}
@@ -514,6 +515,54 @@ def add_elc_bonus(out, T, played):
         r["cval"] = round(r.get("cval", 0.0) + bonus, 2)
         n_bonus += 1
     return n_bonus
+
+
+# CBA 13.4 waiver exemption by "waiver age" (age in the calendar year his first
+# contract's first season starts): (seasons, NHL games); exempt until either is used up.
+WAIVER_SKATER = {18: (5, 160), 19: (4, 160), 20: (3, 160), 21: (3, 80), 22: (3, 70), 23: (3, 60), 24: (2, 60)}
+WAIVER_GOALIE = {18: (6, 80), 19: (5, 80), 20: (4, 80), 21: (4, 80), 22: (4, 60), 23: (3, 60), 24: (2, 60)}
+
+
+def add_waivers(out, players_raw, C):
+    """Waiver exemption estimate for players under contract. First contract's
+    first season: the start of a known entry-level deal, otherwise his first pro
+    season (10+ NHL games, any NHL games at 20 or older, or AHL/ECHL games).
+    An 18- or 19-year-old who plays 11+ NHL games in that first season gets 3
+    seasons (goalies 4). Seasons count from that first season through this one;
+    games are regular-season NHL games. Players 25 and older get one season.
+    Doesn't track the 30-day / 10-game rule after clearing waivers."""
+    cur = CUR // 10000
+    for r in out:
+        if r.get("aav") is None or r["status"] not in ("roster", "other", "prospect"):
+            continue
+        p = players_raw[str(r["id"])]
+        if not p.get("birth"):
+            continue
+        by = int(p["birth"][:4])
+        gp = collections.defaultdict(collections.Counter)
+        for x in p["seasons"]:
+            if x.get("type", 2) == 2:
+                gp[x["season"] // 10000][x["league"]] += x.get("gamesPlayed") or 0
+        c = C.get(str(r["id"])) or {}
+        y0 = c.get("start") if c.get("elc") and c.get("start") else None
+        if y0 is None:
+            for y in sorted(gp):
+                g = gp[y]
+                if g["NHL"] >= 10 or (g["NHL"] > 0 and y - by >= 20) or g["AHL"] + g["ECHL"] > 0:
+                    y0 = y
+                    break
+        if y0 is None:
+            y0 = cur
+        wage = y0 - by
+        nhl = sum(g["NHL"] for y, g in gp.items() if y >= y0)
+        yrs = cur - y0 + 1
+        if wage >= 25:
+            lim = (1, 9999)
+        else:
+            lim = (WAIVER_GOALIE if r["grp"] == "G" else WAIVER_SKATER).get(max(wage, 18), (2, 60))
+            if wage <= 19 and gp[y0]["NHL"] >= 11:
+                lim = (4 if r["grp"] == "G" else 3, lim[1])
+        r["wv"] = [int(yrs <= lim[0] and nhl < lim[1]), wage, nhl, lim[1] if lim[1] < 9999 else None, yrs, lim[0]]
 
 
 def add_buyouts(out, k_share, played):
@@ -723,11 +772,11 @@ def roster_strength(out, players_raw, panel, models):
     prev = pm.SEASONS[pm.IDX[LAST_FULL] - 1]
     tot = collections.defaultdict(lambda: [0.0, 0.0, 0.0, 0])
     for r in out:
-        if r["status"] != "roster" or not r["team"]:
+        if not (r["status"] == "roster" and r["team"]) and r["status"] != "fa":
             continue
         p = players_raw[str(r["id"])]
         hist = panel.get(r["id"], {})
-        t = tot[r["team"]]
+        t = tot[r["team"]] if r["status"] == "roster" else [0.0, 0.0, 0.0, 0]
         t[3] += 1
         pre = xo_g = xd_g = 0.0
         if LAST_FULL in hist or prev in hist:
@@ -741,6 +790,7 @@ def roster_strength(out, players_raw, panel, models):
         t[1] += xo_g
         t[2] += xd_g
         r["rp"] = round(a * pre + b * xo_g + c * xd_g, 2)      # his part of the team's roster strength (goals per 82)
+    tot.pop("", None)
     raw = {k: a * v[0] + b * v[1] + c * v[2] for k, v in tot.items()}
     mean = float(np.mean(list(raw.values())))
     prior = {k: round(v - mean, 1) for k, v in raw.items()}
