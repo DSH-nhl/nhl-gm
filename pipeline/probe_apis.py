@@ -75,6 +75,23 @@ def main():
         get("https://search.d3.nhle.com/api/v1/search/player?culture=en-us&limit=5&q=dupont&active=true", cap=2500)
         get("https://api-web.nhle.com/v1/draft/rankings/2027/1", cap=1500)
         get("https://api-web.nhle.com/v1/draft/rankings/2026/1", cap=600)
+    if "oldpbp" in groups:
+        for gid in (2016020500, 2018020500, 2019020500):
+            url = f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play"
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                    d = json.load(r)
+            except Exception as e:  # noqa: BLE001
+                print("ERR", gid, repr(e)); continue
+            plays = d.get("plays", [])
+            shots = [p for p in plays if p.get("typeDescKey") in ("shot-on-goal", "missed-shot", "goal")]
+            print("=" * 60, gid, d.get("gameState"), "plays", len(plays), "unblocked attempts", len(shots))
+            for p in shots[:2]:
+                print(json.dumps({k: p.get(k) for k in ("typeDescKey", "timeInPeriod", "situationCode", "homeTeamDefendingSide", "periodDescriptor")}),
+                      json.dumps({k: (p.get("details") or {}).get(k) for k in ("xCoord", "yCoord", "zoneCode", "shotType", "eventOwnerTeamId", "shootingPlayerId", "scoringPlayerId")}))
+            print("with coords:", sum(1 for p in shots if (p.get("details") or {}).get("xCoord") is not None),
+                  "with situationCode:", sum(1 for p in shots if p.get("situationCode")),
+                  "with defending side:", sum(1 for p in shots if p.get("homeTeamDefendingSide")))
     if "wiki" in groups:
         import re
         for title in ("2026–27 Toronto Maple Leafs season", "2025–26 Toronto Maple Leafs season",
