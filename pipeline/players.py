@@ -185,6 +185,17 @@ CAP = {2023: 83.5, 2024: 88.0, 2025: 95.5, 2026: 104.0, 2027: 113.5, 2028: 127.5
 LEAGUE_MIN = 0.775
 
 
+UFA_KEEP = 0.5          # chance a team keeps a player who reaches unrestricted free agency
+UFA_AGE = 27            # a player whose deal ends at this age or older is an unrestricted free agent
+PICK_CONTROL_SEASONS = 9   # seasons after the draft until a draftee typically reaches UFA age
+UNKNOWN_TERM = 2        # seasons assumed left on a contract that couldn't be found
+
+
+def proj_from(r, n):
+    """Projected value per season over the three seasons starting n seasons from now."""
+    return float(np.mean((r["s"] + [0] * 40)[n + 1:n + 4]))
+
+
 def cap_for(y):
     if y in CAP:
         return CAP[y]
@@ -215,7 +226,7 @@ def apply_overrides(C):
             C[k] = c
 
 
-def add_contracts(out, players_raw):
+def add_contracts(out, players_raw, played=0.0):
     """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
     predict the next contract for players whose deals expire this summer."""
     f = DERIVED / "contracts.json"
@@ -278,7 +289,7 @@ def add_contracts(out, players_raw):
             for n in range(r["yl"]):
                 pn = float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4])) if n else proj
                 pctn = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + n < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + n))
-                sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n
+                sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n * ((1 - played) if n == 0 else 1.0)
             r["surplus"] = round(sur, 1)
             ratio = sur / max(1.0, r["aav"] * r["yl"])
             r["cgrade"] = next(g for t, g in ((0.4, "A+"), (0.2, "A"), (0.05, "B+"), (-0.05, "B"),
@@ -288,7 +299,50 @@ def add_contracts(out, players_raw):
             pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
             pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + 1))
             r["next_aav"] = round(pct_next * cap_for(cur + 1), 2)
-    return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)}}
+    # ---- contracts in trade value ----
+    # Market price of value: what each point share above replacement costs,
+    # beyond the league minimum, for the typical signed NHL player.
+    projs = sorted(float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out
+                   if r["status"] == "roster" and r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"))
+    p_med = max(projs[len(projs) // 2], 0.5) if projs else 2.0
+    k_share = max((float(beta @ [1.0, p_med, p_med ** 2, 0.0]) - LEAGUE_MIN / cap_for(cur)) / p_med, 0.004)
+    for r in out:
+        s_vec = list(r["s"])
+        fair_pct = lambda n: max(float(beta @ [1.0, proj_from(r, n), proj_from(r, n) ** 2, 1.0 if r["age"] + n < 26 else 0.0]),
+                                 LEAGUE_MIN / cap_for(cur + n))
+        cs = []
+        n27 = max(0, math.ceil(UFA_AGE + 0.5 - r["age"]))          # first season he's old enough to be a UFA
+        if r.get("exp"):
+            terms = [r["aav"]] * r["yl"]
+            if r.get("ext"):
+                terms += [r["ext"][0]] * r["ext"][1]
+            # a fair-value stand-in for an unknown cap hit adds nothing either way
+            usable = r.get("aav") is not None and (not r.get("aav_est") or r.get("elc"))
+            for n, a in enumerate(terms):
+                if a is None or (n < r["yl"] and not usable):
+                    cs.append(0.0)
+                    continue
+                capn = cap_for(cur + n)
+                sur = (fair_pct(n) * capn - a) * ((1 - played) if n == 0 else 1.0)
+                cs.append(sur / (k_share * capn))
+            ctlf = max(len(terms), n27)                          # under contract, then restricted until UFA age
+        elif r["status"] in ("roster", "other", "fa"):
+            ctlf = max(UNKNOWN_TERM, n27)                        # contract length unknown: assume two seasons
+        else:
+            ctlf = n27                                           # unsigned prospect: team holds his rights until UFA age
+        ctlw = UFA_KEEP
+        n_max = max(len(s_vec), len(cs))
+        s_vec += [0.0] * (n_max - len(s_vec))
+        cs += [0.0] * (n_max - len(cs))
+        new = sum(DISC ** n * (s_vec[n] * (ctlw if n >= ctlf else 1.0) + cs[n]) for n in range(n_max))
+        r["pvalue"] = r["value"]
+        r["cval"] = round(new - r["value"], 2)                  # what the contract (and term) adds or takes away
+        r["value"] = round(new, 2)
+        if any(abs(x) >= 0.005 for x in cs):
+            r["cs"] = trim([round(x, 2) for x in cs])
+        r["ctlf"] = ctlf
+    return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
+            "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP}
 
 
 def mins_toi(r):
@@ -327,7 +381,12 @@ def main():
     ptab, mean_career = prospect_table(draft, panel)
 
     # pick timing -> present-value factor for a pick in draft year Y
-    timing = {"tiers": TIERS, "shares": shares.round(5).tolist(), "discount": DISC,
+    # a draftee is under team control (entry-level deal, then restricted free
+    # agency) until about 27, roughly 9 seasons after the draft; after that he
+    # can leave, so those seasons count at UFA_KEEP like everyone else's
+    ctl = np.array([1.0 if j < PICK_CONTROL_SEASONS else UFA_KEEP for j in range(1, shares.shape[1] + 1)])
+    timing = {"tiers": TIERS, "shares": (shares * ctl).round(5).tolist(), "shares_raw": shares.round(5).tolist(),
+              "control_seasons": PICK_CONTROL_SEASONS, "ufa_keep": UFA_KEEP, "discount": DISC,
               "season_games": SEASON_GAMES, "cohort": [COHORT.start, COHORT.stop - 1]}
     DERIVED.mkdir(parents=True, exist_ok=True)
     (DERIVED / "pick_timing.json").write_text(json.dumps(timing))
@@ -525,7 +584,7 @@ def main():
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
         out.append(rec)
 
-    contract_model = add_contracts(out, players)
+    contract_model = add_contracts(out, players, f)
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

@@ -145,3 +145,8 @@ tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, v
 
 .show-sm { display: none; }
 @media (max-width: 640px) { .show-sm { display: inline; } .lineup .lrow { grid-template-columns: 24px 1fr 40px; gap: 6px; } }
+th.abbr { text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; }
+th.sortable { cursor: pointer; }
+.colkey dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0 0; }
+.colkey dt { font-weight: 600; }
+.colkey dd { margin: 0; color: var(--ink-2); }

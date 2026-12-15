@@ -122,9 +122,13 @@ def main():
     check("Every pick has exactly one owner (shares add to 1)", not bad, "; ".join(bad[:8]) or f"{len(share)} picks ok")
 
     # 7. model sanity
-    neg = [p["name"] for p in players if p["value"] < 0]
+    # trade value can be negative (a bad contract); on-ice value can't
+    neg = [p["name"] for p in players if p.get("pvalue", p["value"]) < 0]
     miss = [p["name"] for p in players if p.get("value") is None]
-    check("No negative or missing player values", not neg and not miss, ", ".join((neg + miss)[:10]) or "ok")
+    check("No negative on-ice values, no missing values", not neg and not miss, ", ".join((neg + miss)[:10]) or "ok")
+    odd = [p["name"] for p in players if p["value"] < 0 and not (p.get("cval", 0) < 0 and p.get("aav") is not None)]
+    check("Negative trade values come only from contracts", not odd, ", ".join(odd[:10]) or
+          f'{sum(p["value"] < 0 for p in players)} players with contracts worth less than nothing')
     ids = [p["id"] for p in players]
     check("No duplicate players", len(ids) == len(set(ids)), f"{len(ids) - len(set(ids))} duplicates")
 
