@@ -30,6 +30,7 @@ import numpy as np
 
 import playermodel as pm
 import sq_backtest as sqb
+from contracts import min_for, elc_max   # league minimum and entry-level maximum by season
 import pointshares as psmod
 import prospects as prmod
 import goalies as gmod
@@ -184,7 +185,6 @@ def nhl_stats(p, season=None):
 # set by the NHL/NHLPA; 2028-29 is the league's reported projection; after
 # that, +5% a year is assumed.
 CAP = {2023: 83.5, 2024: 88.0, 2025: 95.5, 2026: 104.0, 2027: 113.5, 2028: 127.5}
-LEAGUE_MIN = 0.775
 
 
 UFA_KEEP = 0.5          # fallback chance a team keeps a player who reaches unrestricted free agency
@@ -328,7 +328,7 @@ def add_contracts(out, players_raw, played=0.0):
     for r in out:
         proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
         pct = float(beta @ [1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
-        pct = max(pct, LEAGUE_MIN / cap_for(cur))
+        pct = max(pct, min_for(cur) / cap_for(cur))
         r["fair"] = round(pct * cap_for(cur), 2)                 # fair cap hit today ($M)
         if "aav" in r and r["aav"] is None:
             r["aav"] = r["fair"]                                 # cap hit not found: estimate it
@@ -338,7 +338,7 @@ def add_contracts(out, players_raw, played=0.0):
             sur = 0.0
             for n in range(r["yl"]):
                 pn = float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4])) if n else proj
-                pctn = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + n < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + n))
+                pctn = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + n < 26 else 0.0]), min_for(cur + n) / cap_for(cur + n))
                 sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n * ((1 - played) if n == 0 else 1.0)
             r["surplus"] = round(sur, 1)
             ratio = sur / max(1.0, r["aav"] * r["yl"])
@@ -347,7 +347,7 @@ def add_contracts(out, players_raw, played=0.0):
         if r.get("exp") == cur + 1 and not r.get("ext"):
             # expiring this summer: what he should get next, at next season's cap
             pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
-            pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + 1))
+            pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), min_for(cur + 1) / cap_for(cur + 1))
             r["next_aav"] = round(pct_next * cap_for(cur + 1), 2)
     # ---- contracts in trade value ----
     # Market price of value: what each point share above replacement costs,
@@ -355,7 +355,7 @@ def add_contracts(out, players_raw, played=0.0):
     projs = sorted(float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out
                    if r["status"] == "roster" and r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"))
     p_med = max(projs[len(projs) // 2], 0.5) if projs else 2.0
-    k_share = max((float(beta @ [1.0, p_med, p_med ** 2, 0.0]) - LEAGUE_MIN / cap_for(cur)) / p_med, 0.004)
+    k_share = max((float(beta @ [1.0, p_med, p_med ** 2, 0.0]) - min_for(cur) / cap_for(cur)) / p_med, 0.004)
     keep_fit = measure_keep(C, players_raw, out)
     # draft picks: share of production at UFA age that teams keep (production-weighted)
     vets = [r["value"] for r in out if 26 <= r["age"] < 31 and r["value"] > 0 and r["status"] == "roster"]
@@ -363,7 +363,7 @@ def add_contracts(out, players_raw, played=0.0):
     for r in out:
         s_vec = list(r["s"])
         fair_pct = lambda n: max(float(beta @ [1.0, proj_from(r, n), proj_from(r, n) ** 2, 1.0 if r["age"] + n < 26 else 0.0]),
-                                 LEAGUE_MIN / cap_for(cur + n))
+                                 min_for(cur + n) / cap_for(cur + n))
         cs = []
         n27 = max(0, math.ceil(UFA_AGE + 0.5 - r["age"]))          # first season he's old enough to be a UFA
         if r.get("exp"):
@@ -378,6 +378,8 @@ def add_contracts(out, players_raw, played=0.0):
                     continue
                 capn = cap_for(cur + n)
                 sur = (fair_pct(n) * capn - a) * ((1 - played) if n == 0 else 1.0)
+                if r.get("elc") and n < r["yl"]:
+                    sur = max(0.0, sur)          # two-way: a player sent down stops counting against the cap
                 cs.append(sur / (k_share * capn))
             ctlf = max(len(terms), n27)                          # under contract, then restricted until UFA age
         elif r["status"] in ("roster", "other", "fa"):
@@ -398,6 +400,109 @@ def add_contracts(out, players_raw, played=0.0):
     return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
             "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP,
             "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3)}
+
+
+def elc_tables(draft, players_raw, panel, beta, k_share):
+    """What entry-level deals have been worth to the teams that drafted the
+    players, from the 2005-10 drafts (the same cohort as pick timing).
+
+    A player's entry-level deal starts with his first pro season after the draft
+    (10+ NHL games, any NHL games at 20 or older, or any AHL/ECHL games; deals of
+    teenagers who stay in junior slide) and runs 3 seasons if he was 21 or
+    younger that September, 2 if 22-23, 1 if 24. In each of those seasons in the
+    NHL, the surplus is what his play would cost at the fair-salary model's young
+    player's rate minus the entry-level maximum, for the share of the season he
+    was up (sent down, he doesn't count against the cap, so never below zero),
+    in point shares at the market price. Valued at 2027-28 terms: the league
+    minimum $900k and the entry-level maximum $1.075M (minimum + $175k).
+
+    Returns, by pick tier: surplus in season j after the draft as a share of
+    the tier's career value (added to pick timing), surplus per unit of value
+    in entry-level seasons, and the median season an entry-level deal starts."""
+    y = 2027
+    mn, elc = min_for(y) / cap_for(y), (min_for(y) + 0.175) / cap_for(y)
+    b = np.array(beta)
+    fair = lambda p: max(float(b @ [1.0, p, p * p, 1.0]), mn)
+    rel = np.zeros((len(TIERS), 25))
+    car = np.zeros(len(TIERS))
+    wv, ws = np.zeros(len(TIERS)), np.zeros(len(TIERS))
+    starts = [[] for _ in TIERS]
+    for d in draft:
+        if d["draftYear"] not in COHORT or not d.get("overallPickNumber") or not d.get("playerId"):
+            continue
+        pid = d["playerId"]
+        p = players_raw.get(str(pid))
+        if not p or not p.get("birth"):
+            continue
+        t = tier_of(d["overallPickNumber"])
+        h = panel.get(pid, {})
+        car[t] += sum(max(0.0, r["ps82"]) for s, r in h.items() if 1 <= s // 10000 - d["draftYear"] + 1 <= 25)
+        birth = dt.date.fromisoformat(p["birth"])
+        gp = collections.defaultdict(collections.Counter)
+        for x in p["seasons"]:
+            if x.get("type", 2) == 2:
+                gp[x["season"]][x["league"]] += x.get("gamesPlayed") or 0
+        start = a0 = None
+        for sn in sorted(gp):
+            if sn // 10000 - d["draftYear"] + 1 < 1:
+                continue
+            age = (dt.date(sn // 10000, 9, 15) - birth).days / 365.25
+            g = gp[sn]
+            if g["NHL"] >= 10 or (g["NHL"] > 0 and age >= 20) or g["AHL"] + g["ECHL"] > 0:
+                start, a0 = sn, age
+                break
+        if start is None or start not in pm.IDX:
+            continue
+        starts[t].append(start // 10000 - d["draftYear"] + 1)
+        L = 3 if a0 < 22 else 2 if a0 < 24 else 1
+        for k in range(L):
+            i = pm.IDX[start] + k
+            if i >= len(pm.SEASONS):
+                break
+            r = h.get(pm.SEASONS[i])
+            if not r or r["gpf"] <= 0:
+                continue
+            rate = min(max(r["ps82"] / r["gpf"], -5.0), 15.0)
+            sur = r["gpf"] * max(0.0, fair(rate) - elc) / k_share
+            j = pm.SEASONS[i] // 10000 - d["draftYear"] + 1
+            if j <= 25:
+                rel[t, j - 1] += sur
+            wv[t] += max(0.0, r["ps82"])
+            ws[t] += sur
+    return {"rel": (rel / car[:, None]).round(5).tolist(),
+            "ratio": [round(float(a / max(v, 1e-9)), 3) for a, v in zip(ws, wv)],
+            "start_j": [int(np.median(x)) if x else 3 for x in starts],
+            "share_of_career": [round(float(r.sum() / c), 3) for r, c in zip(rel, car)],
+            "terms": {"season": "2027-28", "league_min": min_for(y), "elc_max": round(min_for(y) + 0.175, 3)}}
+
+
+def add_elc_bonus(out, T, played):
+    """Unsigned prospects: the entry-level deal they'll sign is worth the same
+    surplus per unit of value as past draftees' deals, over the seasons it's
+    likely to cover (from the tier's usual start, or next season if that has
+    passed; length by age)."""
+    n_bonus = 0
+    for r in out:
+        if r["status"] != "prospect" or r.get("exp") or not r["s"]:
+            continue
+        dd = r.get("draft") or []
+        t = tier_of(dd[2]) if len(dd) > 2 and dd[2] else len(TIERS) - 1
+        j_cur = CUR // 10000 - dd[0] + 1 if dd and dd[0] else 99
+        n0 = max(1, T["start_j"][t] - j_cur)
+        a_sep = r["age"] - played + 0.6 + n0              # his age that September
+        L = 3 if a_sep < 22 else 2 if a_sep < 24 else 1 if a_sep < 25 else 0
+        cs = [0.0] * len(r["s"])
+        for n in range(n0, min(n0 + L, len(r["s"]))):
+            cs[n] = T["ratio"][t] * r["s"][n]
+        bonus = sum(DISC ** n * v for n, v in enumerate(cs))
+        if bonus < 0.005:
+            continue
+        r["cs"] = trim([round(v, 2) for v in cs])
+        r["elcb"] = round(bonus, 2)
+        r["value"] = round(r["value"] + bonus, 2)
+        r["cval"] = round(r.get("cval", 0.0) + bonus, 2)
+        n_bonus += 1
+    return n_bonus
 
 
 def mins_toi(r):
@@ -584,7 +689,8 @@ def blend_shot_quality(out, played):
         moved.append(abs(r["sqv"]))
     return {"used": True, "keep": keep, "w_off": go, "w_def": gd, "k_per_min": [round(float(k), 5) for k in K[:6]],
             "rated": len(rated), "median_move": round(float(np.median(moved)), 2),
-            "test": {h: {k: v[k] for k in ("team_seasons", "cv_r2", "share_better", "keep", "w_off", "w_def")} for h, v in W["horizons"].items()}}
+            "test": {h: {k: v.get(k) for k in ("team_seasons", "cv_r2", "share_better", "keep", "w_off", "w_def", "aged_ratings", "keep_by_age")} for h, v in W["horizons"].items()},
+            "aging_curve": W.get("aging_curve")}
 
 
 def main():
@@ -827,9 +933,15 @@ def main():
     if contract_model and contract_model.get("pick_keep"):
         pk = contract_model["pick_keep"]
         ctl = np.array([1.0 if j < PICK_CONTROL_SEASONS else pk for j in range(1, shares.shape[1] + 1)])
-        timing["shares"] = (shares * ctl).round(5).tolist()
+        # entry-level deals: a drafted player's first pro seasons come at the
+        # entry-level maximum, which a team values like any other cheap contract
+        T = elc_tables(draft, players, panel, contract_model["coef"], contract_model["k_share"])
+        timing["shares"] = (shares * ctl + np.array(T["rel"])).round(5).tolist()
+        timing["elc"] = T["rel"]
         timing["ufa_keep"] = pk
         (DERIVED / "pick_timing.json").write_text(json.dumps(timing))
+        T["prospects"] = add_elc_bonus(out, T, f)
+        contract_model["elc"] = {k: T[k] for k in ("ratio", "start_j", "share_of_career", "terms", "prospects")}
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

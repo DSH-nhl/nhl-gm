@@ -97,6 +97,16 @@ def split_keep(dd, ys, A):
             "older": [round(float(b[2] / A), 3), round(float(np.sqrt(cov[2, 2]) / A), 3)]}
 
 
+def aging_check(cv, dd, e_plain, rng):
+    """Same model with each player's ratings moved along the age curve to the
+    season predicted: does it predict better?"""
+    e_aged = cv(dd, ["ps", "aoff", "adef"])
+    i = rng.integers(0, len(dd), (2000, len(dd)))
+    better = float(np.mean(((e_plain ** 2)[i] - (e_aged ** 2)[i]).mean(1) > 0))
+    return {"cv_rmse_plain": round(float(np.sqrt(np.mean(e_plain ** 2))), 2), "cv_rmse_aged": round(float(np.sqrt(np.mean(e_aged ** 2))), 2),
+            "share_better": round(better, 3)}
+
+
 def survival(players, panel, last_full):
     """Chance a skater who played 20+ games at age a plays NHL games the next season."""
     num, den = {}, {}
@@ -116,6 +126,39 @@ def survival(players, panel, last_full):
 
 
 H_MAX = 4
+LAG = 0.83          # the 5:4:3 window sits this many seasons before its last season, on average
+
+
+def aging_fit(D, R, players, seasons, upto):
+    """Season-to-season change in each rating by age (players with 300+ 5v5
+    minutes both seasons, weighted by minutes), as a quadratic in age, from
+    pairs of full seasons ending no later than `upto`."""
+    X, Yo, Yd, W = [], [], [], []
+    for s0, s1 in zip(seasons, seasons[1:]):
+        if s1 > upto or s1 == seasons[-1]:
+            continue
+        a, b = D["seasons"][str(s0)]["players"], D["seasons"][str(s1)]["players"]
+        for pid, v0 in a.items():
+            v1 = b.get(pid)
+            r0, r1 = R[str(s0)].get(pid), R[str(s1)].get(pid)
+            p = players.get(pid)
+            if not v1 or v0[0] < 300 or v1[0] < 300 or not r0 or not r1 or not p or not p.get("birth"):
+                continue
+            X.append(pm.age_at(p["birth"], s0)); Yo.append(r1[0] - r0[0]); Yd.append(r1[1] - r0[1])
+            W.append(2 / (1 / v0[0] + 1 / v1[0]))
+    X, W = np.array(X), np.sqrt(np.array(W))
+    A = np.column_stack([np.ones(len(X)), X - 25, (X - 25) ** 2]) * W[:, None]
+    return (np.linalg.lstsq(A, np.array(Yo) * W, rcond=None)[0], np.linalg.lstsq(A, np.array(Yd) * W, rcond=None)[0])
+
+
+def aged(fit, age0, h):
+    """Expected change in (offense, defense) rating from the window's middle to h seasons ahead."""
+    out = np.zeros(2)
+    for k, w in [(-1, LAG)] + [(k, 1.0) for k in range(h)]:
+        a = min(max(age0 + k, 19), 36)
+        z = np.array([1.0, a - 25, (a - 25) ** 2])
+        out += w * np.array([fit[0] @ z, fit[1] @ z])
+    return out
 
 
 def main():
@@ -139,6 +182,7 @@ def main():
         pm.LAST_FULL = t0
         pm.FIT_LAST = pm.SEASONS[pm.IDX[t0] - 1]
         models = pm.fit(pm.training_rows(players, panel))
+        agefit = aging_fit(D, R, players, seasons, t0)
         proj, ages = {}, {}
         for pid, hist in panel.items():
             if t0 not in hist and pm.SEASONS[pm.IDX[t0] - 1] not in hist:
@@ -160,7 +204,7 @@ def main():
                 if r["season"] != t1 or r["gp"] <= 0 or (r["team"], t1) not in team_res:
                     continue
                 share = r["gp"] / max(1, gp_tot[(r["pid"], t1)])
-                o = by_team.setdefault((r["team"], t1), {"ps": 0.0, "off": 0.0, "def": 0.0, "young": 0.0})
+                o = by_team.setdefault((r["team"], t1), {"ps": 0.0, "off": 0.0, "def": 0.0, "young": 0.0, "aoff": 0.0, "adef": 0.0})
                 pr = proj.get(r["pid"])
                 o["ps"] += share * (float(pr[h - 1]) if pr is not None else 0.0)
                 if pr is not None and ages[r["pid"]] < 23.5:
@@ -171,6 +215,9 @@ def main():
                     xo, xd, mins = sq[r["pid"]]
                     o["off"] += share * xo * mins / 60
                     o["def"] += share * xd * mins / 60
+                    ag = aged(agefit, ages[r["pid"]], h) if mins > 0 and r["pid"] in ages else np.zeros(2)
+                    o["aoff"] += share * (xo + ag[0]) * mins / 60
+                    o["adef"] += share * (xd + ag[1]) * mins / 60
             for key, o in by_team.items():
                 res = team_res[key]
                 if res["gamesPlayed"] >= 48:
@@ -224,6 +271,7 @@ def main():
             "keep": round(float(b[1] / A), 3), "w_off": round(float(b[2] / A), 3), "w_def": round(float(b[3] / A), 3),
             "young_share_effect": [round(float(by[4]), 1), round(se_y, 1)],
             "keep_by_age": split_keep(dd, ys, A),
+            "aged_ratings": aging_check(cv, dd, eB, rng),
             "keep_90ci": ci(0), "w_off_90ci": ci(1), "w_def_90ci": ci(2),
         }
     # one set of weights for every season: horizons pooled by precision
@@ -235,6 +283,9 @@ def main():
         pooled[k] = round(sum(w * v[k] for w, v in zip(wts, hz)) / sum(wts), 3)
     pooled["share_better_h1"] = out["horizons"]["1"]["share_better"]
     out["pooled"] = pooled
+    fit = aging_fit(D, R, players, seasons, full_last)
+    out["aging_curve"] = {str(a): [round(float(fit[0] @ [1, a - 25, (a - 25) ** 2]), 4), round(float(fit[1] @ [1, a - 25, (a - 25) ** 2]), 4)]
+                          for a in range(19, 37, 2)}
     print(json.dumps(out, indent=1))
     OUT.write_text(json.dumps(out, indent=1))
 

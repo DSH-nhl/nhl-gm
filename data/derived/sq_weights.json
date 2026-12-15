@@ -40,6 +40,11 @@
      0.102
     ]
    },
+   "aged_ratings": {
+    "cv_rmse_plain": 37.12,
+    "cv_rmse_aged": 37.05,
+    "share_better": 0.732
+   },
    "keep_90ci": [
     0.515,
     0.75
@@ -69,7 +74,7 @@
     "projection+def": 0.257,
     "projection+off+def": 0.286
    },
-   "share_better": 0.968,
+   "share_better": 0.97,
    "coef_projection_only": 2.396,
    "coef": {
     "projection": 1.625,
@@ -93,17 +98,22 @@
      0.133
     ]
    },
+   "aged_ratings": {
+    "cv_rmse_plain": 40.78,
+    "cv_rmse_aged": 40.7,
+    "share_better": 0.69
+   },
    "keep_90ci": [
-    0.529,
-    0.799
+    0.541,
+    0.8
    ],
    "w_off_90ci": [
-    0.435,
-    1.175
+    0.427,
+    1.138
    ],
    "w_def_90ci": [
-    0.327,
-    1.02
+    0.338,
+    1.012
    ]
   },
   "3": {
@@ -122,7 +132,7 @@
     "projection+def": 0.202,
     "projection+off+def": 0.223
    },
-   "share_better": 0.843,
+   "share_better": 0.829,
    "coef_projection_only": 2.289,
    "coef": {
     "projection": 1.631,
@@ -146,17 +156,22 @@
      0.164
     ]
    },
+   "aged_ratings": {
+    "cv_rmse_plain": 43.5,
+    "cv_rmse_aged": 43.51,
+    "share_better": 0.482
+   },
    "keep_90ci": [
-    0.554,
-    0.848
+    0.553,
+    0.854
    ],
    "w_off_90ci": [
-    0.416,
-    1.428
+    0.422,
+    1.409
    ],
    "w_def_90ci": [
-    0.213,
-    1.151
+    0.193,
+    1.155
    ]
   },
   "4": {
@@ -175,7 +190,7 @@
     "projection+def": 0.169,
     "projection+off+def": 0.191
    },
-   "share_better": 0.935,
+   "share_better": 0.933,
    "coef_projection_only": 2.047,
    "coef": {
     "projection": 1.323,
@@ -199,17 +214,22 @@
      0.218
     ]
    },
+   "aged_ratings": {
+    "cv_rmse_plain": 45.47,
+    "cv_rmse_aged": 45.67,
+    "share_better": 0.277
+   },
    "keep_90ci": [
-    0.408,
+    0.405,
     0.834
    ],
    "w_off_90ci": [
-    0.457,
-    1.925
+    0.459,
+    2.033
    ],
    "w_def_90ci": [
-    0.636,
-    1.928
+    0.622,
+    1.933
    ]
   }
  },
@@ -239,9 +259,47 @@
  },
  "note": "keep = weight on the projection, w_off/w_def = point shares per expected goal, all in the projection-only model's units",
  "pooled": {
-  "keep": 0.67,
-  "w_off": 0.757,
-  "w_def": 0.662,
+  "keep": 0.669,
+  "w_off": 0.755,
+  "w_def": 0.661,
   "share_better_h1": 0.996
+ },
+ "aging_curve": {
+  "19": [
+   0.0123,
+   0.0044
+  ],
+  "21": [
+   0.007,
+   0.0026
+  ],
+  "23": [
+   0.0025,
+   0.001
+  ],
+  "25": [
+   -0.0013,
+   -0.0004
+  ],
+  "27": [
+   -0.0043,
+   -0.0015
+  ],
+  "29": [
+   -0.0065,
+   -0.0024
+  ],
+  "31": [
+   -0.008,
+   -0.0031
+  ],
+  "33": [
+   -0.0087,
+   -0.0035
+  ],
+  "35": [
+   -0.0086,
+   -0.0037
+  ]
  }
 }

@@ -205,13 +205,31 @@ def team_name(ab, y):
     return TEAMS[ab]
 
 
+# League minimum salary ($M) by season start year (2025 CBA: $850k in 2026-27
+# rising $50k a year to $1M in 2029-30; assumed to grow 5% a year after that)
+LEAGUE_MIN = {2022: 0.75, 2023: 0.775, 2024: 0.775, 2025: 0.775, 2026: 0.85, 2027: 0.90, 2028: 0.95, 2029: 1.0}
+
+
+def min_for(y):
+    if y in LEAGUE_MIN:
+        return LEAGUE_MIN[y]
+    return LEAGUE_MIN[2022] if y < 2022 else round(LEAGUE_MIN[2029] * 1.05 ** (y - 2029), 3)
+
+
 def elc_max(y, m):
-    """Entry-level maximum cap hit ($M) by signing date."""
-    if (y, m or 7) < (2022, 7):
+    """Entry-level maximum cap hit ($M) by signing date (the CBA sets it by draft
+    year: $925k to 2021, $950k for 2022-23, $975k for 2024-25, $1M for 2026, then
+    the league minimum plus $175k)."""
+    d = (y, m or 7)
+    if d < (2022, 7):
         return 0.925
-    if (y, m or 7) < (2024, 7):
+    if d < (2024, 7):
         return 0.95
-    return 0.975
+    if d < (2026, 7):
+        return 0.975
+    if d < (2027, 7):
+        return 1.0
+    return round(min_for(y if (m or 7) >= 7 else y - 1) + 0.175, 3)
 
 
 def wikitext(title):
