@@ -164,3 +164,13 @@ table.ranks td.l { white-space: normal; }
 .lrank.rk-top { color: var(--ink); font-weight: 600; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+
+.offer { border-top: 1px solid var(--line); padding: 12px 0; }
+.offer:first-of-type { border-top: 0; padding-top: 4px; }
+.btn { border: 0; cursor: pointer; font-family: inherit; }
+.btn:disabled { opacity: .45; cursor: default; }
+.fa { display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 9px 0; }
+.faname { flex: 1 1 300px; min-width: 0; }
+.fabid { display: flex; align-items: center; gap: 6px; }
+.fabid .retsel { font-size: 16px; padding: 5px 6px; }
+.fabid input.retsel { width: 78px; }
