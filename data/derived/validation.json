@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-15T20:57Z",
- "passed": 13,
+ "generated_utc": "2026-12-15T21:21Z",
+ "passed": 15,
  "failed": 0,
  "checks": [
   {
@@ -13,7 +13,7 @@
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.1 hours old"
+   "detail": "0.2 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
@@ -26,6 +26,18 @@
    "ok": true,
    "hard": true,
    "detail": "all match"
+  },
+  {
+   "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (46 players)",
+   "ok": true,
+   "hard": true,
+   "detail": "all match"
+  },
+  {
+   "check": "League faceoffs and shootouts balance (every win is someone's loss)",
+   "ok": true,
+   "hard": true,
+   "detail": "30507 won of 61014 taken by all teams, estimated goals net -0.01, shootouts 42 won / 42 lost"
   },
   {
    "check": "Rosters match the NHL",
