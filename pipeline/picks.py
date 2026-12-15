@@ -25,6 +25,7 @@
 Writes docs/data/picks.json for the website.
 """
 import datetime as dt
+import collections
 import json
 import math
 import pathlib
@@ -318,6 +319,16 @@ def main():
             traded=owner != orig,
             note=note.get((y, r, orig), ""),
         ))
+    # rounding each owner's share to 3 decimals can leave a split pick at
+    # 0.999 or 1.001; give the difference to the likeliest owner so it adds to 1
+    groups = collections.defaultdict(list)
+    for p in picks:
+        groups[(p["year"], p["round"], p["original"])].append(p)
+    for g in groups.values():
+        diff = round(1 - sum(p["prob"] for p in g), 3)
+        if diff:
+            top = max(g, key=lambda p: p["prob"])
+            top["prob"] = round(top["prob"] + diff, 3)
     picks.sort(key=lambda p: (p["owner"], p["year"], p["round"], -p["value"]))
 
     team_rows = []

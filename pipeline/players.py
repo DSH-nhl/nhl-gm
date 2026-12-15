@@ -361,12 +361,14 @@ def main():
 
     # unsigned free agents (checked against Wikipedia for retirements and
     # deals overseas by the weekly contracts job)
+    ovf = ROOT / "data" / "contract_overrides.json"
+    RETIRED = json.loads(ovf.read_text()).get("retired", {}) if ovf.exists() else {}
     fa_file = DERIVED / "free_agents.json"
     fa_info = json.loads(fa_file.read_text())["players"] if fa_file.exists() else {}
     from contracts import fa_candidates
     for pid in fa_candidates(players, set(owner), nhl_teams):
         info = fa_info.get(str(pid))
-        if info and not info.get("retired") and not info.get("abroad"):
+        if info and not info.get("retired") and not info.get("abroad") and str(pid) not in RETIRED:
             owner[pid] = ("", "fa")
 
     trades_file = ROOT / "data" / "trades.json"
@@ -443,7 +445,7 @@ def main():
         career_gp = sum(r["gp"] for r in hist.values())
         dd = p.get("draft") or {}
         seasons, how = seasons_nhl, "nhl"
-        if career_gp < 82:
+        if career_gp < 82 and age_now < 27:            # prospect models were fit on players up to about 26
             b = gp_bucket(career_gp) or 0
             vec = None
             if grp != "G":

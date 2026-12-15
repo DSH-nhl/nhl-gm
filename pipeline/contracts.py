@@ -495,7 +495,7 @@ def fa_status(text):
         if re.search(r"announced (his|the end of his) (retirement|playing career)|retired from (professional|ice|the nhl)|"
                      r"his retirement from|decided to retire|officially retired|(would|will) be (his|the) (final|last) (nhl )?season|"
                      r"(final|last) season of his (nhl |playing )?career|farewell (season|tour)|\bhas retired\b|"
-                     r"\bretired (after|following|at the end)", low) and not re.search(r"un-?retire|came out of retirement|comeback", low):
+                     r"\bretired (after|following|at the end)|(would|will|to) retire (at|after|following|upon|from)|plans? to retire", low) and not re.search(r"un-?retire|came out of retirement|comeback", low):
             retired, note = True, sn[:200]
         elif re.search(r"sign|agree|join", low) and re.search(ABROAD, sn) and any(y >= CUR_START for y in yrs):
             abroad, note = True, sn[:200]
