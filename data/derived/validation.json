@@ -1,7 +1,7 @@
 {
- "generated_utc": "2026-12-15T02:55Z",
- "passed": 10,
- "failed": 1,
+ "generated_utc": "2026-12-15T03:07Z",
+ "passed": 11,
+ "failed": 0,
  "checks": [
   {
    "check": "players.json updated in the last 26 hours",
@@ -37,13 +37,13 @@
    "check": "Unsigned free agents are still unsigned",
    "ok": true,
    "hard": false,
-   "detail": "24 listed"
+   "detail": "23 listed"
   },
   {
    "check": "Every pick has exactly one owner (shares add to 1)",
-   "ok": false,
+   "ok": true,
    "hard": true,
-   "detail": "TOR 2027 R1: owner shares add to 0.999; TOR 2028 R1: owner shares add to 0.999"
+   "detail": "672 picks ok"
   },
   {
    "check": "No negative or missing player values",
@@ -61,7 +61,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "article: 294, release: 195, estimate: 158, none: 141, verified: 22"
+   "detail": "article: 290, release: 195, estimate: 160, none: 143, verified: 22"
   },
   {
    "check": "Site and data files load",
@@ -456,9 +456,9 @@
    "name": "Mark Scheifele",
    "team": "WPG",
    "value": 32.6,
-   "aav": 8.5,
-   "est": false,
-   "src": "article",
+   "aav": 11.65,
+   "est": true,
+   "src": "table",
    "exp": 2031
   },
   {
