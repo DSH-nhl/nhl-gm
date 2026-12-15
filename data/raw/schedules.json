@@ -10135,7 +10135,7 @@
     "id": 2026020533,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "MTL",
     "away": "EDM",
     "home_score": 4,
@@ -11083,12 +11083,12 @@
     "id": 2026020532,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "PHI",
     "away": "FLA",
-    "home_score": 3,
+    "home_score": 4,
     "away_score": 3,
-    "last_period": null
+    "last_period": "SO"
    },
    {
     "id": 2026020536,
@@ -14015,7 +14015,7 @@
     "id": 2026020533,
     "date": "2026-12-14",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "MTL",
     "away": "EDM",
     "home_score": 4,
@@ -19846,12 +19846,12 @@
     "id": 2026020532,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "PHI",
     "away": "FLA",
-    "home_score": 3,
+    "home_score": 4,
     "away_score": 3,
-    "last_period": null
+    "last_period": "SO"
    },
    {
     "id": 2026020547,
