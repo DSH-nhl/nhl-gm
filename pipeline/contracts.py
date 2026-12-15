@@ -787,30 +787,39 @@ def main():
             texts[pid] = [x[:200] for x in sentences(text) if re.search(r"contract|extension|deal", x, re.I)][-4:]
         return pid, title, c, rev
 
+    def record(pid, title, c):
+        rec = {"aav": c["aav"], "years": c["years"], "start": c["start"], "end": c["end"],
+               "elc": c["elc"], "signed": f'{c["date"][0]}-{c["date"][1] or 0:02d}',
+               "wiki": title, "text": c["text"][:200], "src": c.get("src", "article")}
+        if c.get("url"):
+            rec["url"] = c["url"]
+        if c.get("future_only"):
+            rec["future_only"] = True        # only a deal starting later was found
+        if c.get("ext"):
+            e = c["ext"]
+            rec["ext"] = {"aav": e["aav"], "years": e["years"], "start": e["start"], "end": e["end"],
+                          "signed": f'{e["date"][0]}-{e["date"][1] or 0:02d}', "src": e.get("src", "article"),
+                          "text": e["text"][:200]}
+            if e.get("url"):
+                rec["ext"]["url"] = e["url"]
+        out[str(pid)] = rec
+
     with cf.ThreadPoolExecutor(max_workers=4) as ex:
         for n, (pid, title, c, rev) in enumerate(ex.map(work, todo)):
             if rev == "kept":
                 out[str(pid)] = last[str(pid)]
             elif c:
-                rec = {"aav": c["aav"], "years": c["years"], "start": c["start"], "end": c["end"],
-                       "elc": c["elc"], "signed": f'{c["date"][0]}-{c["date"][1] or 0:02d}',
-                       "wiki": title, "text": c["text"][:200], "src": c.get("src", "article")}
-                if c.get("url"):
-                    rec["url"] = c["url"]
-                if c.get("future_only"):
-                    rec["future_only"] = True        # only a deal starting later was found
-                if c.get("ext"):
-                    e = c["ext"]
-                    rec["ext"] = {"aav": e["aav"], "years": e["years"], "start": e["start"], "end": e["end"],
-                                  "signed": f'{e["date"][0]}-{e["date"][1] or 0:02d}', "src": e.get("src", "article"),
-                                  "text": e["text"][:200]}
-                    if e.get("url"):
-                        rec["ext"]["url"] = e["url"]
-                out[str(pid)] = rec
+                record(pid, title, c)
             elif DEBUG and len(misses) < 60 and rev is not None:
                 misses.append(pid)
             if n % 200 == 0:
                 print(" ", n, "/", len(todo), flush=True)
+    again, failed[:] = list(failed), []
+    for pid in again:                                    # pages that didn't load, once more and slowly
+        time.sleep(2)
+        _, title, c, rev = work((pid, titles.get(pid)))
+        if c:
+            record(pid, title, c)
     # unsigned free agents: drop anyone whose article says he retired or signed overseas
     nhl_teams = set(rosters)
     cands = fa_candidates(players, want, nhl_teams)
