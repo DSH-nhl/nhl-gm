@@ -99,17 +99,24 @@ def fetch_game(gid):
 
 
 def season_games(season):
+    """Ids of the season's finished games with shift charts (downloaded to the cache;
+    read back one at a time later so thirteen seasons never sit in memory together)."""
     y = season // 10000
     out = []
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
-        n_games = 1312 if season < 20262027 else 1344        # 84-game schedule from 2026-27
+        n_games = 1230 if season < 20172018 else (1312 if season < 20262027 else 1344)   # 31 teams; 32 from 2021-22 ids still fit
+        n_games = max(n_games, 1312) if season >= 20172018 else n_games
         ids = [y * 1000000 + 20000 + n for n in range(1, n_games + 1)]
-        for n, g in enumerate(ex.map(lambda i: (i, fetch_game(i)), ids)):
-            if g[1]:
-                out.append(g)
+        for n, (gid, ok) in enumerate(ex.map(lambda i: (i, fetch_game(i) is not None), ids)):
+            if ok:
+                out.append(gid)
             if n % 300 == 0:
                 print(f"  {season}: {n}/{len(ids)} checked, {len(out)} games", flush=True)
     return out
+
+
+def as_tuple(r):
+    return (r["goal"], r["dist"], r["ang"], r["type"], r["reb"], r["rush"], r["own"], r["opp"])
 
 
 def segments(g):
@@ -175,15 +182,14 @@ def shots(g):
 
 
 def design(rows):
-    X = []
-    for r in rows:
-        d, a = r["dist"], r["ang"]
-        st = [1.0 if r["type"] == s else 0.0 for s in SHOT_TYPES]
-        pp = 1.0 if r["own"] > r["opp"] else 0.0
-        sh = 1.0 if r["own"] < r["opp"] else 0.0
-        X.append([1.0, d / 10, (d / 10) ** 2, math.log1p(d), a / 30, (a / 30) ** 2, (d / 10) * (a / 30),
-                  float(r["reb"]), float(r["rush"]), pp, sh] + st)
-    return np.array(X)
+    """rows: tuples (goal, dist, ang, type, rebound, rush, own skaters, opp skaters, ...)."""
+    _, d, a, t, reb, rush, own, opp = list(zip(*rows))[:8]
+    d, a = np.array(d, float), np.array(a, float)
+    own, opp, t = np.array(own), np.array(opp), np.array(t, dtype=object)
+    cols = [np.ones_like(d), d / 10, (d / 10) ** 2, np.log1p(d), a / 30, (a / 30) ** 2, (d / 10) * (a / 30),
+            np.array(reb, float), np.array(rush, float), (own > opp).astype(float), (own < opp).astype(float)]
+    cols += [(t == st).astype(float) for st in SHOT_TYPES]
+    return np.column_stack(cols)
 
 
 def fit_logit(X, y, ridge=1e-3, iters=30):
@@ -237,22 +243,29 @@ def main():
     games = {s: season_games(s) for s in seasons}
     print({s: len(v) for s, v in games.items()}, flush=True)
 
-    per = {}
-    for s, gl in games.items():
-        per[s] = [(gid, *shots(g), g["home"], g["away"]) for gid, g in gl]
+    # pass 1: compact shot rows for the expected-goals fit (+ a 5-on-5 flag for calibration)
+    shots_by = {}
+    for s in seasons:
+        rows = []
+        for gid in games[s]:
+            sh, _ = shots(fetch_game(gid))
+            rows += [as_tuple(r) + (r["seg"] is not None and r["own"] == 5 and r["opp"] == 5,) for r in sh if not r["en"]]
+        shots_by[s] = rows
+        print(f"  {s}: {len(rows)} shots", flush=True)
     # expected goals: fit on every season but the last full one, checked on it
-    all_rows = [(s, r) for s in seasons for _, sh, _, _, _ in per[s] for r in sh if not r["en"]]
     test_season = seasons[-2] if len(seasons) > 1 else seasons[-1]
-    tr = [r for s, r in all_rows if s != test_season]
-    te = [r for s, r in all_rows if s == test_season]
-    b = fit_logit(design(tr), np.array([float(r["goal"]) for r in tr]))
-    pt = 1 / (1 + np.exp(-design(te) @ b)); yt = np.array([float(r["goal"]) for r in te])
+    tr = [r for s in seasons if s != test_season for r in shots_by[s]]
+    te = shots_by[test_season]
+    b = fit_logit(design(tr), np.array([float(r[0]) for r in tr]))
+    pt = 1 / (1 + np.exp(-design(te) @ b)); yt = np.array([float(r[0]) for r in te])
     check = {"test_season": test_season, "shots": len(te), "goals": int(yt.sum()), "xg": round(float(pt.sum()), 1),
              "auc": round(float(auc(pt, yt)), 4),
              "log_loss": round(float(-np.mean(yt * np.log(pt) + (1 - yt) * np.log(1 - pt))), 4),
              "log_loss_constant": round(float(-np.mean(yt * np.log(yt.mean()) + (1 - yt) * np.log(1 - yt.mean()))), 4)}
     print("xG check:", check, flush=True)
-    b = fit_logit(design([r for _, r in all_rows]), np.array([float(r["goal"]) for _, r in all_rows]))   # final fit on all
+    allr = tr + te
+    b = fit_logit(design(allr), np.array([float(r[0]) for r in allr]))   # final fit on all
+    del tr, te, allr
 
     out = {"model": {"features": ["const", "dist10", "dist10^2", "log1p dist", "angle30", "angle30^2", "dist x angle",
                                   "rebound", "rush", "power play", "shorthanded"] + SHOT_TYPES,
@@ -262,15 +275,19 @@ def main():
     out["calibration"] = {}
     for s in seasons:
         # scale each season's 5-on-5 xG so it adds up to the goals actually scored
-        five_all = [r for _, sh, _, _, _ in per[s] for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
-        scale = sum(r["goal"] for r in five_all) / max(1e-9, float((1 / (1 + np.exp(-design(five_all) @ b))).sum()))
+        five_all = [r for r in shots_by.pop(s) if r[8]]
+        scale = sum(r[0] for r in five_all) / max(1e-9, float((1 / (1 + np.exp(-design(five_all) @ b))).sum()))
+        del five_all
         out["calibration"][str(s)] = round(scale, 4)
         stints, onice = [], {}
-        for gid, sh, segs, home, away in per[s]:
+        for gid in games[s]:
+            g = fetch_game(gid)
+            sh, segs = shots(g)
+            home, away = g["home"], g["away"]
             xg_seg = {}
             five = [r for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
             if five:
-                px = scale / (1 + np.exp(-design(five) @ b))
+                px = scale / (1 + np.exp(-design([as_tuple(r) for r in five]) @ b))
                 for r, v in zip(five, px):
                     key = (r["seg"], r["home"])
                     xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
@@ -288,7 +305,7 @@ def main():
                     o = onice.setdefault(p, [0.0, 0.0, 0.0, {}]); o[0] += sec; o[1] += xa; o[2] += xh
                     o[3][away] = o[3].get(away, 0) + sec
         ratings[s] = rapm(stints, LAMBDAS)
-        out["seasons"][str(s)] = {"games": len(per[s]), "players": {}}
+        out["seasons"][str(s)] = {"games": len(games[s]), "players": {}}
         print(s, "stints", len(stints), "players", len(onice), flush=True)
         ratings[s]["onice"] = onice
     # Pick the ridge strength whose defensive ratings repeat best from one season

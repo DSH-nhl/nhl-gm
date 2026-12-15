@@ -116,7 +116,7 @@ def main():
             res = team_res[key]
             gd = (res["goalsFor"] - res["goalsAgainst"]) * 82 / res["gamesPlayed"]
             data.append({"season": t1, "team": key[0], "gd": gd, "gp": res["gamesPlayed"], **o})
-    full = [d for d in data if d["gp"] >= 70]
+    full = [d for d in data if d["gp"] >= 48]          # full seasons incl. the shortened 2019-20 and 2020-21; not the current one
     print("team-seasons:", len(full), "| partial-season teams:", len(data) - len(full))
 
     def cv(cols):

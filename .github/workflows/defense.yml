@@ -6,7 +6,7 @@ on:
     inputs:
       seasons:
         description: "Seasons to rate"
-        default: "20212022,20222023,20232024,20242025,20252026,20262027"
+        default: "20142015,20152016,20162017,20172018,20182019,20192020,20202021,20212022,20222023,20232024,20242025,20252026,20262027"
 permissions:
   contents: write
 concurrency:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   defense:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,7 @@ jobs:
           key: games-v1-${{ github.run_id }}
           restore-keys: games-v1-
       - name: Expected goals and on-ice impact
-        run: python pipeline/defense.py "${{ inputs.seasons || '20212022,20222023,20232024,20242025,20252026,20262027' }}"
+        run: python pipeline/defense.py "${{ inputs.seasons || '20142015,20152016,20162017,20172018,20182019,20192020,20202021,20212022,20222023,20232024,20242025,20252026,20262027' }}"
       - name: Backtest against team results
         run: |
           python pipeline/defense_backtest.py
