@@ -135,7 +135,7 @@
     const rows = D.teams.map((t) => {
       const tp = teamPlayers(t.team);
       const picks = pickTotal(t);
-      return { t, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks, total: tp.rv + tp.pv + tp.ov + picks, ...(() => { if (!PL.meta.contracts) return { cap: 0, cap2: 0 }; const c = teamCap(t.team); return { cap: c.space, cap2: c.capNext - c.next }; })() };
+      return { t, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks, total: tp.rv + tp.pv + tp.ov + picks, ...(() => { if (!PL.meta.contracts) return { cap: 0, cap2: 0 }; const c = teamCap(t.team); return { cap: c.space, cap2: c.capNext - c.next, unk: c.unknown }; })() };
     });
     const k = boardSort.key;
     const val = (r) => (k === "team" ? r.t.name : k === "pts" ? r.t.pts : r[k]);
@@ -156,11 +156,11 @@
             <td class="num hide-sm">${fmt1(r.other)}</td>
             <td class="num">${fmt1(r.picks)}</td>
             <td class="num"><b>${fmt1(r.total)}</b></td>
-            ${PL.meta.contracts ? `<td class="num hide-sm">${money(r.cap)}</td><td class="num hide-sm">${money(r.cap2)}</td>` : ""}
+            ${PL.meta.contracts ? `<td class="num hide-sm">${money(r.cap)}</td><td class="num hide-sm" ${r.unk ? `title="${r.unk} roster player${r.unk === 1 ? "'s" : "s'"} contract length not found yet, so not counted"` : ""}>${money(r.cap2)}${r.unk >= 3 ? "*" : ""}</td>` : ""}
             <td class="hide-sm"><div class="bar" aria-hidden="true"><i style="width:${(100 * r.total / max).toFixed(1)}%"></i></div></td>
           </tr>`).join("")}
         </tbody></table></div>
-      <p class="small muted">Player values count a player's whole expected future, not his contract. Cap space is shown beside value but not added to it (see Method). Cap space = this season's cap minus the 23 most-used players' cap hits; Space 27–28 = next season's $${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M cap minus deals already signed for it. Both are estimates until every cap hit is confirmed. Roster = current NHL roster. Prospects = the team's prospect list plus unsigned draft picks it holds. Other = players in the minors or on injured reserve who played in the NHL recently.</p>`;
+      <p class="small muted">Player values count a player's whole expected future, not his contract. Cap space is shown beside value but not added to it (see Method). Cap space = this season's cap minus the 23 most-used players' cap hits; Space 27–28 = next season's $${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M cap minus deals already signed for it. Both are estimates until every cap hit is confirmed; * = three or more roster players whose contract length isn't found yet, so next season's room is overstated. Roster = current NHL roster. Prospects = the team's prospect list plus unsigned draft picks it holds. Other = players in the minors or on injured reserve who played in the NHL recently.</p>`;
     app.querySelectorAll("th[data-sort]").forEach((h) => h.onclick = () => {
       const key = h.dataset.sort;
       boardSort = boardSort.key === key ? { key, dir: -boardSort.dir } : { key, dir: key === "team" ? 1 : -1 };
@@ -294,7 +294,8 @@
     const committed = ros.reduce((a, p) => a + hit(p), 0);
     const next = PL.players.filter((p) => p.team === abbr && p.status !== "prospect").reduce((a, p) => a + (p.ext ? (p.ext[0] || 0) : (p.exp && p.exp > 2027 ? p.aav || 0 : 0)), 0);
     const cap = CAP_NOW();
-    return { cap, committed, space: cap - committed, known: known.length, n: ros.length, next, capNext: PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5 };
+    const unknown = PL.players.filter((p) => p.team === abbr && p.status === "roster" && !p.exp).length;   // term not found
+    return { cap, committed, space: cap - committed, known: known.length, n: ros.length, next, unknown, capNext: PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5 };
   }
 
   function renderTeam(abbr, keepScroll) {
