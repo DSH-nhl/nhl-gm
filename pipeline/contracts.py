@@ -136,8 +136,6 @@ def find_contracts(text):
         elc = "entry-level" in low or "entry level" in low
         if not years and not elc:
             continue
-        if total is None and aav is None and not elc:
-            continue
         date = last_date
         if dm:
             date = (int(dm.group("year")), MONTHS[dm.group("month").lower()])
@@ -153,20 +151,25 @@ def find_contracts(text):
         if elc and aav is None:
             aav = ELC_CAP_HIT
             years = years or 3
-        if not aav or not years or aav > 25 or years > 8:
+        if not years or years > 8 or (aav is not None and (aav > 25 or aav < 0.4)):
             continue
-        found.append({"years": years, "aav": round(aav, 3), "total": round(aav * years, 3),
-                      "date": date, "elc": elc, "pos": i, "text": s[:220]})
+        ext = "extension" in low or "extend" in low
+        found.append({"years": years, "aav": round(aav, 3) if aav else None, "date": date, "elc": elc,
+                      "ext_kw": ext, "pos": i, "text": s[:220]})
     return found
 
 
-def start_season(date):
+def start_season(date, extension=False):
+    """First season (start year) of a contract signed on `date`. An extension
+    signed from July on starts the next July (the current deal still has a
+    season to run); anything else signed from July on starts that season, and
+    anything signed January-June starts that July."""
     if not date:
         return None
     y, m = date
-    if m is None or 1 <= m <= 9:
-        return y
-    return y + 1
+    if m is not None and m >= 7 and extension:
+        return y + 1
+    return y
 
 
 def best_contract(found):
@@ -174,7 +177,7 @@ def best_contract(found):
     a later extension if one has been signed. None if nothing current."""
     good = []
     for c in found:
-        st = start_season(c["date"])
+        st = start_season(c["date"], c.get("ext_kw"))
         if st is None:
             continue
         end = st + c["years"] - 1                    # start year of the last season
