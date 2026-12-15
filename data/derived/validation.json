@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-15T19:27Z",
+ "generated_utc": "2026-12-15T19:35Z",
  "passed": 13,
  "failed": 0,
  "checks": [
@@ -7,13 +7,13 @@
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.0 hours old"
+   "detail": "0.2 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.1 hours old"
+   "detail": "0.2 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
