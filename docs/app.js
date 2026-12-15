@@ -1021,7 +1021,7 @@
         <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
         <div class="small muted">Expected point shares above replacement each season, with contracts and free-agency risk counted (before the quality-over-quantity adjustment). A win-now team weights the left side most; a rebuilding team, the right.</div>
         ${tradeChart()}
-        <p style="margin:12px 0 0"><button class="more" id="share">Copy link to this trade</button> <span class="small muted" id="shared"></span></p>
+        <p style="margin:12px 0 0"><button class="more" id="share">Copy link to this trade</button> <button class="more" id="togm">Make this trade in GM mode</button> <span class="small muted" id="shared"></span></p>
       </div>`;
     }
     app.innerHTML = `
@@ -1038,6 +1038,8 @@
     app.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { TS.open = b.dataset.open; TS.q = ""; renderTrade(); const i = app.querySelector("#pq"); if (i) i.focus(); });
     app.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { TS.open = null; renderTrade(); });
     app.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { const k = b.dataset.add; TS["g" + k].push(b.dataset.code); setTradeHash(); renderTrade(); });
+    const tg = document.getElementById("togm");
+    if (tg) tg.onclick = () => { const g = gmLoad(); g.moves.push({ type: "trade", a: TS.a, b: TS.b, ga: TS.ga.slice(), gb: TS.gb.slice(), ret: { ...(TS.ret || {}) } }); g.played = null; gmSave(g); location.hash = "#/gm"; };
     app.querySelectorAll("[data-ret]").forEach((el) => el.onchange = () => { TS.ret = TS.ret || {}; const r = +el.value; if (r) TS.ret[el.dataset.ret] = r; else delete TS.ret[el.dataset.ret]; setTradeHash(); renderTrade(); });
     app.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { const k = b.dataset.rm; TS["g" + k] = TS["g" + k].filter((c) => c !== b.dataset.code); setTradeHash(); renderTrade(); });
     const pq = app.querySelector("#pq");
@@ -1359,6 +1361,7 @@
       }
       body = `<div class="card result">
         <div class="gcard"><div class="grade g${g.replace("+", "p")}">${g}</div><div><b>${esc(p.name)} to ${esc(team(t).name)}</b><br><span class="small">${money(aav)} × ${yrs} year${yrs === 1 ? "" : "s"} · ${surM >= 0 ? "saves" : "costs"} ${money(Math.abs(surM))} against his fair pay over the deal</span></div></div>
+        <p><button class="more" id="signgm">Sign him in GM mode</button></p>
         <p class="small"><b>Value of the deal:</b> on-ice ${fmt1(onice)} + contract ${sur > 0 ? "+" : ""}${fmt1(sur)} = <b>${fmt1(onice + sur)}</b> (point shares above a call-up, each later season counted 10% less, as everywhere on the site).</p>
         <p class="small"><b>Cap room after signing:</b> ${money(room)}${room < 0 ? " ⚠ over the cap: the team would have to clear space first" : ""} (estimated, from known and estimated cap hits).</p>
         ${odds}
@@ -1382,6 +1385,170 @@
     document.getElementById("st").onchange = (e) => set({ t: e.target.value });
     document.getElementById("sa").onchange = (e) => set({ aav: Math.round(+e.target.value * 100) / 100 });
     document.getElementById("sy").onchange = (e) => set({ y: +e.target.value });
+    const sg = document.getElementById("signgm");
+    if (sg) sg.onclick = () => { const g = gmLoad(); g.moves.push({ type: "sign", p: p.id, t, aav, y: yrs }); g.played = null; gmSave(g); location.hash = "#/gm"; };
+  }
+
+  /* ================= GM mode =================
+     Your moves (trades from the trade builder, signings from the signing tool)
+     are saved in this browser. "Play the rest of the season" runs one season
+     with them (standings, playoffs, the 2027 lottery under the current rules)
+     plus 4,000 more for the odds. Then the offseason: decide on your expiring
+     contracts, see your 2027-28 cap and how your roster stacks up next season.
+     Nobody has two lottery advances in five years yet, so that rule doesn't
+     bind in 2027. Other teams don't make moves. */
+  const GM_KEY = "nhlgm-v1";
+  function gmLoad() { try { const g = JSON.parse(localStorage.getItem(GM_KEY) || "null"); if (g && g.moves) return g; } catch (e) { /* storage off */ } return { team: "", moves: [], played: null, resign: {} }; }
+  function gmSave(g) { try { localStorage.setItem(GM_KEY, JSON.stringify(g)); } catch (e) { /* storage off */ } }
+  // league after your moves: player -> team, signings, cap changes, pick owners, roster-strength changes
+  function gmWorld(g) {
+    const teamOf = {}, signed = {}, capDelta = {}, delta = {}, pickOwner = {};
+    const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+    for (const m of g.moves) {
+      if (m.type === "trade") {
+        for (const [from, to, codes] of [[m.a, m.b, m.ga], [m.b, m.a, m.gb]]) {
+          for (const c of codes) {
+            if (c[0] === "p") {
+              const p = PBY[+c.slice(1)]; if (!p) continue;
+              const r = (m.ret || {})[c] || 0, hit = p.aav != null ? p.aav * (1 - r / 100) : 0;
+              teamOf[p.id] = to; add(capDelta, from, -hit); add(capDelta, to, hit);
+              if (p.rp != null && p.status === "roster") { add(delta, from, -p.rp); add(delta, to, p.rp); }
+            } else {
+              const key = c.slice(1); (D.picks.filter((r) => pickKey(r) === key && r.owner === from).length ? [key] : []).forEach((k) => { pickOwner[k] = to; });
+            }
+          }
+        }
+      } else if (m.type === "sign") {
+        const p = PBY[m.p]; if (!p) continue;
+        teamOf[p.id] = m.t; signed[p.id] = m; add(capDelta, m.t, m.aav);
+        if (p.rp != null) add(delta, m.t, p.rp);
+      }
+    }
+    return { teamOf, signed, capDelta, delta, pickOwner };
+  }
+  function seriesP(p) { let s = 0; for (let k = 0; k < 4; k++) { const c = [1, 4, 10, 20][k]; s += c * Math.pow(p, 4) * Math.pow(1 - p, k); } return s; }
+  function lotteryDraw(rnd) {
+    const O = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6.0, 5.0, 3.5, 3.0, 2.5, 2.0, 1.5, 0.5, 0.5], all = [...Array(16).keys()];
+    const draw = (ids) => { let x = rnd() * ids.reduce((a, i) => a + O[i], 0); for (const i of ids) { x -= O[i]; if (x <= 0) return i; } return ids[ids.length - 1]; };
+    const asg = {}, w1 = draw(all);
+    if (w1 <= 10) asg[w1] = 1; else { asg[w1] = w1 + 1 - 10; asg[0] = 1; }
+    const w2 = draw(all.filter((i) => !(i in asg))), target = Math.max(2, w2 + 1 - 10);
+    if (!Object.values(asg).includes(target)) asg[w2] = target;
+    const used = new Set(Object.values(asg)), free = [...Array(16).keys()].map((i) => i + 1).filter((p) => !used.has(p));
+    all.filter((i) => !(i in asg)).forEach((i, k) => { asg[i] = free[k]; });
+    return all.map((i) => asg[i]);
+  }
+  // full seasons: standings, playoffs, lottery; per-team odds, plus the details of the first run
+  function seasonSim(r, N, seed) {
+    const S = D.sim, st = D.settings, names = D.teams.map((t) => t.team), n = names.length, idx = {};
+    names.forEach((a, i) => { idx[a] = i; });
+    const rnd = mulberry32(seed), G = S.games.length;
+    const hi = Int16Array.from(S.games, (x) => idx[x[0]]), ai = Int16Array.from(S.games, (x) => idx[x[1]]);
+    const P = Float64Array.from(S.games, (x) => 1 / (1 + Math.exp(-(r[x[0]] - r[x[1]] + st.home_edge))));
+    const pts0 = names.map((a) => team(a).pts), rw0 = names.map((a) => S.rw[a] || 0);
+    const confs = {};
+    names.forEach((a, i) => { const t = team(a); ((confs[t.conf] = confs[t.conf] || {})[t.div] = confs[t.conf][t.div] || []).push(i); });
+    const out = { names, made: new Float64Array(n), pts: new Float64Array(n), champ: new Float64Array(n), first: new Float64Array(n), slot: new Float64Array(n), detail: null };
+    const play = (a, b) => (rnd() < seriesP(1 / (1 + Math.exp(-(r[names[a]] - r[names[b]])))) ? [a, b] : [b, a]);
+    for (let s = 0; s < N; s++) {
+      const pts = pts0.slice(), rw = rw0.slice();
+      for (let j = 0; j < G; j++) {
+        const hw = rnd() < P[j], ot = rnd() < st.p_ot, h = hi[j], a = ai[j];
+        if (hw) { pts[h] += 2; if (ot) pts[a] += 1; else rw[h] += 1; } else { pts[a] += 2; if (ot) pts[h] += 1; else rw[a] += 1; }
+      }
+      const tie = names.map(() => rnd()), key = (i) => pts[i] + rw[i] * 1e-3 + tie[i] * 1e-6, byKey = (x, y) => key(y) - key(x);
+      const outRound = {}, divWin = new Set(), field = [], finals = [];
+      for (const divs of Object.values(confs)) {
+        const dn = Object.keys(divs).sort(), seeds = {};
+        let rest = [];
+        for (const d of dn) { const srt = divs[d].slice().sort(byKey); seeds[d] = srt.slice(0, 3); divWin.add(srt[0]); rest = rest.concat(srt.slice(3)); }
+        const wc = rest.sort(byKey).slice(0, 2);
+        const better = key(seeds[dn[0]][0]) > key(seeds[dn[1]][0]) ? dn[0] : dn[1], other = better === dn[0] ? dn[1] : dn[0];
+        dn.forEach((d) => seeds[d].forEach((i) => field.push(i))); wc.forEach((i) => field.push(i));
+        const champs = [];
+        for (const [d, pairs] of [[better, [[seeds[better][0], wc[1]], [seeds[better][1], seeds[better][2]]]], [other, [[seeds[other][0], wc[0]], [seeds[other][1], seeds[other][2]]]]]) {
+          const w = pairs.map(([x, y]) => { const [wi, lo] = play(x, y); outRound[lo] = 1; return wi; });
+          const [w2, l2] = play(w[0], w[1]); outRound[l2] = 2; champs.push(w2);
+        }
+        const [cw, cl] = play(champs[0], champs[1]); outRound[cl] = 3; finals.push(cw);
+      }
+      const [cup, fl] = play(finals[0], finals[1]); outRound[fl] = 4; outRound[cup] = 5;
+      const inPO = new Set(field), non = names.map((_, i) => i).filter((i) => !inPO.has(i)).sort((x, y) => key(x) - key(y));
+      const lot = lotteryDraw(rnd), slot = {};
+      non.forEach((i, k) => { slot[i] = lot[k]; });
+      const asc = (x, y) => key(x) - key(y), po = [...inPO];
+      const order = po.filter((i) => outRound[i] <= 2 && !divWin.has(i)).sort(asc).concat(po.filter((i) => outRound[i] <= 2 && divWin.has(i)).sort(asc), po.filter((i) => outRound[i] === 3).sort(asc), po.filter((i) => outRound[i] === 4), po.filter((i) => outRound[i] === 5));
+      order.forEach((i, k) => { slot[i] = 17 + k; });
+      for (let i = 0; i < n; i++) { out.pts[i] += pts[i]; out.slot[i] += slot[i]; if (inPO.has(i)) out.made[i] += 1; if (outRound[i] === 5) out.champ[i] += 1; if (slot[i] === 1) out.first[i] += 1; }
+      if (s === 0) out.detail = { pts: pts.slice(), outRound: { ...outRound }, slot: { ...slot }, made: [...inPO], lotteryWinners: non.filter((i) => slot[i] <= 2).map((i) => [i, slot[i], non.indexOf(i) + 1]) };
+    }
+    ["made", "pts", "champ", "first", "slot"].forEach((k) => { out[k] = Array.from(out[k], (x) => x / N); });
+    return out;
+  }
+  function renderGM() {
+    setTab("gm");
+    const g = gmLoad(), W = gmWorld(g), t = g.team;
+    const teams = D.teams.slice().sort((x, y) => cmp(x.name, y.name));
+    const moveText = (m) => m.type === "trade" ? `Trade: ${esc(team(m.a).name)} send ${m.ga.map((c) => { const x = assetById(m.a, c); return x ? esc(x.label) : c; }).join(", ") || "nothing"}; ${esc(team(m.b).name)} send ${m.gb.map((c) => { const x = assetById(m.b, c); return x ? esc(x.label) : c; }).join(", ") || "nothing"}`
+      : `Sign ${esc((PBY[m.p] || {}).name || "")} to ${esc(team(m.t).name)}: ${money(m.aav)} × ${m.y}`;
+    const moves = g.moves.length ? `<ul class="alist">${g.moves.map((m, i) => `<li>${moveText(m)} <button class="linkbtn" data-undo="${i}">remove</button></li>`).join("")}</ul>` : `<p class="small muted">No moves yet. Build a trade in <a href="#/trade">Build trade</a> or sign a player from <a href="#/fa">Free agents</a>, then send it here.</p>`;
+    let season = "", off = "";
+    if (t) {
+      const room = teamCap(t).space - (W.capDelta[t] || 0);
+      season = `<div class="card small"><b>${esc(team(t).name)}</b>: roster strength ${W.delta[t] ? `${W.delta[t] > 0 ? "+" : ""}${fmt1(W.delta[t])} goals per 82 from your moves` : "unchanged"} · est. cap room this season ${money(room)}${room < 0 ? " ⚠ over the cap" : ""}</div>
+        <p><button class="more" id="play">${g.played ? "Play the season again" : "Play the rest of the season"}</button></p>`;
+      if (g.played) {
+        const R = seasonSim(teamRatings(W.delta), 4000, g.played), d = R.detail, i = R.names.indexOf(t);
+        const roundTxt = ["Missed the playoffs", "Lost in round 1", "Lost in round 2", "Lost in the conference final", "Lost in the Stanley Cup Final", "Won the Stanley Cup!"];
+        const res = d.made.includes(i) ? roundTxt[d.outRound[i]] : roundTxt[0];
+        const own = D.picks.filter((r) => r.year === 2027 && r.round === 1).reduce((acc, r) => { const k = pickKey(r), o = W.pickOwner[k] || r.owner; if (!acc[r.original] || r.prob > acc[r.original].prob) acc[r.original] = { owner: o, prob: r.prob }; return acc; }, {});
+        const mine = Object.entries(own).filter(([, v]) => v.owner === t).map(([orig]) => ({ orig, slot: d.slot[R.names.indexOf(orig)] })).sort((x, y) => x.slot - y.slot);
+        const conf = team(t).conf, div = team(t).div;
+        const divRows = R.names.map((a, k) => ({ a, k })).filter((x) => team(x.a).div === div).sort((x, y) => d.pts[y.k] - d.pts[x.k]);
+        const lw = d.lotteryWinners.map(([k, sl, seed]) => `${esc(team(R.names[k]).name)} won pick #${sl}${seed > sl ? ` (from ${ordinal(seed)}-worst)` : ""}`).join("; ");
+        season += `<div class="card"><h2 style="margin-top:0">Your season</h2>
+          <p><b>${esc(team(t).name)}: ${Math.round(d.pts[i])} points, ${res}</b></p>
+          <div class="tablewrap"><table data-noenh><thead><tr><th class="l">${esc({ A: "Atlantic", M: "Metropolitan", C: "Central", P: "Pacific" }[div] || div)} Division</th><th>Pts</th><th>Result</th></tr></thead><tbody>${divRows.map((x) => `<tr${x.a === t ? ' class="rk-top"' : ""}><td class="l">${esc(team(x.a).name)}</td><td class="num">${Math.round(d.pts[x.k])}</td><td class="num">${d.made.includes(x.k) ? ["", "R1", "R2", "Conf. final", "Final", "Champion"][d.outRound[x.k]] : "–"}</td></tr>`).join("")}</tbody></table></div>
+          <p class="small"><b>Stanley Cup:</b> ${esc(team(R.names[Object.keys(d.outRound).find((k) => d.outRound[k] === 5)]).name)}. <b>Lottery:</b> ${lw || "no movement"}.</p>
+          <p class="small"><b>Your 2027 first-round pick${mine.length === 1 ? "" : "s"}:</b> ${mine.length ? mine.map((x) => `#${x.slot}${x.orig !== t ? ` (from ${esc(x.orig)})` : ""}, worth about ${fmt1((D.curve[x.slot - 1] || D.curve[D.curve.length - 1]).trade[0])}`).join("; ") : "none (traded away)"}.</p>
+          <p class="small muted">Odds over 4,000 seasons with your moves: playoffs ${pctSmart(R.made[i])}, Cup ${pctSmart(R.champ[i])}, #1 pick ${pctSmart(R.first[i])}, average points ${fmt1(R.pts[i])}, average draft slot ${fmt1(R.slot[i])}.</p></div>`;
+        // offseason: expiring contracts, 2027-28 cap, next season's roster strength
+        const onTeam = (p) => (W.teamOf[p.id] || p.team) === t && (p.status === "roster" || W.signed[p.id]);
+        const roster = PL.players.filter(onTeam);
+        const exp = roster.filter((p) => !W.signed[p.id] && p.exp === 2027 && !p.ext);
+        const cap27 = capIn(2027), played = PL.meta.season_share_played || 0;
+        const next = (p) => { const cur = (p.s[0] || 0) / Math.max(0.2, 1 - played), f = Math.min(1.6, Math.max(0.3, ((p.s[1] || 0) + 1) / (cur + 1))); return (p.rp || 0) * f; };
+        let committed = 0, strength = 0;
+        roster.forEach((p) => {
+          const sg = W.signed[p.id];
+          if (sg) { if (sg.y > 1) { committed += sg.aav; strength += next(p); } return; }
+          if (p.exp > 2027 || p.ext) { committed += p.ext && p.ext[2] > 2027 && p.exp <= 2027 ? p.ext[0] : (p.aav || 0); strength += next(p); }
+        });
+        exp.forEach((p) => { const c = g.resign[p.id]; if (c && c !== "let") { committed += p.next_aav || p.fair || 0.9; strength += next(p); } });
+        const picks1 = mine.filter((x) => x.slot <= 32).length;
+        committed += picks1 * (minIn(2027) + 0.175);
+        const others = D.teams.filter((x) => x.team !== t).map((x) => PL.players.filter((p) => (W.teamOf[p.id] || p.team) === x.team && p.status === "roster" && !W.signed[p.id] && (p.exp > 2027 || p.ext || p.exp === 2027)).reduce((a, p) => a + next(p) * (p.exp === 2027 && !p.ext ? (p.ctlw || 0.5) : 1), 0));
+        const rank = others.filter((x) => x > strength).length + 1;
+        off = `<div class="card"><h2 style="margin-top:0">Offseason: getting ready for 2027–28</h2>
+          <p class="small">Contracts ending this summer. Re-signing uses his projected next cap hit; restricted free agents (RFA) can be kept with a qualifying offer, unrestricted ones (UFA) can walk.</p>
+          ${exp.length ? `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Type</th><th>Next cap hit</th><th>Value next season</th><th>Decision</th></tr></thead><tbody>${exp.map((p) => `<tr><td class="l"><a href="#/player/${p.id}">${esc(p.name)}</a></td><td class="num">${esc(p.fa || "")}</td><td class="num">${money(p.next_aav || p.fair)}</td><td class="num">${fmt1(p.s[1] || 0)}</td><td class="num"><select class="retsel" data-rs="${p.id}"><option value="">Undecided</option><option value="keep" ${g.resign[p.id] === "keep" ? "selected" : ""}>Re-sign</option><option value="let" ${g.resign[p.id] === "let" ? "selected" : ""}>Let go</option></select></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">No contracts end this summer.</p>`}
+          <p class="small"><b>2027–28 cap:</b> ${money(committed)} committed of ${money(cap27)} (players under contract, your re-signings and ${picks1} first-round pick${picks1 === 1 ? "" : "s"} at the entry-level maximum) → room <b>${money(cap27 - committed)}</b>${cap27 - committed < 0 ? " ⚠ over" : ""}.</p>
+          <p class="small"><b>Next season's roster strength:</b> ${strength > 0 ? "+" : ""}${fmt1(strength)} goals per 82 from the players you keep, ${ordinal(rank)} of 32 (other teams keep their players under contract and their own free agents as often as players of that value re-sign). Players age as the projections expect; rookies and free agents you might add aren't counted yet.</p></div>`;
+      }
+    }
+    app.innerHTML = `<h1>GM mode</h1>
+      <p class="lede">Run a team: make trades and signings, play out the rest of the season, then plan the offseason. Your moves stay in this browser.</p>
+      <div class="card"><label class="small muted" for="gmt">Your team</label>
+        <select class="search wide" id="gmt"><option value="">Choose a team</option>${teams.map((x) => `<option value="${x.team}" ${x.team === t ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+        <h3>Your moves</h3>${moves}
+        ${g.moves.length ? `<button class="linkbtn" id="gmreset">Start over</button>` : ""}</div>
+      ${season}${off}`;
+    const sv = (f) => { f(g); gmSave(g); renderGM(); };
+    document.getElementById("gmt").onchange = (e) => sv((x) => { x.team = e.target.value; x.played = null; });
+    const pl = document.getElementById("play"); if (pl) pl.onclick = () => sv((x) => { x.played = 1 + Math.floor(Math.random() * 1e9); });
+    const rs = document.getElementById("gmreset"); if (rs) rs.onclick = () => sv((x) => { x.moves = []; x.played = null; x.resign = {}; });
+    app.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => sv((x) => { x.moves.splice(+b.dataset.undo, 1); x.played = null; }));
+    app.querySelectorAll("[data-rs]").forEach((el) => el.onchange = () => sv((x) => { if (el.value) x.resign[el.dataset.rs] = el.value; else delete x.resign[el.dataset.rs]; }));
   }
 
   function renderInsights() {
@@ -1575,6 +1742,7 @@
     else if (h.startsWith("#/fa")) renderFA();
     else if (h.startsWith("#/insights")) renderInsights();
     else if (h.startsWith("#/sign")) renderSign();
+    else if (h.startsWith("#/gm")) renderGM();
     else if (h.startsWith("#/trades")) renderRealTrades();
     else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();
