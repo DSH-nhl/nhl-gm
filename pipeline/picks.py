@@ -381,6 +381,8 @@ def main():
         ownership_as_of=own_mod.AS_OF,
         season=sc["season"],
         sims=N_SIMS,
+        # for the trade builder's in-browser re-simulation of this season
+        sim=dict(games=[list(g) for g in games], rw={a: teams[a]["rw"] for a in teams}),
         settings=dict(k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
                       rho=RHO, discount=DISCOUNT, remaining_games=len(games)),
         conditions=[c["text"] for c in own_mod.CONDITIONS],

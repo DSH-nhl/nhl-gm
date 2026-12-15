@@ -607,14 +607,18 @@ def roster_strength(out, players_raw, panel, models):
         hist = panel.get(r["id"], {})
         t = tot[r["team"]]
         t[3] += 1
+        pre = xo_g = xd_g = 0.0
         if LAST_FULL in hist or prev in hist:
             age = pm.age_at(p["birth"], LAST_FULL)
             wps, wgp, hr = pm.features(hist, LAST_FULL, age)
-            t[0] += float(pm.predict(models, psmod.group(p["pos"]), wps, wgp, age, hr)[0, 0])
+            pre = float(pm.predict(models, psmod.group(p["pos"]), wps, wgp, age, hr)[0, 0])
         if r["grp"] != "G":
             xo, xd, m = sqb.sq_inputs(M, R, r["id"], LAST_FULL, seasons, deb)
-            t[1] += xo * m / 60
-            t[2] += xd * m / 60
+            xo_g, xd_g = xo * m / 60, xd * m / 60
+        t[0] += pre
+        t[1] += xo_g
+        t[2] += xd_g
+        r["rp"] = round(a * pre + b * xo_g + c * xd_g, 2)      # his part of the team's roster strength (goals per 82)
     raw = {k: a * v[0] + b * v[1] + c * v[2] for k, v in tot.items()}
     mean = float(np.mean(list(raw.values())))
     prior = {k: round(v - mean, 1) for k, v in raw.items()}

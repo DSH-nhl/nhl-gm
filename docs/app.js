@@ -797,6 +797,85 @@
   }
   const rawSum = (team, codes, mode) => codes.map((c) => assetById(team, c)).filter(Boolean).reduce((a, x) => a + x.val(mode), 0);
 
+  /* ---- This season's playoff chances with and without a trade ----
+     Re-simulates the remaining games in the browser exactly like the site's
+     standings model (picks.py): each team's goal share so far, pulled toward its
+     roster strength, which the trade changes by the players who move (their
+     share of roster strength, "rp"). Both versions use the same random draws, so
+     the difference comes from the trade, not from luck. */
+  const SIM_N = 4000;
+  const simCache = {};
+  function mulberry32(a) {
+    return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function teamRatings(delta) {
+    const st = D.settings, ex = st.pyth_exp, K0 = st.k_regress, K = st.k_roster || K0;
+    const pyth = (f, a) => Math.pow(f, ex) / (Math.pow(f, ex) + Math.pow(a, ex));
+    let gf = 0, gp = 0;
+    D.teams.forEach((t) => { gf += t.gf; gp += t.gp; });
+    const g = gf / Math.max(1, gp), r = {};
+    D.teams.forEach((t) => {
+      const obs = pyth(Math.max(t.gf, 1), Math.max(t.ga, 1));
+      const pr = TST && TST[t.team] ? TST[t.team].roster_gd82 : null;
+      let p0 = 0.5, k = K0;
+      if (st.roster_prior && pr != null) { const d = (pr + (delta[t.team] || 0)) / 82 / 2; p0 = pyth(g + d, g - d); k = K; }
+      const p = (t.gp * obs + k * p0) / (t.gp + k);
+      r[t.team] = Math.log(p / (1 - p));
+    });
+    return r;
+  }
+  function simPlayoffs(ratingSets) {
+    const S = D.sim, st = D.settings, names = D.teams.map((t) => t.team), n = names.length, idx = {};
+    names.forEach((a, i) => { idx[a] = i; });
+    const G = S.games.length, rnd = mulberry32(20270415);
+    const hi = Int16Array.from(S.games, (x) => idx[x[0]]), ai = Int16Array.from(S.games, (x) => idx[x[1]]);
+    const pts0 = Float64Array.from(names, (a) => team(a).pts), rw0 = Float64Array.from(names, (a) => S.rw[a] || 0);
+    const confs = {};
+    names.forEach((a, i) => { const t = team(a); ((confs[t.conf] = confs[t.conf] || {})[t.div] = confs[t.conf][t.div] || []).push(i); });
+    const P = ratingSets.map((r) => Float64Array.from(S.games, (x) => 1 / (1 + Math.exp(-(r[x[0]] - r[x[1]] + st.home_edge)))));
+    const made = ratingSets.map(() => new Float64Array(n)), ptsSum = ratingSets.map(() => new Float64Array(n));
+    const u = new Float64Array(G), v = new Float64Array(G), tie = new Float64Array(n), pts = new Float64Array(n), rw = new Float64Array(n);
+    for (let s = 0; s < SIM_N; s++) {
+      for (let j = 0; j < G; j++) { u[j] = rnd(); v[j] = rnd(); }
+      for (let i = 0; i < n; i++) tie[i] = rnd();
+      for (let k = 0; k < P.length; k++) {
+        pts.set(pts0); rw.set(rw0);
+        const pk = P[k];
+        for (let j = 0; j < G; j++) {
+          const hw = u[j] < pk[j], ot = v[j] < st.p_ot, h = hi[j], a = ai[j];
+          if (hw) { pts[h] += 2; if (ot) pts[a] += 1; else rw[h] += 1; }
+          else { pts[a] += 2; if (ot) pts[h] += 1; else rw[a] += 1; }
+        }
+        const key = (i) => pts[i] + rw[i] * 1e-3 + tie[i] * 1e-6;
+        for (const divs of Object.values(confs)) {
+          let rest = [];
+          for (const list of Object.values(divs)) {
+            const srt = list.slice().sort((x, y) => key(y) - key(x));
+            srt.slice(0, 3).forEach((i) => { made[k][i] += 1; });
+            rest = rest.concat(srt.slice(3));
+          }
+          rest.sort((x, y) => key(y) - key(x)).slice(0, 2).forEach((i) => { made[k][i] += 1; });
+        }
+        for (let i = 0; i < n; i++) ptsSum[k][i] += pts[i];
+      }
+    }
+    return ratingSets.map((_, k) => ({ names, made: Array.from(made[k], (x) => x / SIM_N), pts: Array.from(ptsSum[k], (x) => x / SIM_N) }));
+  }
+  function tradeOdds() {
+    if (!D.sim || !TST || !D.settings.roster_prior) return "";
+    const rpOf = (codes) => codes.filter((c) => c[0] === "p").map((c) => PBY[+c.slice(1)]).filter((p) => p && p.rp != null).reduce((acc, p) => acc + p.rp, 0);
+    const dA = rpOf(TS.gb) - rpOf(TS.ga);
+    if (Math.abs(dA) < 0.05) return `<div class="small" style="margin-top:10px"><b>This season:</b> no NHL roster players change teams, so neither team's playoff chances move.</div>`;
+    const delta = { [TS.a]: dA, [TS.b]: -dA }, ck = `${TS.a}|${TS.b}|${dA.toFixed(2)}`;
+    if (!simCache[ck]) { const [b, a] = simPlayoffs([teamRatings({}), teamRatings(delta)]); simCache[ck] = { b, a }; }
+    const { b, a } = simCache[ck];
+    const line = (t) => {
+      const k = b.names.indexOf(t), d = Math.round((a.made[k] - b.made[k]) * 100);
+      return `${esc(team(t).name)}: ${pctSmart(b.made[k])} → <b>${pctSmart(a.made[k])}</b> (${d > 0 ? "+" : ""}${d}) · projected points ${fmt1(b.pts[k])} → ${fmt1(a.pts[k])} · roster strength ${delta[t] > 0 ? "+" : ""}${fmt1(delta[t])} goals per 82`;
+    };
+    return `<div class="small" style="margin-top:10px"><b>Playoff chances this season, before → after:</b><br>${line(TS.a)}<br>${line(TS.b)}<div class="muted">${SIM_N.toLocaleString()} re-simulations of the ${D.sim.games.length} games left, with the same luck before and after, so only the trade differs. Players count as if healthy; picks and prospects don't change this season.</div></div>`;
+  }
+
   function renderTrade() {
     setTab("trade");
     const hasQ = location.hash.includes("?");
@@ -866,6 +945,7 @@
           const line = (abbr, c, inn, out) => { const after = c.space + out - inn; return `${esc(team(abbr).name)} takes on ${money(inn)}, sends out ${money(out)} → est. cap space after: <b>${money(after)}</b>${after < 0 ? " ⚠ over the cap" : ""}`; };
           return `<div class="small" style="margin-top:10px"><b>Cap check (estimated):</b><br>${line(TS.a, ca, sb, sa)}<br>${line(TS.b, cb, sa, sb)}</div>`;
         })()}
+        ${tradeOdds()}
         ${even}
         <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
         <div class="small muted">Expected point shares above replacement each season, with contracts and free-agency risk counted (before the quality-over-quantity adjustment). A win-now team weights the left side most; a rebuilding team, the right.</div>
