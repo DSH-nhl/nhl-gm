@@ -139,7 +139,7 @@ def find_contracts(text):
         elc = "entry-level" in low or "entry level" in low
         if not years and not elc:
             continue
-        date = last_date if i - last_i <= 2 else None
+        date = last_date if i - last_i <= 6 else None
         if dm:
             date = (int(dm.group("year")), MONTHS[dm.group("month").lower()])
         else:
