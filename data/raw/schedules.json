@@ -10135,12 +10135,12 @@
     "id": 2026020533,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "MTL",
     "away": "EDM",
     "home_score": 4,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020557,
@@ -14015,12 +14015,12 @@
     "id": 2026020533,
     "date": "2026-12-14",
     "type": 2,
-    "state": "CRIT",
+    "state": "FINAL",
     "home": "MTL",
     "away": "EDM",
     "home_score": 4,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020559,
@@ -22778,11 +22778,11 @@
     "id": 2026020535,
     "date": "2026-12-14",
     "type": 2,
-    "state": "PRE",
+    "state": "LIVE",
     "home": "SJS",
     "away": "VAN",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -27617,11 +27617,11 @@
     "id": 2026020535,
     "date": "2026-12-14",
     "type": 2,
-    "state": "PRE",
+    "state": "LIVE",
     "home": "SJS",
     "away": "VAN",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 0,
     "last_period": null
    },
    {
