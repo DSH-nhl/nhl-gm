@@ -225,6 +225,24 @@
     "signed": "2026-07-29",
     "source": "https://www.nhl.com/sharks/news/macklin-celebrini-signs-five-year-94-million-contract-with-san-jose-sharks-x7364"
    }
+  },
+  "8479318": {
+   "name": "Auston Matthews",
+   "aav": 13.25,
+   "years": 4,
+   "start": 2024,
+   "signed": "2023-08-23",
+   "source": "https://www.nhl.com/news/auston-matthews-signs-four-year-contract-with-toronto-maple-leafs-345653190",
+   "checked": "2026-12-14"
+  },
+  "8476453": {
+   "name": "Nikita Kucherov",
+   "aav": 9.5,
+   "years": 8,
+   "start": 2019,
+   "signed": "2018-07-10",
+   "source": "https://nhl.com/news/nikita-kucherov-signs-eight-year-extension-with-lightning-299452510",
+   "checked": "2026-12-14"
   }
  },
  "retired": {

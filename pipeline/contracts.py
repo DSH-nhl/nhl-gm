@@ -383,7 +383,7 @@ def team_signings(titles, want, players):
     cache = {u: v for u, v in cache.items() if v.get("v") == READER_VERSION}
     by_url = {}
     for r in rows:
-        if r["url"] and r["start"] + r["years"] - 1 >= CUR_START and not r["elc"]:
+        if r["url"] and r["start"] + r["years"] - 1 >= CUR_START - 1 and not r["elc"]:   # -1: the table can be a season early
             by_url.setdefault(r["url"], []).append(r)
     todo = [u for u in by_url if u not in cache and re.match(r"https?://(www\.)?(nhl\.com|tsn\.ca|sportsnet\.ca)/", u)]
     print("announcements to read:", len(todo), "| cached:", sum(1 for u in by_url if u in cache), flush=True)
@@ -529,6 +529,8 @@ def best_contract(found):
             # an extension starts when the current deal ends; if that deal had
             # already run out, the "extension" is really a new deal for now
             st = max(prev_end + 1, start_season(c["date"], False))
+        elif not c.get("hint") and prev_end is not None and st <= prev_end and c["years"] > 0:
+            st = prev_end + 1                        # NHL contracts can't overlap: this one starts after the last ends
         end = st + c["years"] - 1                    # start year of the last season
         prev_end = end
         if end < CUR_START:
