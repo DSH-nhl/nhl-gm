@@ -1572,19 +1572,43 @@
         mineFA.forEach((f) => { committed += f.aav; strength += next(PBY[f.p]); });
         const picks1 = mine.filter((x) => x.slot <= 32).length;
         committed += picks1 * (minIn(2027) + 0.175);
-        // every other team's 2027-28 roster: players under contract, the free agents it kept, its in-season GM signings;
-        // free agents nobody keeps and you don't sign land on another team at random
-        const s27 = {}, ra = mulberry32((g.played || 1) + 11), otherTeams = D.teams.map((x) => x.team).filter((a) => a !== t);
-        D.teams.forEach((x) => { s27[x.team] = 0; });
+        // the rest of the league's summer, after your moves (you get first pick of the market):
+        // 1) teams keep their own free agents (the fixed draw above; RFAs are kept),
+        // 2) the free agents left sign, best first, with the team that has the most 2027-28 cap room for his ask,
+        // 3) a team still over the cap sends its worst-value contract to the team with the most room,
+        // 4) every team adds its 2027 first-round picks as rookies (expected first-season value of the slot).
+        const s27 = {}, cap27t = {}, roster27 = {}, ai = [], otherTeams = D.teams.map((x) => x.team).filter((a) => a !== t);
+        D.teams.forEach((x) => { s27[x.team] = 0; cap27t[x.team] = 0; roster27[x.team] = []; });
+        const keep27 = (tm, p, hit) => { s27[tm] += next(p); cap27t[tm] += hit; roster27[tm].push({ p, hit }); };
         PL.players.forEach((p) => {
           if (p.status !== "roster" && !W.signed[p.id]) return;
           const tm = W.teamOf[p.id] || p.team;
           if (tm === t || faIds.has(p.id)) return;
           const sg = W.signed[p.id];
-          if (sg) { if (sg.y > 1) s27[sg.t] += next(p); return; }
-          if (p.exp > 2027 || p.ext || kept[p.id]) s27[tm] += next(p);
-          else if (p.exp === 2027) s27[otherTeams[Math.floor(ra() * otherTeams.length)]] += next(p);
+          if (sg) { if (sg.y > 1) keep27(sg.t, p, sg.aav); return; }
+          if (p.exp > 2027 || p.ext) keep27(tm, p, p.ext && p.exp <= 2027 ? p.ext[0] : (p.aav || 0));
+          else if (p.exp === 2027 && kept[p.id]) keep27(tm, p, p.next_aav || p.fair || minIn(2027));
         });
+        const room = (a) => cap27 - cap27t[a];
+        PL.players.filter((p) => p.status === "roster" && p.exp === 2027 && !p.ext && !W.signed[p.id] && !faIds.has(p.id)
+          && ((W.teamOf[p.id] || p.team) === t ? g.resign[p.id] === "let" : !kept[p.id])).sort((a, b) => (b.s[1] || 0) - (a.s[1] || 0))
+          .forEach((p) => {
+            const ask = p.next_aav || p.fair || minIn(2027), dest = otherTeams.filter((a) => room(a) >= ask).sort((a, b) => room(b) - room(a))[0];
+            if (dest) { keep27(dest, p, ask); ai.push(`${esc(p.name)} signed with ${esc(team(dest).name)} (${money(ask)})`); }
+          });
+        otherTeams.forEach((a) => {
+          if (room(a) >= 0) return;
+          const out = roster27[a].filter((x) => x.hit >= -room(a) || x.hit > 3).sort((x, y) => x.p.value - y.p.value)[0];
+          const dest = out && otherTeams.filter((b) => b !== a && room(b) >= out.hit).sort((b, c) => room(c) - room(b))[0];
+          if (!dest) return;
+          roster27[a] = roster27[a].filter((x) => x !== out); s27[a] -= next(out.p); cap27t[a] -= out.hit; keep27(dest, out.p, out.hit);
+          ai.push(`${esc(team(a).name)} sent ${esc(out.p.name)} (${money(out.hit)}) to ${esc(team(dest).name)} to get under the cap`);
+        });
+        // rookies: the slot's expected point shares in its first season, in goals per 82 (about 1.6 goals per point share in the team model)
+        const rookieRp = (slot) => { const tm = D.timing, ti = Math.max(0, tm.tiers.findIndex(([x, y]) => slot >= x && slot <= y)), c = (D.curve[slot - 1] || D.curve[D.curve.length - 1]).career; return 1.6 * c * (tm.season_games / 82) * tm.shares[ti][0]; };
+        let myRookies = 0;
+        Object.entries(own).forEach(([orig, v]) => { const sl = d.slot[R.names.indexOf(orig)]; if (!sl) return; if (v.owner === t) { myRookies += rookieRp(sl); } else if (s27[v.owner] != null) s27[v.owner] += rookieRp(sl); });
+        strength += myRookies;
         s27[t] = strength;
         const others = otherTeams.map((a) => s27[a]);
         const rank = others.filter((x) => x > strength).length + 1;
@@ -1592,13 +1616,14 @@
           <p class="small">Contracts ending this summer. Re-signing uses his projected next cap hit; restricted free agents (RFA) can be kept with a qualifying offer, unrestricted ones (UFA) can walk.</p>
           ${exp.length ? `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Type</th><th>Next cap hit</th><th>Value next season</th><th>Decision</th></tr></thead><tbody>${exp.map((p) => `<tr><td class="l"><a href="#/player/${p.id}">${esc(p.name)}</a></td><td class="num">${esc(p.fa || "")}</td><td class="num">${money(p.next_aav || p.fair)}</td><td class="num">${fmt1(p.s[1] || 0)}</td><td class="num"><select class="retsel" data-rs="${p.id}"><option value="">Undecided</option><option value="keep" ${g.resign[p.id] === "keep" ? "selected" : ""}>Re-sign</option><option value="let" ${g.resign[p.id] === "let" ? "selected" : ""}>Let go</option></select></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">No contracts end this summer.</p>`}
           <p class="small"><b>2027–28 cap:</b> ${money(committed)} committed of ${money(cap27)} (players under contract, your re-signings and ${picks1} first-round pick${picks1 === 1 ? "" : "s"} at the entry-level maximum) → room <b>${money(cap27 - committed)}</b>${cap27 - committed < 0 ? " ⚠ over" : ""}.</p>
-          <p class="small"><b>Next season's roster strength:</b> ${strength > 0 ? "+" : ""}${fmt1(strength)} goals per 82 from the players you keep, ${ordinal(rank)} of 32 (other teams keep their players under contract and their own free agents as often as players of that value re-sign). Players age as the projections expect; your drafted rookie isn't counted.</p>
+          <p class="small"><b>Next season's roster strength:</b> ${strength > 0 ? "+" : ""}${fmt1(strength)} goals per 82 from the players you keep, ${ordinal(rank)} of 32 (other teams keep their players under contract and their own free agents as often as players of that value re-sign). Players age as the projections expect.${myRookies ? ` Includes your 2027 first-round rookie${mine.length > 1 ? "s" : ""}: about +${fmt1(myRookies)} goals per 82 in year one (first-season players rarely add much).` : ""}</p>
+          ${ai.length ? `<details class="tableview"><summary>Around the league this summer (${ai.length} moves)</summary><ul class="alist small">${ai.slice(0, 40).map((x) => `<li>${x}</li>`).join("")}</ul></details>` : ""}
           <h3>Free agency</h3>
           <p class="small">Unrestricted free agents other teams didn't re-sign (plus anyone you let go), best first. Offer up to 6 years (the CBA limit for a new team) between ${money(minIn(2027))} and ${money(0.2 * cap27)} a season.</p>
           ${mineFA.length ? `<p class="small"><b>Signed:</b> ${mineFA.map((f, k) => `${esc(PBY[f.p].name)} ${money(f.aav)} × ${f.y} <button class="linkbtn" data-unfa="${k}">remove</button>`).join(" · ")}</p>` : ""}
           <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Value next season</th><th>Asks</th><th>Offer</th></tr></thead><tbody>
           ${pool.map((p) => `<tr><td class="l"><a href="#/player/${p.id}">${esc(p.name)}</a> <span class="muted small">${esc(p.team)}, ${fmt1(p.age + 1)}</span></td><td class="num">${fmt1(p.s[1] || 0)}</td><td class="num">${money(p.next_aav || p.fair)}</td><td class="num"><input class="retsel" style="width:70px" type="number" step="0.05" value="${(p.next_aav || p.fair || 1).toFixed(2)}" data-faaav="${p.id}"> <select class="retsel" data-fay="${p.id}">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select> <button class="linkbtn" data-sign="${p.id}">Sign</button></td></tr>`).join("")}</tbody></table></div>
-          <p class="small muted">A player won't sign for less than he asks. Other teams don't sign free agents in this version: ones you don't sign join a random team.</p>
+          <p class="small muted">A player won't sign for less than he asks. You get first pick of the market; everyone you pass on signs with the team with the most cap room for his ask.</p>
           <p><button class="more" id="play28">${g.played28 ? "Play 2027–28 again" : "Play the 2027–28 season"}</button></p></div>`;
         if (g.played28) off += seasonView(seasonSim(ratingsFrom(s27), 2000, g.played28, { games: fullSchedule(), fresh: true }), t, "Your 2027–28 season", 2028, W).html;
       }
