@@ -1,0 +1,312 @@
+"""Defence (and offence) from shot quality: expected goals and on-ice impact.
+
+Point shares see offence well but defence poorly. This step measures what
+happens to shot quality while each skater is on the ice at 5-on-5:
+
+1. Downloads every game's play-by-play (shot locations, shot type, strength)
+   and shift chart (who was on the ice) from the NHL's free feeds. Games are
+   cached in data/raw/games (kept between runs by the Actions cache, not git).
+2. Expected goals (xG): a logistic regression of goal / no goal on every
+   unblocked shot attempt, from distance, angle, shot type, rebounds, rush
+   chances and strength. Empty-net shots are left out.
+3. On-ice impact (regularized adjusted plus-minus, "RAPM"): every stretch of
+   5-on-5 play with the same ten skaters is one observation; a weighted ridge
+   regression splits each team's expected goals per 60 minutes between the
+   five attackers (offence) and the five defenders (defence), so a player
+   isn't credited for his linemates or blamed for his opponents.
+
+Writes data/derived/defense.json: the xG model, checks of it, and for each
+season and skater: 5-on-5 minutes, on-ice xG for and against, and offensive
+and defensive impact in expected goals per 60 minutes (defence: positive =
+fewer expected goals against than average).
+
+Runs in GitHub Actions:  python pipeline/defense.py 20232024,20242025,...
+"""
+import bisect
+import concurrent.futures as cf
+import gzip
+import json
+import math
+import pathlib
+import sys
+import time
+import urllib.request
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+GAMES = ROOT / "data" / "raw" / "games"
+OUT = ROOT / "data" / "derived" / "defense.json"
+UA = {"User-Agent": "nhl-gm fan project (github.com/DSH-nhl/nhl-gm)"}
+SHOT_TYPES = ["wrist", "snap", "slap", "backhand", "tip-in", "deflected", "wrap-around"]
+ATTEMPTS = {"shot-on-goal", "missed-shot", "goal"}           # unblocked attempts (blocked shots have the blocker's spot)
+LAMBDAS = (3000.0, 10000.0, 30000.0, 100000.0)
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if i == tries - 1:
+                raise
+        except Exception:  # noqa: BLE001
+            if i == tries - 1:
+                raise
+        time.sleep(2 * (i + 1))
+
+
+def secs(mmss):
+    m, s = mmss.split(":")
+    return int(m) * 60 + int(s)
+
+
+def fetch_game(gid):
+    """Trimmed play-by-play + shifts for one finished game, cached on disk."""
+    season = f"{gid // 1000000}{gid // 1000000 + 1}"
+    f = GAMES / season / f"{gid}.json.gz"
+    if f.exists():
+        return json.loads(gzip.decompress(f.read_bytes()))
+    pbp = get(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
+    if not pbp or pbp.get("gameState") not in ("OFF", "FINAL"):
+        return None
+    sh = get(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}")
+    shifts = [[s["playerId"], s["teamId"], s["period"], secs(s["startTime"]), secs(s["endTime"])]
+              for s in (sh or {}).get("data", []) if s.get("typeCode") == 517 and s.get("startTime") and s.get("endTime")]
+    if not shifts:
+        return None
+    plays = []
+    for p in pbp.get("plays", []):
+        d = p.get("details") or {}
+        pd = p.get("periodDescriptor") or {}
+        if pd.get("periodType") == "SO":
+            continue
+        plays.append([p.get("typeDescKey"), pd.get("number"), secs(p.get("timeInPeriod", "00:00")),
+                      p.get("situationCode"), p.get("homeTeamDefendingSide"), d.get("eventOwnerTeamId"),
+                      d.get("xCoord"), d.get("yCoord"), d.get("shotType"),
+                      d.get("shootingPlayerId") or d.get("scoringPlayerId"), d.get("goalieInNetId")])
+    rec = {"home": pbp["homeTeam"]["id"], "away": pbp["awayTeam"]["id"],
+           "goalies": [r["playerId"] for r in pbp.get("rosterSpots", []) if r.get("positionCode") == "G"],
+           "plays": plays, "shifts": shifts}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(gzip.compress(json.dumps(rec, separators=(",", ":")).encode()))
+    return rec
+
+
+def season_games(season):
+    y = season // 10000
+    out = []
+    with cf.ThreadPoolExecutor(max_workers=8) as ex:
+        n_games = 1312 if season < 20262027 else 1344        # 84-game schedule from 2026-27
+        ids = [y * 1000000 + 20000 + n for n in range(1, n_games + 1)]
+        for n, g in enumerate(ex.map(lambda i: (i, fetch_game(i)), ids)):
+            if g[1]:
+                out.append(g)
+            if n % 300 == 0:
+                print(f"  {season}: {n}/{len(ids)} checked, {len(out)} games", flush=True)
+    return out
+
+
+def segments(g):
+    """Stretches of play with the same skaters on the ice: (t0, t1, home_skaters, away_skaters)."""
+    goalies = set(g["goalies"])
+    ev = []
+    for pid, tid, per, a, b in g["shifts"]:
+        t0, t1 = (per - 1) * 1200 + a, (per - 1) * 1200 + b
+        if t1 > t0:
+            ev.append((t0, 1, pid, tid))
+            ev.append((t1, -1, pid, tid))
+    ev.sort()
+    on = {g["home"]: set(), g["away"]: set()}
+    gk = {g["home"]: set(), g["away"]: set()}
+    segs, i = [], 0
+    while i < len(ev):
+        t = ev[i][0]
+        while i < len(ev) and ev[i][0] == t:
+            _, k, pid, tid = ev[i]
+            if tid in on:
+                tgt = gk[tid] if pid in goalies else on[tid]
+                (tgt.add if k > 0 else tgt.discard)(pid)
+            i += 1
+        if i < len(ev):
+            segs.append((t, ev[i][0], tuple(sorted(on[g["home"]])), tuple(sorted(on[g["away"]])),
+                         bool(gk[g["home"]]), bool(gk[g["away"]])))
+    return segs
+
+
+def shots(g):
+    """Unblocked attempts with xG features and who was on the ice."""
+    segs = segments(g)
+    starts = [s[0] for s in segs]
+    out = []
+    last_att = {}                                # team -> time of its last attempt (incl. blocked)
+    prev = None                                  # (time, x normalized to the later shooter's direction)
+    for typ, per, t, sit, hdef, team, x, y, stype, shooter, goalie in g["plays"]:
+        if per is None:
+            continue
+        tt = (per - 1) * 1200 + t
+        if typ in ATTEMPTS and x is not None and y is not None and team and sit and len(sit) == 4 and hdef:
+            home = team == g["home"]
+            right = (hdef == "left") if home else (hdef == "right")         # attacking the net at x = +89
+            xa, ya = (x, y) if right else (-x, -y)
+            dist = math.hypot(89 - xa, ya)
+            ang = math.degrees(math.atan2(abs(ya), 89 - xa))
+            ag, as_, hs, hg = (int(c) for c in sit)
+            own_s, opp_s = (hs, as_) if home else (as_, hs)
+            opp_goalie = ag if home else hg
+            reb = team in last_att and 0 <= tt - last_att[team] <= 3
+            rush = prev is not None and 0 <= tt - prev[0] <= 4 and prev[1] is not None and (prev[1] if right else -prev[1]) < 25
+            k = bisect.bisect_left(starts, tt) - 1                          # segment with start < t <= end
+            seg = segs[k] if 0 <= k < len(segs) and segs[k][0] < tt <= segs[k][1] else None
+            out.append({"goal": typ == "goal", "dist": dist, "ang": ang, "type": stype, "reb": reb, "rush": rush,
+                        "own": own_s, "opp": opp_s, "en": opp_goalie == 0, "t": tt, "home": home,
+                        "seg": k if seg else None, "shooter": shooter, "goalie": goalie})
+        if typ in ATTEMPTS or typ == "blocked-shot":
+            if team:
+                last_att[team] = tt
+        if x is not None:
+            prev = (tt, x)                       # last event with a location (raw x; normalized at the next shot)
+    return out, segs
+
+
+def design(rows):
+    X = []
+    for r in rows:
+        d, a = r["dist"], r["ang"]
+        st = [1.0 if r["type"] == s else 0.0 for s in SHOT_TYPES]
+        pp = 1.0 if r["own"] > r["opp"] else 0.0
+        sh = 1.0 if r["own"] < r["opp"] else 0.0
+        X.append([1.0, d / 10, (d / 10) ** 2, math.log1p(d), a / 30, (a / 30) ** 2, (d / 10) * (a / 30),
+                  float(r["reb"]), float(r["rush"]), pp, sh] + st)
+    return np.array(X)
+
+
+def fit_logit(X, y, ridge=1e-3, iters=30):
+    b = np.zeros(X.shape[1])
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-np.clip(X @ b, -30, 30)))
+        H = X.T @ (X * (p * (1 - p))[:, None]) + ridge * len(y) * np.eye(X.shape[1])
+        b = b + np.linalg.solve(H, X.T @ (y - p) - ridge * len(y) * b)
+    return b
+
+
+def auc(p, y):
+    order = np.argsort(p)
+    r = np.empty(len(p)); r[order] = np.arange(1, len(p) + 1)
+    pos = y == 1
+    return (r[pos].sum() - pos.sum() * (pos.sum() + 1) / 2) / (pos.sum() * (~pos).sum())
+
+
+def rapm(stints, lams):
+    """stints: list of (offence skaters, defence skaters, xG, seconds, home attacking).
+    Returns {lambda: {pid: (off, def)}} in xG per 60 above average (def positive = fewer against)."""
+    from scipy import sparse
+    players = sorted({p for s in stints for p in s[0] + s[1]})
+    idx = {p: i for i, p in enumerate(players)}
+    n = len(players)
+    rows, cols, vals, y, w = [], [], [], [], []
+    for k, (off, dfn, xg, sec, home) in enumerate(stints):
+        for p in off:
+            rows.append(k); cols.append(idx[p]); vals.append(1.0)
+        for p in dfn:
+            rows.append(k); cols.append(n + idx[p]); vals.append(1.0)
+        rows.append(k); cols.append(2 * n); vals.append(1.0 if home else 0.0)
+        y.append(xg / sec * 3600); w.append(sec)
+    X = sparse.csr_matrix((vals, (rows, cols)), shape=(len(stints), 2 * n + 1))
+    y, w = np.array(y), np.array(w)
+    mu = np.average(y, weights=w)
+    Xw = X.multiply(w[:, None]).tocsr()
+    A0 = (X.T @ Xw).toarray()
+    rhs = Xw.T @ (y - mu)
+    res = {}
+    for lam in lams:
+        A = A0.copy()
+        A[np.arange(2 * n), np.arange(2 * n)] += lam
+        beta = np.linalg.solve(A, rhs)
+        res[lam] = {p: (round(float(beta[idx[p]]), 4), round(float(-beta[n + idx[p]]), 4)) for p in players}
+    return res
+
+
+def main():
+    seasons = [int(s) for s in (sys.argv[1] if len(sys.argv) > 1 else "20242025,20252026,20262027").split(",")]
+    games = {s: season_games(s) for s in seasons}
+    print({s: len(v) for s, v in games.items()}, flush=True)
+
+    per = {}
+    for s, gl in games.items():
+        per[s] = [(gid, *shots(g)) for gid, g in gl]
+    # expected goals: fit on every season but the last full one, checked on it
+    all_rows = [(s, r) for s in seasons for _, sh, _ in per[s] for r in sh if not r["en"]]
+    test_season = seasons[-2] if len(seasons) > 1 else seasons[-1]
+    tr = [r for s, r in all_rows if s != test_season]
+    te = [r for s, r in all_rows if s == test_season]
+    b = fit_logit(design(tr), np.array([float(r["goal"]) for r in tr]))
+    pt = 1 / (1 + np.exp(-design(te) @ b)); yt = np.array([float(r["goal"]) for r in te])
+    check = {"test_season": test_season, "shots": len(te), "goals": int(yt.sum()), "xg": round(float(pt.sum()), 1),
+             "auc": round(float(auc(pt, yt)), 4),
+             "log_loss": round(float(-np.mean(yt * np.log(pt) + (1 - yt) * np.log(1 - pt))), 4),
+             "log_loss_constant": round(float(-np.mean(yt * np.log(yt.mean()) + (1 - yt) * np.log(1 - yt.mean()))), 4)}
+    print("xG check:", check, flush=True)
+    b = fit_logit(design([r for _, r in all_rows]), np.array([float(r["goal"]) for _, r in all_rows]))   # final fit on all
+
+    out = {"model": {"features": ["const", "dist10", "dist10^2", "log1p dist", "angle30", "angle30^2", "dist x angle",
+                                  "rebound", "rush", "power play", "shorthanded"] + SHOT_TYPES,
+                     "coef": [round(float(v), 5) for v in b]},
+           "xg_check": check, "seasons": {}, "repeatability": {}}
+    ratings = {}
+    for s in seasons:
+        stints, onice = [], {}
+        for gid, sh, segs in per[s]:
+            xg_seg = {}
+            five = [r for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
+            if five:
+                px = 1 / (1 + np.exp(-design(five) @ b))
+                for r, v in zip(five, px):
+                    key = (r["seg"], r["home"])
+                    xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
+            for k, (t0, t1, hs, as_, hg, ag) in enumerate(segs):
+                sec = t1 - t0
+                if sec <= 0 or len(hs) != 5 or len(as_) != 5 or not hg or not ag:
+                    continue
+                xh, xa = xg_seg.get((k, True), 0.0), xg_seg.get((k, False), 0.0)
+                stints.append((hs, as_, xh, sec, True))
+                stints.append((as_, hs, xa, sec, False))
+                for p in hs:
+                    o = onice.setdefault(p, [0.0, 0.0, 0.0]); o[0] += sec; o[1] += xh; o[2] += xa
+                for p in as_:
+                    o = onice.setdefault(p, [0.0, 0.0, 0.0]); o[0] += sec; o[1] += xa; o[2] += xh
+        ratings[s] = rapm(stints, LAMBDAS)
+        out["seasons"][str(s)] = {"games": len(per[s]), "players": {}}
+        print(s, "stints", len(stints), "players", len(onice), flush=True)
+        ratings[s]["onice"] = onice
+    # pick the ridge strength whose ratings repeat best from one season to the next
+    best, best_r = LAMBDAS[1], -9
+    for lam in LAMBDAS:
+        rs = []
+        for a, c in zip(seasons, seasons[1:]):
+            A, C, oa, oc = ratings[a][lam], ratings[c][lam], ratings[a]["onice"], ratings[c]["onice"]
+            both = [p for p in A if p in C and oa[p][0] >= 30000 and oc[p][0] >= 30000]     # 500+ minutes both years
+            if len(both) > 50:
+                rs.append((len(both), float(np.corrcoef([A[p][0] for p in both], [C[p][0] for p in both])[0, 1]),
+                           float(np.corrcoef([A[p][1] for p in both], [C[p][1] for p in both])[0, 1])))
+        out["repeatability"][str(int(lam))] = [{"pairs": n, "off_r": round(o, 3), "def_r": round(d, 3)} for n, o, d in rs]
+        score = np.mean([d for _, _, d in rs]) if rs else -9
+        if score > best_r:
+            best, best_r = lam, score
+    out["lambda"] = best
+    print("repeatability:", out["repeatability"], "chosen lambda", best, flush=True)
+    for s in seasons:
+        R, oi = ratings[s][best], ratings[s]["onice"]
+        out["seasons"][str(s)]["players"] = {str(p): [round(oi[p][0] / 60, 1), round(oi[p][1], 2), round(oi[p][2], 2), *R[p]]
+                                             for p in R if p in oi}
+    out["columns"] = ["toi5_min", "onice_xgf", "onice_xga", "off_xg60", "def_xg60"]
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(out, separators=(",", ":")))
+    print("wrote", OUT, round(OUT.stat().st_size / 1e6, 2), "MB")
+
+
+if __name__ == "__main__":
+    main()

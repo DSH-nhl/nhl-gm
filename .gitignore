@@ -6,3 +6,4 @@ __pycache__/
 # daily overlays (rebuilt every run, not committed)
 data/raw/history/active.json.gz
 data/raw/history/teams_current.json
+data/raw/games/

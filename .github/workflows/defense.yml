@@ -1,0 +1,40 @@
+name: Defence and shot quality
+on:
+  schedule:
+    - cron: "37 8 * * 2"       # weekly, Tuesday
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "Seasons to rate"
+        default: "20232024,20242025,20252026,20262027"
+permissions:
+  contents: write
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+jobs:
+  defense:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - name: Restore downloaded games
+        uses: actions/cache@v4
+        with:
+          path: data/raw/games
+          key: games-v1-${{ github.run_id }}
+          restore-keys: games-v1-
+      - name: Expected goals and on-ice impact
+        run: python pipeline/defense.py "${{ inputs.seasons || '20232024,20242025,20252026,20262027' }}"
+      - name: Commit
+        run: |
+          git config user.name "nhl-gm data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/derived/defense.json
+          git diff --cached --quiet || git commit -m "Defence ratings $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q origin main
+          git push
