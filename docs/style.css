@@ -150,3 +150,12 @@ th.sortable { cursor: pointer; }
 .colkey dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0 0; }
 .colkey dt { font-weight: 600; }
 .colkey dd { margin: 0; color: var(--ink-2); }
+.rk-top { font-weight: 700; }
+table.ranks td { padding-top: 5px; padding-bottom: 5px; }
+.show-sm { display: none; }
+table.ranks td.l { white-space: normal; }
+@media (max-width: 640px) {
+  .show-sm { display: inline; }
+  table.ranks td, table.ranks th { padding-left: 6px; padding-right: 6px; }
+  table.ranks td.l { font-size: 13px; }
+}

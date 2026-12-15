@@ -6,7 +6,7 @@
   "use strict";
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
-  let D = null, PL = null, PBY = null, TR = [], LN = null;
+  let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null;
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
   let plState = { grp: "all", team: "all", status: "all", q: "", n: 100, sort: "value", dir: -1 };
@@ -155,13 +155,16 @@
     rows.sort((a, b) => cmp(val(a), val(b)) * boardSort.dir);
     const max = Math.max(...rows.map((r) => r.total));
     const th = (key, label, cls) => sortTh(boardSort, key, label, cls);
+    let prevB, rB = 0;
+    rows.forEach((r, i) => { const v = val(r); if (rB === 0 || v !== prevB) rB = i + 1; prevB = v; r.rk = k === "team" ? i + 1 : rB; });
     app.innerHTML = `
       <h1>Team value</h1>
       <p class="lede">Every team's players, prospects and draft picks, in one unit: <b>trade value</b>, the point shares (standings points) each is expected to add from today on above what a call-up from the minors would, with each later season counted 10% less. Tap a team for its roster, prospects and picks.</p>
       <div class="tablewrap"><table>
-        <thead><tr>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}${PL.meta.contracts ? th("cap", "Cap space", "hide-sm") + th("cap2", "Space 27–28", "hide-sm") : ""}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
+        <thead><tr><th class="num" title="Rank in the sorted column">#</th>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}${PL.meta.contracts ? th("cap", "Cap space", "hide-sm") + th("cap2", "Space 27–28", "hide-sm") : ""}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr class="click" data-team="${r.t.team}">
+            <td class="num muted">${r.rk}</td>
             <td class="l"><div class="teamcell"><b>${esc(r.t.name)}</b><span>${r.t.w}-${r.t.l}-${r.t.otl} · ${r.t.pts} pts</span></div></td>
             <td class="num hide-sm">${r.t.pts}</td>
             <td class="num hide-sm">${fmt1(r.roster)}</td>
@@ -235,19 +238,26 @@
     const set = opts.set || "sk";
     const cols = opts.extra ? COLS[set].slice(0, 2).concat(opts.extra, COLS[set].slice(2)) : COLS[set];
     const c = sort.k === "name" ? { k: "name" } : (cols.find((x) => x.k === sort.k) || cols[0]);
-    const rows = list.slice().sort((a, b) => {
+    const sorted = list.slice().sort((a, b) => {
       const va = colVal(c, a), vb = colVal(c, b);
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
       return cmp(va, vb) * sort.dir;
-    }).slice(0, opts.n || 100000);
+    });
+    // rank in the sorted column among the players shown (ties share a rank)
+    const rk = new Map();
+    if (c.k !== "name") {
+      let prev, r = 0;
+      sorted.forEach((p, i) => { const v = colVal(c, p); if (v == null) return; if (r === 0 || v !== prev) r = i + 1; prev = v; rk.set(p.id, r); });
+    }
+    const rows = sorted.slice(0, opts.n || 100000);
     const small = (k) => (opts.compact && !SMALL_KEEP[set].includes(k) ? " hide-sm" : "");
     return `<div class="tablewrap stats"><table>
       <thead><tr><th class="l sticky1" data-sk="name">Player${sort.k === "name" ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>
       ${cols.map((x) => `<th class="${small(x.k)}" data-sk="${x.k}" ${x.t ? `title="${x.t}"` : ""}>${x.l}${sort.k === x.k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((p) => `<tr class="click" data-player="${p.id}">
-        <td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${opts.rank && p.rank ? "#" + p.rank + " · " : ""}${POS[p.pos] || p.pos}${opts.team ? " · " + (p.team || "–") : ""}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/IR" : ""}</span></div></td>
+        <td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${opts.rank ? (c.k === "name" ? (p.rank ? "#" + p.rank + " · " : "") : (rk.has(p.id) ? `<b title="Rank in the sorted column among the players shown">#${rk.get(p.id)}</b> · ` : "")) : ""}${POS[p.pos] || p.pos}${opts.team ? " · " + (p.team || "–") : ""}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/IR" : ""}</span></div></td>
         ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "pvalue", "cval", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav", "fa"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
       </tr>`).join("") || `<tr><td class="l muted" colspan="${cols.length + 2}">No players.</td></tr>`}</tbody></table></div>`;
   }
@@ -391,6 +401,7 @@
         <div class="stat"><div class="k">Team type (auto)</div><div class="v" style="font-size:18px">${MODES[autoMode(abbr)].label}</div><div class="s">from playoff odds; used for trade grades</div></div>
         <div class="stat"><div class="k">Pick value, 2027–29</div><div class="v">${fmt1(picksV)}</div><div class="s">own 2027 1st: avg. pick ${fmt1(t.exp_slot_2027)}</div></div>
       </div>
+      ${teamRanks(abbr)}
       ${PL.meta.contracts ? `<h2>Cap by season</h2><div class="card"><div class="small muted">Blue = cap hits already signed for each season; dashed line = the cap. This season uses the 23 most-used players; later seasons count only deals already signed, so the room shrinks as players are re-signed.</div><div class="chart">${capChart(abbr)}</div></div>` : ""}
       ${lineupCard(abbr)}
       <h2>Roster</h2>
@@ -486,6 +497,103 @@
     return s + "</svg>";
   }
 
+  /* ---------------- Ranks ---------------- */
+  const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  // rank of v among values (higher is better unless asc); ties share a rank
+  function rankOf(vals, v, asc) {
+    const ok = vals.filter((x) => x != null && Number.isFinite(x));
+    if (v == null || !Number.isFinite(v)) return null;
+    return { r: ok.filter((x) => (asc ? x < v : x > v)).length + 1, n: ok.length, tie: ok.filter((x) => x === v).length > 1 };
+  }
+  const rankTxt = (o) => (o ? `<span class="${o.r <= 10 ? "rk-top" : ""}">${o.tie ? "T-" : ""}${ordinal(o.r)}</span><span class="muted hide-sm"> of ${o.n}</span>` : "–");
+  const teamGames = () => Math.max(...D.teams.map((t) => t.gp || 0));
+  function playerRanks(p) {
+    const G = p.grp === "G", grpName = { F: "forwards", D: "defensemen", G: "goalies" }[p.grp];
+    const qual = Math.ceil(teamGames() * (G ? 0.3 : 1 / 3));
+    const pop = PL.players.filter((x) => (G ? x.grp === "G" : x.grp !== "G"));
+    const sea = pop.filter((x) => x.gp > 0), same = (xs) => xs.filter((x) => x.grp === p.grp);
+    const sg = (v, d) => (v > 0 ? "+" : "") + v.toFixed(d);
+    const rows = [];
+    // [section, label, value text, key, population, asc, qualified-only]
+    const add = (sec, label, key, fmt, list, asc, need) => {
+      const v = p[key];
+      if (v == null || (need && !need(p))) return rows.push([sec, label, v == null ? "–" : fmt(v), null, null]);
+      const L = need ? list.filter(need) : list;
+      rows.push([sec, label, fmt(v), rankOf(L.map((x) => x[key]), v, asc), rankOf(same(L).map((x) => x[key]), v, asc)]);
+    };
+    const n0 = (v) => String(v), f1 = (v) => fmt1(v);
+    const season = "This season";
+    if (p.gp > 0) {
+      if (!G) {
+        add(season, "Games played", "gp", n0, sea); add(season, "Goals", "g", n0, sea); add(season, "Assists", "a", n0, sea);
+        add(season, "Points", "pts", n0, sea); add(season, "Plus-minus", "pm", (v) => signed(v), sea); add(season, "Penalty minutes", "pim", n0, sea);
+        add(season, "Shots on goal", "sog", n0, sea); add(season, "Power-play points", "ppp", n0, sea);
+        add(season, `Time on ice per game (min. ${qual} GP)`, "toi", mmss, sea, false, (x) => x.gp >= qual);
+        add(season, "Point shares", "ps", f1, sea);
+      } else {
+        add(season, "Games played", "gp", n0, sea); add(season, "Wins", "w", n0, sea);
+        add(season, `Save % (min. ${qual} GP)`, "sv", (v) => v.toFixed(3).replace(/^0/, ""), sea, false, (x) => x.gp >= qual);
+        add(season, `Goals-against average (min. ${qual} GP)`, "gaa", (v) => v.toFixed(2), sea, true, (x) => x.gp >= qual);
+        add(season, "Shutouts", "so", n0, sea); add(season, "Point shares", "ps", f1, sea);
+      }
+    }
+    const car = "Career (active players)";
+    add(car, "Games played", "cgp", n0, pop);
+    if (!G) { add(car, "Goals", "cg", n0, pop); add(car, "Assists", "ca", n0, pop); add(car, "Points", "cp", n0, pop); }
+    else add(car, "Wins", "cw", n0, pop);
+    add(car, "Point shares", "cps", f1, pop);
+    const val = "Value and contract", ranked = PL.players.filter((x) => x.status !== "fa" && (G ? x.grp === "G" : x.grp !== "G"));
+    add(val, "Trade value", "value", f1, ranked); add(val, "On-ice value", "pvalue", f1, ranked);
+    add(val, "Contract & term effect", "cval", (v) => sg(v, 1), ranked);
+    if (G) add(val, "Projected save quality (goals per 1,000 shots)", "gt", (v) => sg(v, 1), ranked);
+    else { add(val, "Offense at 5-on-5 (xG/60, 1,500+ min)", "xoff", (v) => sg(v, 2), ranked, false, (x) => x.xmin >= 1500);
+           add(val, "Defense at 5-on-5 (xG/60, 1,500+ min)", "xdef", (v) => sg(v, 2), ranked, false, (x) => x.xmin >= 1500); }
+    add(val, "Cap hit (highest first)", "aav", (v) => money(v) + (p.aav_est ? "*" : ""), ranked.filter((x) => !x.aav_est));
+    add(val, "Contract surplus", "surplus", (v) => money(v), ranked);
+    let html = "", last = "";
+    rows.forEach(([sec, label, vt, all, grp]) => {
+      if (sec !== last) { html += `<tr><td class="l" colspan="4" style="padding-top:10px"><b>${sec}</b></td></tr>`; last = sec; }
+      html += `<tr><td class="l">${label}</td><td class="num">${vt}</td><td class="num">${rankTxt(all)}</td><td class="num">${rankTxt(grp)}</td></tr>`;
+    });
+    return `<h2>Where he ranks</h2><div class="tablewrap"><table class="ranks" data-noenh="1"><thead><tr><th class="l">Stat</th><th>His</th><th><span class="hide-sm">${G ? "Among goalies" : "Among skaters"}</span><span class="show-sm">NHL</span></th><th><span class="hide-sm">Among ${grpName}</span><span class="show-sm">${p.grp === "F" ? "Fwds" : p.grp === "D" ? "D-men" : "Goalies"}</span></th></tr></thead><tbody>${html}</tbody></table></div>
+      <p class="small muted">Ranks among NHL players in the site's data this season (including players in the minors or injured who've played). Rate stats need the games shown. Top 10 in bold. On a computer each rank also shows how many players it's out of.</p>`;
+  }
+  function teamRanks(abbr) {
+    const totals = D.teams.map((t) => { const tp = teamPlayers(t.team), pk = pickTotal(t); const c = PL.meta.contracts ? teamCap(t.team) : null;
+      return { team: t.team, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks: pk, total: tp.rv + tp.pv + tp.ov + pk,
+               cap: c ? c.space : null, cap2: c ? c.capNext - c.next : null, playoff: t.playoff_prob, proj: t.proj_pts }; });
+    const me = totals.find((x) => x.team === abbr);
+    const rows = [];
+    const add = (sec, label, v, vals, fmt, asc) => rows.push([sec, label, v == null ? "–" : fmt(v), rankOf(vals, v, asc)]);
+    const pct = (v) => (v * 100).toFixed(1) + "%";
+    if (TST && TST[abbr]) {
+      const T = TST[abbr], all = (k) => Object.values(TST).map((x) => x[k]);
+      const sec = "This season";
+      add(sec, "Points", T.pts, all("pts"), String); add(sec, "Points %", T.ptpct, all("ptpct"), (v) => v.toFixed(3).replace(/^0/, ""));
+      add(sec, "Wins", T.w, all("w"), String); add(sec, "Goals for", T.gf, all("gf"), String);
+      add(sec, "Goals against (fewest first)", T.ga, all("ga"), String, true); add(sec, "Goal differential", T.gd, all("gd"), (v) => signed(v));
+      add(sec, "Power play %", T.pp, all("pp"), pct); add(sec, "Penalty kill %", T.pk, all("pk"), pct);
+      add(sec, "Shots for per game", T.sfpg, all("sfpg"), (v) => v.toFixed(1)); add(sec, "Shots against per game (fewest first)", T.sapg, all("sapg"), (v) => v.toFixed(1), true);
+      add(sec, "Faceoff %", T.fo, all("fo"), pct); add(sec, "Shutouts", T.so, all("so"), String);
+    }
+    const s2 = "Outlook";
+    add(s2, "Playoff chance", me.playoff, totals.map((x) => x.playoff), pctSmart); add(s2, "Projected points", me.proj, totals.map((x) => x.proj), fmt1);
+    const s3 = "Value";
+    add(s3, "Total value", me.total, totals.map((x) => x.total), fmt1); add(s3, "Roster value", me.roster, totals.map((x) => x.roster), fmt1);
+    add(s3, "Prospect value", me.prospects, totals.map((x) => x.prospects), fmt1); add(s3, "Minors / injured value", me.other, totals.map((x) => x.other), fmt1);
+    add(s3, "Pick value 2027–29", me.picks, totals.map((x) => x.picks), fmt1);
+    if (PL.meta.contracts) {
+      const s4 = "Cap (estimates)";
+      add(s4, "Cap space this season", me.cap, totals.map((x) => x.cap), money); add(s4, "Room under the 2027–28 cap", me.cap2, totals.map((x) => x.cap2), money);
+    }
+    let html = "", last = "";
+    rows.forEach(([sec, label, vt, rk]) => {
+      if (sec !== last) { html += `<tr><td class="l" colspan="3" style="padding-top:10px"><b>${sec}</b></td></tr>`; last = sec; }
+      html += `<tr><td class="l">${label}</td><td class="num">${vt}</td><td class="num">${rankTxt(rk)}</td></tr>`;
+    });
+    return `<h2>Where they rank</h2><div class="tablewrap"><table class="ranks" data-noenh="1"><thead><tr><th class="l">Stat</th><th>Team</th><th>NHL rank</th></tr></thead><tbody>${html}</tbody></table></div>`;
+  }
+
   function contractSource(p) {
     const a = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
     const wiki = p.wiki ? a("https://en.wikipedia.org/wiki/" + encodeURIComponent(p.wiki.replace(/ /g, "_")), "Wikipedia") + " (CC BY-SA)" : "Wikipedia (CC BY-SA)";
@@ -564,7 +672,7 @@
       <h1>${esc(p.name)}</h1>
       <p class="lede">${POS[p.pos] || p.pos} · age ${fmt1(p.age)} · ${p.status === "fa" ? `<b>Unsigned free agent</b> (last played for ${esc(p.last_team || "?")} in ${seasonLabel(Math.floor((p.last_season || 20252026) / 10000))})` : `<a href="#/team/${p.team}">${esc(t ? t.name : p.team)}</a>`}${p.status === "prospect" ? " (prospect)" : ""} · Drafted: ${dr}</p>
       <div class="stats">
-        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.pvalue != null ? `on-ice ${fmt1(p.pvalue)}, contract & term ${p.cval > 0 ? "+" : ""}${fmt1(p.cval)} · ` : ""}${p.rank ? `#${p.rank} of ${PL.players.filter((x) => x.status !== "other" && x.status !== "fa").length}` : p.status === "fa" ? "if signed now" : "not ranked (minors/injured)"}</div></div>
+        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.pvalue != null ? `on-ice ${fmt1(p.pvalue)}, contract & term ${p.cval > 0 ? "+" : ""}${fmt1(p.cval)} · ` : ""}${p.rank ? `${ordinal(p.rank)} of ${PL.players.filter((x) => x.status !== "other" && x.status !== "fa").length} in the NHL` : p.status === "fa" ? "if signed now" : "not ranked (minors/injured)"}</div></div>
         <div class="stat"><div class="k">Equal to</div><div class="v" style="font-size:16px;line-height:1.3">${pickEquiv(p.value)}</div><div class="s">in trade value</div></div>
         <div class="stat"><div class="k">This season</div><div class="v">${fmt1(p.ps)}</div><div class="s">point shares in ${p.gp} GP${p.grp !== "G" && p.gp ? ` · ${p.g}G ${p.a}A ${p.pts}P · ${signed(p.pm)} · ${mmss(p.toi)} TOI` : p.grp === "G" && p.gp ? ` · ${p.w}-${p.l}-${p.otl} · ${p.sv != null ? p.sv.toFixed(3).replace(/^0/, "") : "–"} · ${p.gaa != null ? p.gaa.toFixed(2) : "–"} GAA` : ""}</div></div>
         <div class="stat"><div class="k">Last season</div><div class="v">${fmt1(p.ps_last)}</div><div class="s">point shares in ${p.gp_last} GP</div></div>
@@ -580,6 +688,7 @@
           </tbody></table></div></details>
       </div>
       ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.</div>` : ""}
+      ${playerRanks(p)}
       ${shotCard(p)}
       ${contractCard(p)}
       <h2>Value to different teams</h2>
@@ -957,23 +1066,28 @@
     setTab("standings");
     const rows = D.teams.map((t) => ({ t, top3: t.slot_dist_2027.slice(0, 3).reduce((a, b) => a + b, 0) }));
     const k = standSort.key;
-    const val = (r) => (k === "team" ? r.t.name : k === "top3" ? r.top3 : r.t[k]);
+    const ts = (r, key) => (TST && TST[r.t.team] ? TST[r.t.team][key] : null);
+    const val = (r) => (k === "team" ? r.t.name : k === "top3" ? r.top3 : ["gf", "ga", "gd", "pp", "pk"].includes(k) ? ts(r, k) : r.t[k]);
     rows.sort((a, b) => cmp(val(a), val(b)) * standSort.dir);
     const th = (key, label, cls) => sortTh(standSort, key, label, cls);
+    let prevS, rS = 0;
+    rows.forEach((r, i) => { const v = val(r); if (rS === 0 || v !== prevS) rS = i + 1; prevS = v; r.rk = k === "team" ? i + 1 : rS; });
+    const pc = (v) => (v == null ? "–" : (v * 100).toFixed(1) + "%");
     app.innerHTML = `
       <h1>Standings, playoff odds and lottery odds</h1>
       <p class="lede">The rest of the season is simulated ${D.sims.toLocaleString()} times from each team's goal share so far, pulled toward league average. "#1 pick" and "Top 3" include the draft lottery.</p>
       <div class="tablewrap"><table>
-        <thead><tr>${th("team", "Team", "l")}${th("gp", "GP", "hide-sm")}${th("pts", "Pts")}${th("proj_pts", "Proj. pts", "hide-sm")}${th("playoff_prob", "Playoffs")}${th("first_pick_prob", "#1 pick")}${th("top3", "Top 3", "hide-sm")}${th("exp_slot_2027", "Avg. pick", "hide-sm")}</tr></thead>
+        <thead><tr><th class="num" title="Rank in the sorted column">#</th>${th("team", "Team", "l")}${th("gp", "GP", "hide-sm")}${th("pts", "Pts")}${TST ? th("gf", "GF", "hide-sm") + th("ga", "GA", "hide-sm") + th("gd", "Diff", "hide-sm") + th("pp", "PP%", "hide-sm") + th("pk", "PK%", "hide-sm") : ""}${th("proj_pts", "Proj. pts", "hide-sm")}${th("playoff_prob", "Playoffs")}${th("first_pick_prob", "#1 pick")}${th("top3", "Top 3", "hide-sm")}${th("exp_slot_2027", "Avg. pick", "hide-sm")}</tr></thead>
         <tbody>${rows.map((r) => `<tr class="click" data-team="${r.t.team}">
+          <td class="num muted">${r.rk}</td>
           <td class="l"><div class="teamcell"><b>${esc(r.t.name)}</b><span>${DIV[r.t.div] || r.t.div}</span></div></td>
-          <td class="num hide-sm">${r.t.gp}</td><td class="num">${r.t.pts}</td><td class="num hide-sm">${fmt1(r.t.proj_pts)}</td>
+          <td class="num hide-sm">${r.t.gp}</td><td class="num">${r.t.pts}</td>${TST ? `<td class="num hide-sm">${ts(r, "gf") ?? "–"}</td><td class="num hide-sm">${ts(r, "ga") ?? "–"}</td><td class="num hide-sm">${signed(ts(r, "gd"))}</td><td class="num hide-sm">${pc(ts(r, "pp"))}</td><td class="num hide-sm">${pc(ts(r, "pk"))}</td>` : ""}<td class="num hide-sm">${fmt1(r.t.proj_pts)}</td>
           <td class="num">${pctSmart(r.t.playoff_prob)}</td><td class="num">${pctSmart(r.t.first_pick_prob)}</td>
           <td class="num hide-sm">${pctSmart(r.top3)}</td><td class="num hide-sm">${fmt1(r.t.exp_slot_2027)}</td></tr>`).join("")}
         </tbody></table></div>`;
     app.querySelectorAll("th[data-sort]").forEach((h) => h.onclick = () => {
       const key = h.dataset.sort;
-      standSort = standSort.key === key ? { key, dir: -standSort.dir } : { key, dir: key === "team" || key === "exp_slot_2027" ? 1 : -1 };
+      standSort = standSort.key === key ? { key, dir: -standSort.dir } : { key, dir: key === "team" || key === "exp_slot_2027" || key === "ga" ? 1 : -1 };
       renderStandings();
     });
     app.querySelectorAll("tr[data-team]").forEach((r) => r.onclick = () => { location.hash = "#/team/" + r.dataset.team; });
@@ -1129,7 +1243,9 @@
     "Picks 27–29": "Value of the team's 2027–2029 draft picks", "Cap space": "This season's cap minus the 23 most-used players' cap hits (estimate)",
     "Space 27–28": "Next season's cap minus deals already signed for it", Roster: "Value of players on the NHL roster", Prospects: "Value of prospects and unsigned draft picks",
     Other: "Value of players in the minors or on injured reserve", Total: "Roster + prospects + other + picks", "Last NHL team": "Team he last played for in the NHL",
-    "GP 25–26": "Games played last season",
+    "GP 25–26": "Games played last season", Diff: "Goal differential: goals for minus goals against", "PP%": "Power-play percentage: power-play goals per power-play opportunity",
+    "PK%": "Penalty-kill percentage: share of opponents' power plays killed off", "Proj. pts": "Projected standings points at season's end", Playoffs: "Chance of making the playoffs",
+    "#1 pick": "Chance of winning the first overall pick (lottery included)", "Top 3": "Chance of a top-3 pick (lottery included)", "Avg. pick": "Average 2027 draft slot across the simulations",
     "Off xG": "Offensive impact at 5-on-5: expected goals for per 60 minutes above average, adjusted for linemates and opponents (last 3 seasons). Shown for information; not in value.",
     "Def xG": "Defensive impact at 5-on-5: expected goals against prevented per 60 minutes, adjusted for linemates and opponents (last 3 seasons). Shown for information; not in value.", "PS 25–26": "Point shares last season", "Fair cap hit": "What his projected value would cost on today's market",
   };
@@ -1140,7 +1256,7 @@
     return Number.isFinite(n) ? n : (td.textContent || "").trim().toLowerCase();
   };
   function enhanceTables() {
-    app.querySelectorAll("table:not([data-enh])").forEach((tbl) => {
+    app.querySelectorAll("table:not([data-enh]):not([data-noenh])").forEach((tbl) => {
       tbl.dataset.enh = "1";
       const ths = Array.from(tbl.querySelectorAll("thead th"));
       const used = [];
@@ -1206,8 +1322,9 @@
     fetch("data/players.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("data/trades.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => []),
     fetch("data/lines.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
-  ]).then(([d, pl, tr, ln]) => {
-    D = d; PL = pl; TR = tr; LN = ln;
+    fetch("data/teams.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
+  ]).then(([d, pl, tr, ln, ts]) => {
+    D = d; PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));
     const when = new Date(d.standings_as_of);

@@ -412,6 +412,31 @@ def trim(v):
     return v
 
 
+def write_team_stats(teams):
+    """This season's team stats (for ranks on the site): docs/data/teams.json."""
+    import unicodedata
+    norm = lambda n: unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower()
+    st = json.loads((ROOT / "data" / "raw" / "standings.json").read_text())
+    st = st.get("standings", st)
+    abbr = {norm(t["teamName"]["default"]): t["teamAbbrev"]["default"] for t in st}
+    out = {}
+    for t in teams:
+        if t.get("seasonId") != CUR or not t.get("gamesPlayed"):
+            continue
+        a = abbr.get(norm(t["teamFullName"]))
+        if not a:
+            continue
+        gp = t["gamesPlayed"]
+        out[a] = {"gp": gp, "w": t.get("wins"), "pts": t.get("points"), "ptpct": t.get("pointPct"),
+                  "gf": t.get("goalsFor"), "ga": t.get("goalsAgainst"), "gd": (t.get("goalsFor") or 0) - (t.get("goalsAgainst") or 0),
+                  "gfpg": t.get("goalsForPerGame"), "gapg": t.get("goalsAgainstPerGame"),
+                  "pp": t.get("powerPlayPct"), "pk": t.get("penaltyKillPct"),
+                  "sfpg": t.get("shotsForPerGame"), "sapg": t.get("shotsAgainstPerGame"), "fo": t.get("faceoffWinPct"),
+                  "so": t.get("teamShutouts")}
+    (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out}, separators=(",", ":")))
+    return len(out)
+
+
 def add_shot_quality(out):
     """5-on-5 offensive and defensive impact (expected goals per 60, from
     pipeline/defense.py), minutes-weighted over the last three seasons 5:4:3.
@@ -665,6 +690,7 @@ def main():
         out.append(rec)
 
     shot_quality = add_shot_quality(out)
+    print("team stats for", write_team_stats(teams), "teams")
     contract_model = add_contracts(out, players, f)
     if contract_model and contract_model.get("pick_keep"):
         pk = contract_model["pick_keep"]
