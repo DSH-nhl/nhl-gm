@@ -243,6 +243,15 @@
    "signed": "2018-07-10",
    "source": "https://nhl.com/news/nikita-kucherov-signs-eight-year-extension-with-lightning-299452510",
    "checked": "2026-12-14"
+  },
+  "8480800": {
+   "name": "Quinn Hughes",
+   "aav": 7.85,
+   "years": 6,
+   "start": 2021,
+   "signed": "2021-10-01",
+   "source": "https://www.nhl.com/canucks/news/canucks-re-sign-quinn-hughes-and-elias-pettersson-to-multi-year-contra-326548888",
+   "checked": "2026-12-14"
   }
  },
  "retired": {

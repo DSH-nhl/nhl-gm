@@ -522,17 +522,18 @@ def best_contract(found):
     a later extension if one has been signed. None if nothing current."""
     good = []
     dated = sorted([c for c in found if c["date"]], key=lambda c: (c["date"][0], c["date"][1] or 6, c["pos"]))
-    prev_end = None
+    prev_end, prev_elc = None, False
     for c in dated:
         st = c.get("hint") or c.get("start_fixed") or start_season(c["date"], c.get("ext_kw"))
         if not c.get("hint") and not c.get("start_fixed") and c.get("ext_kw") and prev_end is not None:
             # an extension starts when the current deal ends; if that deal had
             # already run out, the "extension" is really a new deal for now
             st = max(prev_end + 1, start_season(c["date"], False))
-        elif not c.get("hint") and prev_end is not None and st <= prev_end and c["years"] > 0:
+        elif not c.get("hint") and prev_end is not None and st <= prev_end and not prev_elc:
             st = prev_end + 1                        # NHL contracts can't overlap: this one starts after the last ends
         end = st + c["years"] - 1                    # start year of the last season
         prev_end = end
+        prev_elc = c.get("elc")                      # an entry-level deal can burn a season, so its end is uncertain
         if end < CUR_START:
             continue
         good.append(dict(c, start=st, end=end))
