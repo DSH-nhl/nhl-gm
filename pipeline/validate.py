@@ -1,0 +1,171 @@
+"""Weekly accuracy check. Compares what the site shows with live NHL data and
+lists what still needs checking by hand. Runs in GitHub Actions; writes
+data/derived/validation.json and prints a readable report.
+
+Facts are checked (standings, games, goals, rosters, pick bookkeeping, that
+the site loads). Model values (trade value, projections) are estimates and
+can't be "checked", so they are only sanity-checked (no missing or negative
+values, sensible ranges).
+"""
+import datetime as dt
+import json
+import pathlib
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs" / "data"
+OUT = ROOT / "data" / "derived" / "validation.json"
+UA = {"User-Agent": "nhl-gm fan project (https://github.com/DSH-nhl/nhl-gm)"}
+SITE = "https://dsh-nhl.github.io/nhl-gm/"
+W = "https://api-web.nhle.com/v1"
+S = "https://api.nhle.com/stats/rest/en"
+
+
+def get(url, raw=False):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+        b = r.read()
+    return b if raw else json.loads(b)
+
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    picks = json.loads((DOCS / "picks.json").read_text())
+    PL = json.loads((DOCS / "players.json").read_text())
+    players = PL["players"]
+    checks = []
+
+    def check(name, ok, detail="", hard=True):
+        checks.append({"check": name, "ok": bool(ok), "hard": hard, "detail": detail})
+
+    # 1. freshness
+    for label, ts in (("players.json", PL["meta"]["generated_utc"]), ("standings", picks.get("standings_as_of"))):
+        try:
+            t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            age_h = (now - t).total_seconds() / 3600
+            check(f"{label} updated in the last 26 hours", age_h <= 26, f"{age_h:.1f} hours old")
+        except Exception as e:  # noqa: BLE001
+            check(f"{label} timestamp readable", False, repr(e))
+
+    # 2. standings vs the NHL (the site updates twice a day, so allow one game)
+    live = {t["teamAbbrev"]["default"]: t for t in get(f"{W}/standings/now")["standings"]}
+    bad = []
+    for t in picks["teams"]:
+        L = live.get(t["team"])
+        if not L:
+            bad.append(f'{t["team"]}: not in NHL standings')
+            continue
+        if abs(L["gamesPlayed"] - (t["w"] + t["l"] + t["otl"])) > 1 or abs(L["points"] - t["pts"]) > 2:
+            bad.append(f'{t["team"]}: site {t["w"]}-{t["l"]}-{t["otl"]} {t["pts"]} pts vs NHL {L["wins"]}-{L["losses"]}-{L["otLosses"]} {L["points"]} pts')
+    check("Standings match the NHL (within one game)", not bad, "; ".join(bad[:10]) or "all 32 teams match")
+
+    # 3. player stats vs the NHL, top 150 skaters and all goalies with games
+    season = PL["meta"]["season"]
+    sk = {r["playerId"]: r for r in get(f"{S}/skater/summary?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2")["data"]}
+    go = {r["playerId"]: r for r in get(f"{S}/goalie/summary?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2")["data"]}
+    bad, n = [], 0
+    for p in sorted(players, key=lambda r: -r["value"]):
+        if p["grp"] == "G":
+            r = go.get(p["id"])
+            if r and p["gp"]:
+                n += 1
+                if abs(r["gamesPlayed"] - p["gp"]) > 2 or abs(r["wins"] - p.get("w", 0)) > 2:
+                    bad.append(f'{p["name"]}: site {p["gp"]} GP {p.get("w")} W vs NHL {r["gamesPlayed"]} GP {r["wins"]} W')
+        elif n < 400:
+            r = sk.get(p["id"])
+            if r and p["gp"]:
+                n += 1
+                if abs(r["gamesPlayed"] - p["gp"]) > 2 or abs(r["points"] - p.get("pts", 0)) > 4:
+                    bad.append(f'{p["name"]}: site {p["gp"]} GP {p.get("pts")} P vs NHL {r["gamesPlayed"]} GP {r["points"]} P')
+    check(f"Player stats match the NHL ({n} players compared, within two games)", not bad, "; ".join(bad[:12]) or "all match")
+
+    # 4. rosters: every NHL-roster player on the site is on that team's roster today
+    bad = []
+    on_team = {}
+    for t in picks["teams"]:
+        try:
+            r = get(f'{W}/roster/{t["team"]}/current')
+            for g in ("forwards", "defensemen", "goalies"):
+                for x in r.get(g, []):
+                    on_team[x["id"]] = t["team"]
+        except Exception as e:  # noqa: BLE001
+            bad.append(f'{t["team"]}: roster not readable ({e})')
+    for p in players:
+        if p["status"] == "roster" and on_team.get(p["id"]) != p["team"]:
+            bad.append(f'{p["name"]}: site says {p["team"]}, NHL roster says {on_team.get(p["id"], "not on a roster")}')
+    check("Rosters match the NHL", not bad, "; ".join(bad[:12]) or "all match", hard=False)
+
+    # 5. unsigned free agents: still unsigned according to the NHL
+    bad = []
+    for p in players:
+        if p["status"] == "fa":
+            if p["id"] in on_team:
+                bad.append(f'{p["name"]} is on the {on_team[p["id"]]} roster')
+    check("Unsigned free agents are still unsigned", not bad, "; ".join(bad) or f'{sum(p["status"] == "fa" for p in players)} listed', hard=False)
+
+    # 6. picks bookkeeping: each original pick's owner shares add up to 1, and
+    # every team has its full set of 7 rounds x 3 years accounted for
+    bad = []
+    share = {}
+    for pk in picks["picks"]:
+        if not 0 <= pk["prob"] <= 1.0001:
+            bad.append(f'{pk["original"]} {pk["year"]} R{pk["round"]}: share {pk["prob"]}')
+        key = (pk["original"], pk["year"], pk["round"])
+        share[key] = share.get(key, 0) + pk["prob"]
+    for key, v in share.items():
+        if abs(v - 1) > 0.001 and key[2] <= 7:
+            bad.append(f"{key[0]} {key[1]} R{key[2]}: owner shares add to {v:.3f}")
+    for t in picks["teams"]:
+        for y in (2027, 2028, 2029):
+            for rnd in range(1, 8):
+                if (t["team"], y, rnd) not in share:
+                    bad.append(f'{t["team"]} {y} R{rnd}: missing')
+    check("Every pick has exactly one owner (shares add to 1)", not bad, "; ".join(bad[:8]) or f"{len(share)} picks ok")
+
+    # 7. model sanity
+    neg = [p["name"] for p in players if p["value"] < 0]
+    miss = [p["name"] for p in players if p.get("value") is None]
+    check("No negative or missing player values", not neg and not miss, ", ".join((neg + miss)[:10]) or "ok")
+    ids = [p["id"] for p in players]
+    check("No duplicate players", len(ids) == len(set(ids)), f"{len(ids) - len(set(ids))} duplicates")
+
+    # 8. contracts: coverage and what to check by hand next
+    ros = [p for p in players if p["status"] == "roster"]
+    src = {}
+    for p in ros:
+        k = "none" if p.get("aav") is None else "estimate" if p.get("aav_est") else (p.get("csrc") or "article")
+        src[k] = src.get(k, 0) + 1
+    todo = [p for p in sorted(players, key=lambda r: -r["value"])
+            if p["status"] in ("roster", "other", "prospect") and p.get("csrc") != "verified"
+            and (p.get("aav") is not None or p["status"] == "roster")][:40]
+    check("Contract sources (NHL rosters)", True, ", ".join(f"{k}: {v}" for k, v in sorted(src.items(), key=lambda kv: -kv[1])), hard=False)
+
+    # 9. the site and its data files load
+    bad = []
+    for path in ("", "data/players.json", "data/picks.json", "app.js"):
+        try:
+            b = get(SITE + path, raw=True)
+            if len(b) < 500:
+                bad.append(f"{path or 'home page'}: only {len(b)} bytes")
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"{path or 'home page'}: {e}")
+    check("Site and data files load", not bad, "; ".join(bad) or "ok")
+
+    report = {
+        "generated_utc": now.strftime("%Y-%m-%dT%H:%MZ"),
+        "passed": sum(c["ok"] for c in checks), "failed": sum(not c["ok"] for c in checks),
+        "checks": checks,
+        "contracts_to_check": [{"id": p["id"], "name": p["name"], "team": p["team"], "value": p["value"],
+                                "aav": p.get("aav"), "est": bool(p.get("aav_est")), "src": p.get("csrc"),
+                                "exp": p.get("exp")} for p in todo],
+    }
+    OUT.write_text(json.dumps(report, indent=1))
+    print(f'Accuracy check {report["generated_utc"]}: {report["passed"]} passed, {report["failed"]} failed')
+    for c in checks:
+        print(("PASS " if c["ok"] else ("FAIL " if c["hard"] else "WARN ")) + c["check"] + " | " + c["detail"])
+    print("\nTop contracts not yet checked by hand:")
+    for x in report["contracts_to_check"][:20]:
+        print(f'  {x["name"]} ({x["team"]}) value {x["value"]}: {x["aav"]} {"(est)" if x["est"] else ""} from {x["src"]}')
+
+
+if __name__ == "__main__":
+    main()

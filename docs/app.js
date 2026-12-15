@@ -135,7 +135,7 @@
     const rows = D.teams.map((t) => {
       const tp = teamPlayers(t.team);
       const picks = pickTotal(t);
-      return { t, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks, total: tp.rv + tp.pv + tp.ov + picks, cap: PL.meta.contracts ? teamCap(t.team).space : 0 };
+      return { t, roster: tp.rv, prospects: tp.pv, other: tp.ov, picks, total: tp.rv + tp.pv + tp.ov + picks, ...(() => { if (!PL.meta.contracts) return { cap: 0, cap2: 0 }; const c = teamCap(t.team); return { cap: c.space, cap2: c.capNext - c.next }; })() };
     });
     const k = boardSort.key;
     const val = (r) => (k === "team" ? r.t.name : k === "pts" ? r.t.pts : r[k]);
@@ -146,7 +146,7 @@
       <h1>Team value</h1>
       <p class="lede">Every team's players, prospects and draft picks, in one unit: <b>trade value</b>, the point shares (standings points) each is expected to add from today on above what a call-up from the minors would, with each later season counted 10% less. Tap a team for its roster, prospects and picks.</p>
       <div class="tablewrap"><table>
-        <thead><tr>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}${PL.meta.contracts ? th("cap", "Cap space", "hide-sm") : ""}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
+        <thead><tr>${th("team", "Team", "l")}${th("pts", "Pts", "hide-sm")}${th("roster", "Roster", "hide-sm")}${th("prospects", "Prospects", "hide-sm")}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29")}${th("total", "Total")}${PL.meta.contracts ? th("cap", "Cap space", "hide-sm") + th("cap2", "Space 27–28", "hide-sm") : ""}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr class="click" data-team="${r.t.team}">
             <td class="l"><div class="teamcell"><b>${esc(r.t.name)}</b><span>${r.t.w}-${r.t.l}-${r.t.otl} · ${r.t.pts} pts</span></div></td>
@@ -156,11 +156,11 @@
             <td class="num hide-sm">${fmt1(r.other)}</td>
             <td class="num">${fmt1(r.picks)}</td>
             <td class="num"><b>${fmt1(r.total)}</b></td>
-            ${PL.meta.contracts ? `<td class="num hide-sm">${money(r.cap)}</td>` : ""}
+            ${PL.meta.contracts ? `<td class="num hide-sm">${money(r.cap)}</td><td class="num hide-sm">${money(r.cap2)}</td>` : ""}
             <td class="hide-sm"><div class="bar" aria-hidden="true"><i style="width:${(100 * r.total / max).toFixed(1)}%"></i></div></td>
           </tr>`).join("")}
         </tbody></table></div>
-      <p class="small muted">Player values count a player's whole expected future, not just his current contract, because contract data isn't connected yet. Roster = current NHL roster. Prospects = the team's prospect list plus unsigned draft picks it holds. Other = players in the minors or on injured reserve who played in the NHL recently.</p>`;
+      <p class="small muted">Player values count a player's whole expected future, not his contract. Cap space is shown beside value but not added to it (see Method). Cap space = this season's cap minus the 23 most-used players' cap hits; Space 27–28 = next season's $${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M cap minus deals already signed for it. Both are estimates until every cap hit is confirmed. Roster = current NHL roster. Prospects = the team's prospect list plus unsigned draft picks it holds. Other = players in the minors or on injured reserve who played in the NHL recently.</p>`;
     app.querySelectorAll("th[data-sort]").forEach((h) => h.onclick = () => {
       const key = h.dataset.sort;
       boardSort = boardSort.key === key ? { key, dir: -boardSort.dir } : { key, dir: key === "team" ? 1 : -1 };
@@ -175,7 +175,7 @@
   const dash = (f) => (v) => (v == null ? "–" : f(v));
   const int = (v) => (v == null ? "–" : String(v));
   const nextYr = (p) => p.s[1] || 0;
-  const money = (v) => (v == null ? "–" : "$" + v.toFixed(v >= 10 ? 1 : 2) + "M");
+  const money = (v) => (v == null ? "–" : (v < 0 ? "−$" : "$") + Math.abs(v).toFixed(Math.abs(v) >= 10 ? 1 : 2) + "M");
   const aavCell = (p) => (p.aav == null ? null : p.aav);
   const expCell = (p) => (p.exp ? `${p.exp} ${p.fa || ""}` : "–");
   const CAP_NOW = () => (PL.meta.contracts && PL.meta.contracts.cap ? PL.meta.contracts.cap["2026"] : 104);
@@ -229,7 +229,7 @@
       ${cols.map((x) => `<th class="${small(x.k)}" data-sk="${x.k}" ${x.t ? `title="${x.t}"` : ""}>${x.l}${sort.k === x.k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((p) => `<tr class="click" data-player="${p.id}">
         <td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${opts.rank && p.rank ? "#" + p.rank + " · " : ""}${POS[p.pos] || p.pos}${opts.team ? " · " + (p.team || "–") : ""}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/IR" : ""}</span></div></td>
-        ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
+        ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav", "fa"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
       </tr>`).join("") || `<tr><td class="l muted" colspan="${cols.length + 2}">No players.</td></tr>`}</tbody></table></div>`;
   }
   function wireTable(sort, rerender) {
@@ -292,7 +292,7 @@
     const known = ros.filter((p) => p.aav != null && !p.aav_est);
     const hit = (p) => (p.aav != null && !p.aav_est ? p.aav : Math.max(0.775, 0.93 * (p.fair || 0.775)));
     const committed = ros.reduce((a, p) => a + hit(p), 0);
-    const next = PL.players.filter((p) => p.team === abbr && p.status !== "prospect").reduce((a, p) => a + (p.ext ? (p.ext[0] || 0) : (p.exp && p.exp > 2027 && !p.aav_est ? p.aav || 0 : 0)), 0);
+    const next = PL.players.filter((p) => p.team === abbr && p.status !== "prospect").reduce((a, p) => a + (p.ext ? (p.ext[0] || 0) : (p.exp && p.exp > 2027 ? p.aav || 0 : 0)), 0);
     const cap = CAP_NOW();
     return { cap, committed, space: cap - committed, known: known.length, n: ros.length, next, capNext: PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5 };
   }
@@ -379,7 +379,7 @@
     const s = plState;
     let list = PL.players.filter((p) =>
       (s.grp === "all" ? true : s.grp === "S" ? p.grp !== "G" : p.grp === s.grp) && (s.team === "all" || p.team === s.team) &&
-      (s.status === "all" ? p.status !== "other" : s.status === "fa" ? p.exp === 2027 && !p.ext : p.status === s.status) &&
+      (s.status === "all" ? p.status !== "other" && p.status !== "fa" : s.status === "fa" ? p.exp === 2027 && !p.ext && p.status !== "fa" : p.status === s.status) &&
       (!s.q || p.name.toLowerCase().includes(s.q.toLowerCase())));
     const set = s.grp === "G" ? "g" : "sk";
     if (set === "g" && !COLS.g.some((c) => c.k === plSort.k) && plSort.k !== "name") { plSort.k = "value"; plSort.dir = -1; }
@@ -399,7 +399,7 @@
       ${s.status === "fa" ? `<p class="small muted" style="margin:0 0 6px">Contracts that end next summer. "Next" is the cap hit his projected value would earn on the 2027–28 cap ($${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M). RFAs usually sign for less than that.</p>` : ""}
       ${playerTable(list, plSort, { rank: true, team: true, set, n: s.n, extra: s.status === "fa" ? [{ k: "next_aav", l: "Next", f: (v) => money(v), t: "Projected next cap hit" }] : null })}
       ${list.length > s.n ? `<p><button class="more" id="more">Show more (${list.length - s.n} left)</button></p>` : ""}
-      <p class="small muted">Stats are this regular season unless marked Car (career). PS = point shares (Hockey-Reference's method). Next yr = projected point shares above replacement in 2027–28. Contracts come from players' Wikipedia articles; * = cap hit not stated there, so estimated from his value. Fair = the cap hit his projected value would earn on today's market. Surplus = fair minus actual over the rest of the deal.</p>`;
+      <p class="small muted">Stats are this regular season unless marked Car (career). PS = point shares (Hockey-Reference's method). Next yr = projected point shares above replacement in 2027–28. Contracts: checked by hand for the top players, otherwise from the team announcements Wikipedia cites or Wikipedia itself; * = cap hit not found, so estimated. Each player's page names the source. Fair = the cap hit his projected value would earn on today's market. Surplus = fair minus actual over the rest of the deal.</p>`;
     app.querySelectorAll("[data-grp]").forEach((b) => b.onclick = () => { s.grp = b.dataset.grp; s.n = 100; renderPlayers(); });
     app.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => { s.status = b.dataset.status; s.n = 100; renderPlayers(); });
     app.querySelector("#teamsel").onchange = (e) => { s.team = e.target.value; s.n = 100; renderPlayers(); };
@@ -430,15 +430,28 @@
     return s + "</svg>";
   }
 
+  function contractSource(p) {
+    const a = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+    const wiki = p.wiki ? a("https://en.wikipedia.org/wiki/" + encodeURIComponent(p.wiki.replace(/ /g, "_")), "Wikipedia") + " (CC BY-SA)" : "Wikipedia (CC BY-SA)";
+    let s = "";
+    if (p.csrc === "verified") s = `✓ Checked by hand against ${a(p.curl, "this report")}.`;
+    else if (p.csrc === "release" && p.curl) s = `Cap hit from ${a(p.curl, "the team's announcement")}, found through ${wiki}.`;
+    else if (p.csrc === "elc-max") s = `* Entry-level deal with no figure stated, so the entry-level maximum is shown. Term from ${wiki}.`;
+    else if (p.aav_est) s = `* The term is known (${wiki}) but not the cap hit, so it's estimated from his value.`;
+    else s = `Source: ${wiki}.`;
+    if (p.ext && p.extv) s += ` Extension ✓ checked against ${a(p.extv, "this report")}.`;
+    return s;
+  }
+
   function contractCard(p) {
     if (p.aav == null && p.fair == null) return "";
-    if (p.aav == null) return `<div class="card small">No current contract found on his Wikipedia page. Fair cap hit for his projected value: <b>${money(p.fair)}</b>.</div>`;
+    if (p.aav == null) return `<div class="card small">${p.status === "fa" ? "Not under contract." : "No current contract found."} Fair cap hit for his projected value: <b>${money(p.fair)}</b>${p.status === "fa" ? " (roughly what a team signing him today would pay)" : ""}.${p.fa_note ? `<div class="muted" style="margin-top:4px">From his Wikipedia article: “${esc(p.fa_note)}”</div>` : ""}</div>`;
     const end = p.exp ? `${p.exp - 1}–${String(p.exp).slice(2)}` : "?";
     return `<div class="card"><div class="small muted">Contract</div>
       <div style="font-size:18px;font-weight:700;margin:2px 0">${money(p.aav)}${p.aav_est ? "*" : ""} cap hit${p.elc ? " (entry-level)" : ""}</div>
       <div class="small">Through ${end} (${p.yl} season${p.yl === 1 ? "" : "s"} left, this one included), then ${p.fa || "free agent"}.${p.ext ? ` Already extended: ${money(p.ext[0])} for ${p.ext[1]} more season${p.ext[1] === 1 ? "" : "s"} (to ${p.ext[2]}).` : ""}</div>
       <div class="small" style="margin-top:4px">Fair cap hit today: <b>${money(p.fair)}</b>${p.cgrade ? ` · Contract grade <b>${p.cgrade}</b> (surplus ${p.surplus > 0 ? "+" : ""}${p.surplus.toFixed(1)}M over the deal)` : ""}${p.next_aav && !p.ext ? ` · Projected next contract: <b>${money(p.next_aav)}</b>` : ""}</div>
-      <div class="small muted" style="margin-top:4px">${p.aav_est ? "* His Wikipedia page gives the term but not the cap hit, so it's estimated. " : ""}Source: <a href="https://en.wikipedia.org/wiki/${encodeURIComponent((p.wiki || "").replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA).</div></div>`;
+      <div class="small muted" style="margin-top:4px">${contractSource(p)}</div></div>`;
   }
 
   function renderPlayer(id) {
@@ -457,9 +470,9 @@
     app.innerHTML = `
       <a class="back" href="javascript:history.back()">← Back</a>
       <h1>${esc(p.name)}</h1>
-      <p class="lede">${POS[p.pos] || p.pos} · age ${fmt1(p.age)} · <a href="#/team/${p.team}">${esc(t ? t.name : p.team)}</a>${p.status === "prospect" ? " (prospect)" : ""} · Drafted: ${dr}</p>
+      <p class="lede">${POS[p.pos] || p.pos} · age ${fmt1(p.age)} · ${p.status === "fa" ? `<b>Unsigned free agent</b> (last played for ${esc(p.last_team || "?")} in ${seasonLabel(Math.floor((p.last_season || 20252026) / 10000))})` : `<a href="#/team/${p.team}">${esc(t ? t.name : p.team)}</a>`}${p.status === "prospect" ? " (prospect)" : ""} · Drafted: ${dr}</p>
       <div class="stats">
-        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.rank ? `#${p.rank} of ${PL.players.filter((x) => x.status !== "other").length}` : "not ranked (minors/injured)"}</div></div>
+        <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.rank ? `#${p.rank} of ${PL.players.filter((x) => x.status !== "other" && x.status !== "fa").length}` : p.status === "fa" ? "if signed now" : "not ranked (minors/injured)"}</div></div>
         <div class="stat"><div class="k">Equal to</div><div class="v" style="font-size:16px;line-height:1.3">${pickEquiv(p.value)}</div><div class="s">in trade value</div></div>
         <div class="stat"><div class="k">This season</div><div class="v">${fmt1(p.ps)}</div><div class="s">point shares in ${p.gp} GP${p.grp !== "G" && p.gp ? ` · ${p.g}G ${p.a}A ${p.pts}P · ${signed(p.pm)} · ${mmss(p.toi)} TOI` : p.grp === "G" && p.gp ? ` · ${p.w}-${p.l}-${p.otl} · ${p.sv != null ? p.sv.toFixed(3).replace(/^0/, "") : "–"} · ${p.gaa != null ? p.gaa.toFixed(2) : "–"} GAA` : ""}</div></div>
         <div class="stat"><div class="k">Last season</div><div class="v">${fmt1(p.ps_last)}</div><div class="s">point shares in ${p.gp_last} GP</div></div>
@@ -480,7 +493,7 @@
       <div class="stats">
         ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
       </div>
-      <p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>
+      ${p.status === "fa" ? `<p><a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
     window.scrollTo(0, 0);
   }
@@ -842,6 +855,44 @@
   }
 
   /* ---------------- Method ---------------- */
+  /* ---------------- Free agents ---------------- */
+  const faSort = { k: "value", dir: -1 };
+  const faState = { kind: "now", grp: "all", type: "all" };
+  function renderFA() {
+    setTab("fa");
+    const s = faState;
+    const grpOk = (p) => (s.grp === "all" ? true : p.grp === s.grp);
+    const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-${key}="${v}" aria-pressed="${s[key] === v}">${l}</button>`).join("")}</div>`;
+    let body;
+    if (s.kind === "now") {
+      const list = PL.players.filter((p) => p.status === "fa" && grpOk(p)).sort((a, b) => b.value - a.value);
+      body = `<p class="small muted" style="margin:0 0 6px">${list.length} unsigned players who played in the NHL last season and aren't playing anywhere else this season. Value = what he'd add if signed today. Fair cap hit ≈ what his projected value would cost.</p>
+      <div class="tablewrap stats"><table><thead><tr><th class="l sticky1">Player</th><th>Value</th><th>Age</th><th class="l">Last NHL team</th><th>GP 25–26</th><th>PS 25–26</th><th title="Projected point shares above replacement in 2027–28">Next yr</th><th>Fair cap hit</th></tr></thead><tbody>
+      ${list.map((p) => `<tr class="click" data-player="${p.id}"><td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${POS[p.pos] || p.pos}</span></div></td><td class="num"><b>${fmt1(p.value)}</b></td><td class="num">${fmt1(p.age)}</td><td class="l">${esc(p.last_team || "–")}</td><td class="num">${p.gp_last}</td><td class="num">${fmt1(p.ps_last)}</td><td class="num">${fmt1(nextYr(p))}</td><td class="num">${money(p.fair)}</td></tr>`).join("") || `<tr><td class="l muted" colspan="8">No unsigned players found right now.</td></tr>`}
+      </tbody></table></div>`;
+    } else {
+      const list = PL.players.filter((p) => p.exp === 2027 && !p.ext && p.status !== "fa" && grpOk(p) && (s.type === "all" || p.fa === s.type));
+      const set = s.grp === "G" ? "g" : "sk";
+      if (!COLS[set].some((c) => c.k === faSort.k) && !["name", "next_aav", "fa"].includes(faSort.k)) { faSort.k = "value"; faSort.dir = -1; }
+      body = `<p class="small muted" style="margin:0 0 6px">${list.length} players whose contracts end next summer with no extension yet. Next = the cap hit his projected value would earn on the 2027–28 cap ($${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M). RFAs (restricted) usually sign for less and their team can match offers; UFAs can sign anywhere.</p>
+      ${playerTable(list, faSort, { rank: true, team: true, set, n: 300, extra: [{ k: "next_aav", l: "Next", f: (v) => money(v), t: "Projected next cap hit" }, { k: "fa", l: "Type", f: (v) => v || "–", t: "UFA = unrestricted, RFA = restricted" }] })}`;
+    }
+    app.innerHTML = `
+      <h1>Free agents</h1>
+      <p class="lede">Who teams could sign right now, and who can become a free agent next summer, ranked by trade value.</p>
+      <div class="controls">
+        ${seg("kind", [["now", "Unsigned now"], ["2027", "Free agents 2027"]])}
+        ${seg("grp", [["all", "All"], ["F", "F"], ["D", "D"], ["G", "Goalies"]])}
+        ${s.kind === "2027" ? seg("type", [["all", "UFA + RFA"], ["UFA", "UFA"], ["RFA", "RFA"]]) : ""}
+      </div>
+      ${body}`;
+    app.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { s.kind = b.dataset.kind; renderFA(); });
+    app.querySelectorAll("[data-grp]").forEach((b) => b.onclick = () => { s.grp = b.dataset.grp; renderFA(); });
+    app.querySelectorAll("[data-type]").forEach((b) => b.onclick = () => { s.type = b.dataset.type; renderFA(); });
+    wireTable(faSort, renderFA);
+    window.scrollTo(0, 0);
+  }
+
   function renderMethod() {
     setTab("method");
     const st = D.settings;
@@ -863,7 +914,9 @@
       <ul>${Object.values(MODES).map((m) => `<li><b>${m.label}:</b> ${m.desc}.</li>`).join("")}</ul>
       <p>The site picks a type from playoff odds (win now above 60%, rebuilding below 25%, balanced otherwise), and you can change it in the trade builder. <b>Quality over quantity:</b> on each side the best piece counts in full, the 2nd 80%, the 3rd 65%, the 4th 55% and the rest about half, so several small pieces can't add up to a star. A grade is the difference divided by the bigger side plus 10 (the extra 10 keeps small trades from swinging to extreme grades): within ±5% is Fair (B), then Slight win/loss (B+/C) at 5%, Win/Loss (A/D) at 15%, and Big win/loss (A+/F) at 30%.</p>
       <h2>5. Contracts and the cap</h2>
-      <p>Contracts come from each player's English Wikipedia article (linked to his NHL id through Wikidata): the most recent sentence describing a contract ("signed a four-year, $18 million contract", "an average annual value of $4.5 million", "a three-year, entry-level contract"), dated by its signing date. Cap hit = total ÷ years, or the stated average. An extension signed from July on starts the following season. When an article gives the term but not the money, the cap hit is <b>estimated</b> (marked *) from the player's value. Entry-level deals use the $0.975M maximum. This misses details the league tracks (bonuses, retained salary, LTIR, buried contracts), so team cap space is an estimate.</p>
+      <p>Every cap hit comes from one of four places, best first, and each player's page says which: (1) <b>checked by hand</b> (✓) against the team's announcement or a major outlet, for the most valuable players and every correction; (2) the <b>team's own announcement</b>, found through the signings table in Wikipedia's team-season article, which also gives the term and whether the deal starts next season; (3) the player's <b>Wikipedia article</b> (linked to his NHL id through Wikidata), from the sentence describing his latest contract; (4) when only the term is known, an <b>estimate</b> (marked *) from his value. Entry-level deals with no figure stated use the entry-level maximum for the year signed (also marked *). A weekly check re-reads all sources, compares them, and adds more hand-checked contracts. Still not modeled: bonuses, retained salary, injured reserve and buried contracts, so team cap space is an estimate.</p>
+      <p><b>Cap flexibility.</b> Team pages and the Teams table show cap space this season and room under next season's cap. Space is not added to team value: a player's value already counts everything he's expected to produce, and space only turns into value when it's used (signing a free agent below his fair price, or taking a bad contract in exchange for picks). The trade builder checks that each side can fit the incoming cap hits.</p>
+      <p><b>Free agents.</b> "Unsigned now" lists players who played in the NHL last season, have no NHL contract and aren't playing elsewhere this season; anyone whose Wikipedia article says he retired or signed overseas is left out. Their value is what they'd add if signed today. "Free agents 2027" lists contracts that end next summer without an extension.</p>
       <p><b>Fair cap hit</b> comes from what the market paid in deals signed since 2023: a player's share of the cap is fit to his projected value per season over the next three seasons (plus a younger-player term, since RFAs sign for less). <b>Surplus</b> is fair minus actual over the rest of the contract (later seasons count 10% less each), and the contract grade is that surplus as a share of what's left on the deal. Players whose deals end next summer get a <b>projected next contract</b> on the 2027–28 cap of $113.5M. Cap limits: $104M in 2026–27 and $113.5M in 2027–28, as set by the league and players' association, and $127.5M projected for 2028–29.</p>
       <h2>6. Who owns each pick</h2>
       <p>Traded picks are moved to their current owner using public trade records as of ${new Date(D.ownership_as_of + "T12:00:00Z").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}. Conditional picks are settled inside each simulated season. Conditions modeled:</p>
@@ -887,6 +940,7 @@
     if ((m = h.match(/^#\/team\/([A-Z]{3})/))) renderTeam(m[1]);
     else if ((m = h.match(/^#\/player\/(\d+)/))) renderPlayer(+m[1]);
     else if (h.startsWith("#/players")) renderPlayers();
+    else if (h.startsWith("#/fa")) renderFA();
     else if (h.startsWith("#/trades")) renderRealTrades();
     else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();

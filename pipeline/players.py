@@ -191,6 +191,30 @@ def cap_for(y):
     return CAP[2028] * 1.05 ** (y - 2028)
 
 
+def signed_ym(s):
+    parts = (s.split("-") + ["7"])[:2]
+    return f"{int(parts[0])}-{int(parts[1]):02d}"
+
+
+def apply_overrides(C):
+    """Hand-checked contracts (data/contract_overrides.json) replace parsed ones."""
+    f = ROOT / "data" / "contract_overrides.json"
+    if not f.exists():
+        return
+    for k, o in json.loads(f.read_text())["contracts"].items():
+        c = dict(C.get(k) or {})
+        if "aav" in o:
+            c = {"aav": o["aav"], "years": o["years"], "start": o["start"], "end": o["start"] + o["years"] - 1,
+                 "elc": bool(o.get("elc")), "signed": signed_ym(o["signed"]), "wiki": c.get("wiki"),
+                 "src": "verified", "url": o["source"], "text": "checked " + o.get("checked", "")}
+        if o.get("ext"):
+            e = o["ext"]
+            c["ext"] = {"aav": e["aav"], "years": e["years"], "start": e["start"], "end": e["start"] + e["years"] - 1,
+                        "signed": signed_ym(e["signed"]), "src": "verified", "url": e["source"]}
+        if c:
+            C[k] = c
+
+
 def add_contracts(out, players_raw):
     """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
     predict the next contract for players whose deals expire this summer."""
@@ -199,11 +223,17 @@ def add_contracts(out, players_raw):
         return None
     C = json.loads(f.read_text())["contracts"]
     cur = CUR // 10000                                   # 2026
+    apply_overrides(C)
     for r in out:
         c = C.get(str(r["id"]))
         if not c or c.get("future_only"):
             continue
         r["aav"] = c["aav"]                              # None: term known, cap hit not stated
+        r["csrc"] = c.get("src", "article")              # verified / release / article / table / elc-max
+        if c.get("url"):
+            r["curl"] = c["url"]
+        if r["csrc"] == "elc-max":
+            r["aav_est"] = True                          # entry-level deal, figure not stated: league maximum used
         r["yl"] = c["end"] - cur + 1                     # seasons left including this one
         r["exp"] = c["end"] + 1                          # summer it expires
         r["elc"] = c["elc"]
@@ -214,6 +244,8 @@ def add_contracts(out, players_raw):
         if c.get("ext"):
             e = c["ext"]
             r["ext"] = [e["aav"], e["years"], e["end"] + 1]
+            if e.get("src") == "verified":
+                r["extv"] = e.get("url")
     # fair salary: share of the cap as a function of projected value per
     # season over the next three seasons, fit on recent non-entry-level deals
     xs, ys = [], []
@@ -327,6 +359,16 @@ def main():
         elif recent_nhl or recent_pick:
             owner[pid] = (pl["team"], "other")           # minors, injured reserve
 
+    # unsigned free agents (checked against Wikipedia for retirements and
+    # deals overseas by the weekly contracts job)
+    fa_file = DERIVED / "free_agents.json"
+    fa_info = json.loads(fa_file.read_text())["players"] if fa_file.exists() else {}
+    from contracts import fa_candidates
+    for pid in fa_candidates(players, set(owner), nhl_teams):
+        info = fa_info.get(str(pid))
+        if info and not info.get("retired") and not info.get("abroad"):
+            owner[pid] = ("", "fa")
+
     trades_file = ROOT / "data" / "trades.json"
     if trades_file.exists():
         for tr in json.loads(trades_file.read_text()):
@@ -359,7 +401,7 @@ def main():
                 pg = (ps_cur + R_GAMES * e1 / 82) / (gp_cur + R_GAMES)
                 e_rest = pg * 82 * max(gpf_cur, 0.5)
             else:
-                e_rest = e1 if status == "roster" else e1 * 0.5
+                e_rest = e1 if status in ("roster", "fa") else e1 * 0.5
         elif gp_cur:
             pg = (ps_cur + R_GAMES * ROOKIE_RATE[grp]) / (gp_cur + R_GAMES)
             e_rest = pg * 82 * max(gpf_cur, 0.5)
@@ -370,8 +412,8 @@ def main():
         ps82_t = ps_cur * 82 / SEASON_GAMES + e_rest * (1 - f)
         if gp_cur:
             avail_rest = gpf_cur
-        elif had_recent and status == "roster":
-            avail_rest = 0.8                                # out so far, expected back
+        elif had_recent and status in ("roster", "fa"):
+            avail_rest = 0.8                                # out so far, expected back (or once signed)
         else:
             avail_rest = 0.0
         gpf_t = gpf_cur * f + avail_rest * (1 - f)
@@ -392,7 +434,7 @@ def main():
                 shots, rel, tal = gmodel.project(pid, LAST_FULL, a0, gsh.get(LAST_FULL, (0,))[0],
                                                  gsh.get(20242025, (0,))[0], talent_season=CUR)
                 pts = np.clip(shots * (rel - gmodel.rep_rel) / mgpp, 0, None) * gmodel.cal
-                active = gp_cur > 0 or status == "roster"
+                active = gp_cur > 0 or status in ("roster", "fa")
                 rest_g = (1 - f) * pts[0] * (1.0 if active else 0.5)
                 seasons_nhl = np.array([rest_g] + [float(v) * scale for v in pts[1:HORIZON + 1]])
                 g_extra = {"gt": round(tal * 1000, 1), "gsh": int(round(shots[1] * scale)),
@@ -459,6 +501,15 @@ def main():
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         }
         rec.update(g_extra)
+        if status == "fa":
+            lastnhl = max((x for x in p["seasons"] if x["league"] == "NHL" and x["type"] == 2), key=lambda x: (x["season"], x.get("seq", 0)))
+            rec["last_team"] = lastnhl.get("team")
+            rec["last_season"] = lastnhl["season"]
+            info = fa_info.get(str(pid)) or {}
+            if info.get("note"):
+                rec["fa_note"] = info["note"]
+            if info.get("wiki") and not rec.get("wiki"):
+                rec["wiki"] = info["wiki"]
         if grp == "G":
             sa = st["shotsAgainst"]
             rec.update({"w": st["wins"], "l": st["losses"], "otl": st["otLosses"], "so": st["shutouts"],
@@ -476,7 +527,7 @@ def main():
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:
-        if r["status"] != "other":
+        if r["status"] not in ("other", "fa"):
             i += 1
             r["rank"] = i
     meta = {
