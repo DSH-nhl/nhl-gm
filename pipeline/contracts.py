@@ -102,16 +102,19 @@ def find_contracts(text):
     """All contract mentions as dicts, in article order."""
     sents = sentences(text)
     found = []
-    last_date = None
+    last_date, last_i = None, -9
     for i, s in enumerate(sents):
         dm = DATE_RE.search(s)
         if dm:
-            last_date = (int(dm.group("year")), MONTHS[dm.group("month").lower()])
+            last_date, last_i = (int(dm.group("year")), MONTHS[dm.group("month").lower()]), i
         else:
             ym = YEAR_RE.findall(s)
             if ym and ("contract" not in s.lower()):
-                last_date = (int(ym[-1]), None)
+                last_date, last_i = (int(ym[-1]), None), i
         low = s.lower()
+        # sentences about relatives, teammates or someone else's deal
+        if re.search(r"\b(brother|sister|father|son|cousin|uncle|nephew|teammate|agent|coach|wife)\b", low):
+            continue
         if "contract" not in low and "extension" not in low and " deal" not in low and " pact" not in low:
             continue
         if not re.search(r"sign|agree|re-sign|extension|inked", low):
@@ -136,7 +139,7 @@ def find_contracts(text):
         elc = "entry-level" in low or "entry level" in low
         if not years and not elc:
             continue
-        date = last_date
+        date = last_date if i - last_i <= 2 else None
         if dm:
             date = (int(dm.group("year")), MONTHS[dm.group("month").lower()])
         else:
@@ -176,11 +179,18 @@ def best_contract(found):
     """The contract in force this season (latest signed one covering it), plus
     a later extension if one has been signed. None if nothing current."""
     good = []
-    for c in found:
-        st = start_season(c["date"], c.get("ext_kw"))
-        if st is None:
-            continue
+    dated = sorted([c for c in found if c["date"]], key=lambda c: (c["date"][0], c["date"][1] or 6, c["pos"]))
+    prev_end = None
+    for c in dated:
+        base = c["date"][0]
+        if prev_end is not None and c.get("ext_kw") and prev_end >= base:
+            st = prev_end + 1                        # an extension starts when the current deal ends
+        elif prev_end is not None and prev_end < base:
+            st = base
+        else:
+            st = start_season(c["date"], c.get("ext_kw"))
         end = st + c["years"] - 1                    # start year of the last season
+        prev_end = end
         if end < CUR_START:
             continue
         good.append(dict(c, start=st, end=end))
