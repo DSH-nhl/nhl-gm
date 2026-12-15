@@ -43,6 +43,16 @@ MONEY_RE = r"\$\s?(?P<amt>[\d.,]+)\s*(?P<unit>million|thousand|m\b|k\b)?"
 DATE_RE = re.compile(r"(?P<month>January|February|March|April|May|June|July|August|September|October|November|December)"
                      r"(?:\s+(?P<day>\d{1,2}))?,?\s+(?P<year>20\d\d)")
 YEAR_RE = re.compile(r"\b(20[0-3]\d)\b")
+THROUGH_RE = re.compile(r"(?:through|until|runs? to|expires? after) (?:the )?(?:end of the )?(20[0-3]\d)[–\-/](\d\d)\b", re.I)
+BEGIN_RE = re.compile(r"(?:begin|start|commenc|kick)\w*(?: in| with)? (?:the )?(20[0-3]\d)[–\-/](\d\d)\b", re.I)
+
+
+def season_hints(text):
+    """(start, end) season start-years stated in a sentence, e.g. 'through the 2031-32 season'."""
+    e = THROUGH_RE.search(text)
+    b = BEGIN_RE.search(text)
+    ok = lambda m: m and (int(m.group(1)) + 1) % 100 == int(m.group(2))
+    return (int(b.group(1)) if ok(b) else None, int(e.group(1)) if ok(e) else None)
 
 
 def get(url, tries=4):
@@ -159,8 +169,10 @@ def find_contracts(text):
         if not years or years > 8 or (aav is not None and (aav > 25 or aav < 0.4)):
             continue
         ext = "extension" in low or "extend" in low
+        hs, he = season_hints(s)
         found.append({"years": years, "aav": round(aav, 3) if aav else None, "date": date, "elc": elc,
-                      "ext_kw": ext, "pos": i, "text": s[:220], "src": src})
+                      "ext_kw": ext, "pos": i, "text": s[:220], "src": src,
+                      "hint": hs if hs else (he - years + 1 if he else None)})
     return found
 
 
@@ -181,7 +193,7 @@ TEAMS = {"ANA": "Anaheim Ducks", "BOS": "Boston Bruins", "BUF": "Buffalo Sabres"
          "VGK": "Vegas Golden Knights", "WPG": "Winnipeg Jets", "WSH": "Washington Capitals"}
 FIRST_SEASON = CUR_START - 8                 # an 8-year deal signed then can still be running
 RELEASE_CACHE = ROOT / "data" / "derived" / "release_cache.json"
-READER_VERSION = 2                            # bump when release_aav changes so cached figures are re-read
+READER_VERSION = 3                            # bump when release_aav changes so cached figures are re-read
 PAGE_UA = {"User-Agent": "Mozilla/5.0 (compatible; nhl-gm fan project; +https://github.com/DSH-nhl/nhl-gm)"}
 
 
@@ -274,6 +286,24 @@ AAV_PATTERNS = [
     re.compile(MONEY_RE + r"\s*(?:AAV|average annual value|per season|annually|per year|a season|a year)", re.I),
 ]
 TOTAL_RE = re.compile(YEARS_RE + r"(?:(?!average|annual|AAV|cap hit|per season|per year)[^$.]){0,40}" + MONEY_RE, re.I)
+
+
+def release_hint(text, last, all_lasts, years):
+    """First season of the deal from 'through the 2031-32 season' / 'begins in the 2026-27 season'
+    stated near the player's name in an announcement, or None."""
+    text = re.sub(r"\s+", " ", text)
+    for pat, kind in ((THROUGH_RE, "end"), (BEGIN_RE, "start")):
+        for mm in pat.finditer(text):
+            if (int(mm.group(1)) + 1) % 100 != int(mm.group(2)):
+                continue
+            if len(all_lasts) > 1:
+                near = [(text.rfind(nm, max(0, mm.start() - 400), mm.start()), nm) for nm in all_lasts]
+                near = [x for x in near if x[0] >= 0]
+                if not near or max(near)[1] != last:
+                    continue
+            y = int(mm.group(1))
+            return y - years + 1 if kind == "end" else y
+    return None
 
 
 def release_aav(text, last, all_lasts, years):
@@ -369,28 +399,33 @@ def team_signings(titles, want, players):
             if text is None:
                 cache[u] = {"ok": False, "v": READER_VERSION}
                 continue
-            found = {}
+            found, hint = {}, {}
             for r in by_url[u]:
                 last = r["name"].split()[-1]
-                found[str(r["pid"])] = release_aav(text, last, [x["name"].split()[-1] for x in by_url[u]], r["years"])
-            cache[u] = {"ok": True, "aav": found, "v": READER_VERSION}
+                lasts = [x["name"].split()[-1] for x in by_url[u]]
+                found[str(r["pid"])] = release_aav(text, last, lasts, r["years"])
+                hint[str(r["pid"])] = release_hint(text, last, lasts, r["years"])
+            cache[u] = {"ok": True, "aav": found, "start": hint, "v": READER_VERSION}
             if n % 100 == 0:
                 print("  announcements", n, "/", len(todo), flush=True)
     RELEASE_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
 
     out = {}
     for i, r in enumerate(rows):
-        aav, src = None, "table"
+        aav, src, hint = None, "table", None
         c = cache.get(r["url"] or "")
         if c and c.get("ok"):
             aav = (c.get("aav") or {}).get(str(r["pid"]))
+            hint = (c.get("start") or {}).get(str(r["pid"]))
             if aav:
                 src = "release"
+        if hint and not r["date"][0] - 1 <= hint <= r["date"][0] + 1:
+            hint = None                                          # a season far from the signing date is about something else
         if r["elc"] and aav is None:
             aav, src = elc_max(*r["date"]), "elc-max"
         out.setdefault(r["pid"], []).append({
             "years": r["years"], "aav": aav, "date": r["date"], "elc": r["elc"], "ext_kw": False,
-            "pos": 100000 + i, "start_fixed": r["start"], "url": r["url"], "src": src,
+            "pos": 100000 + i, "start_fixed": r["start"], "hint": hint, "url": r["url"], "src": src,
             "text": f'{r["team"]} {r["start"] if r["start"] == r["date"][0] else r["date"][0]} signings table'})
     return out
 
@@ -410,7 +445,9 @@ def merge_found(article, table):
         if same is None:
             out.append(a)
             continue
-        if a.get("ext_kw") and same["start_fixed"] == same["date"][0] and same["date"][1] >= 7:
+        if a.get("hint") and not same.get("hint"):
+            same["hint"] = a["hint"]
+        elif a.get("ext_kw") and same["start_fixed"] == same["date"][0] and same["date"][1] >= 10:
             same["start_fixed"] += 1
         if a["aav"] is not None and same["src"] in ("table", "elc-max"):
             same["aav"], same["src"] = a["aav"], a.get("src", "article")
@@ -475,8 +512,8 @@ def start_season(date, extension=False):
     if not date:
         return None
     y, m = date
-    if m is not None and m >= 7 and extension:
-        return y + 1
+    if m is not None and m >= 10 and extension:
+        return y + 1                     # in-season extension: starts next season
     return y
 
 
@@ -487,8 +524,8 @@ def best_contract(found):
     dated = sorted([c for c in found if c["date"]], key=lambda c: (c["date"][0], c["date"][1] or 6, c["pos"]))
     prev_end = None
     for c in dated:
-        st = c.get("start_fixed") or start_season(c["date"], c.get("ext_kw"))
-        if not c.get("start_fixed") and c.get("ext_kw") and prev_end is not None:
+        st = c.get("hint") or c.get("start_fixed") or start_season(c["date"], c.get("ext_kw"))
+        if not c.get("hint") and not c.get("start_fixed") and c.get("ext_kw") and prev_end is not None:
             # an extension starts when the current deal ends; if that deal had
             # already run out, the "extension" is really a new deal for now
             st = max(prev_end + 1, start_season(c["date"], False))
