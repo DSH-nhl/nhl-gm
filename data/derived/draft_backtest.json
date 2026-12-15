@@ -1,0 +1,228 @@
+{
+ "drafts": [
+  2006,
+  2016
+ ],
+ "n_drafts": 11,
+ "horizon_seasons": 10,
+ "mean_spearman": {
+  "order": 0.392,
+  "model": 0.332,
+  "blend": 0.398
+ },
+ "mean_top32_value": {
+  "order": 635.155,
+  "model": 571.055,
+  "blend": 643.391
+ },
+ "drafts_beating_order": {
+  "model": {
+   "spearman": 2,
+   "top32": 2
+  },
+  "blend": {
+   "spearman": 5,
+   "top32": 6
+  }
+ },
+ "per_draft": [
+  {
+   "draft": 2006,
+   "skaters": 183,
+   "spearman": {
+    "order": 0.445,
+    "model": 0.342,
+    "blend": 0.445
+   },
+   "top32_value": {
+    "order": 455.7,
+    "model": 363.8,
+    "blend": 450.7
+   },
+   "blend_weights": [
+    0.64,
+    0.6
+   ]
+  },
+  {
+   "draft": 2007,
+   "skaters": 187,
+   "spearman": {
+    "order": 0.451,
+    "model": 0.287,
+    "blend": 0.397
+   },
+   "top32_value": {
+    "order": 564.8,
+    "model": 480.2,
+    "blend": 574.6
+   },
+   "blend_weights": [
+    0.625,
+    0.622
+   ]
+  },
+  {
+   "draft": 2008,
+   "skaters": 183,
+   "spearman": {
+    "order": 0.226,
+    "model": 0.076,
+    "blend": 0.179
+   },
+   "top32_value": {
+    "order": 632.3,
+    "model": 475.3,
+    "blend": 594.8
+   },
+   "blend_weights": [
+    0.611,
+    0.627
+   ]
+  },
+  {
+   "draft": 2009,
+   "skaters": 185,
+   "spearman": {
+    "order": 0.421,
+    "model": 0.356,
+    "blend": 0.424
+   },
+   "top32_value": {
+    "order": 632.1,
+    "model": 536.8,
+    "blend": 642.8
+   },
+   "blend_weights": [
+    0.639,
+    0.611
+   ]
+  },
+  {
+   "draft": 2010,
+   "skaters": 185,
+   "spearman": {
+    "order": 0.43,
+    "model": 0.299,
+    "blend": 0.402
+   },
+   "top32_value": {
+    "order": 619.8,
+    "model": 538.9,
+    "blend": 583.6
+   },
+   "blend_weights": [
+    0.636,
+    0.606
+   ]
+  },
+  {
+   "draft": 2011,
+   "skaters": 186,
+   "spearman": {
+    "order": 0.357,
+    "model": 0.336,
+    "blend": 0.397
+   },
+   "top32_value": {
+    "order": 621.6,
+    "model": 521.6,
+    "blend": 591.2
+   },
+   "blend_weights": [
+    0.611,
+    0.633
+   ]
+  },
+  {
+   "draft": 2012,
+   "skaters": 180,
+   "spearman": {
+    "order": 0.284,
+    "model": 0.333,
+    "blend": 0.324
+   },
+   "top32_value": {
+    "order": 456.4,
+    "model": 414.6,
+    "blend": 427.5
+   },
+   "blend_weights": [
+    0.665,
+    0.562
+   ]
+  },
+  {
+   "draft": 2013,
+   "skaters": 186,
+   "spearman": {
+    "order": 0.432,
+    "model": 0.38,
+    "blend": 0.429
+   },
+   "top32_value": {
+    "order": 691.9,
+    "model": 622.0,
+    "blend": 693.6
+   },
+   "blend_weights": [
+    0.614,
+    0.64
+   ]
+  },
+  {
+   "draft": 2014,
+   "skaters": 187,
+   "spearman": {
+    "order": 0.42,
+    "model": 0.359,
+    "blend": 0.415
+   },
+   "top32_value": {
+    "order": 792.0,
+    "model": 823.4,
+    "blend": 806.3
+   },
+   "blend_weights": [
+    0.662,
+    0.564
+   ]
+  },
+  {
+   "draft": 2015,
+   "skaters": 186,
+   "spearman": {
+    "order": 0.403,
+    "model": 0.356,
+    "blend": 0.41
+   },
+   "top32_value": {
+    "order": 941.5,
+    "model": 884.7,
+    "blend": 992.0
+   },
+   "blend_weights": [
+    0.668,
+    0.587
+   ]
+  },
+  {
+   "draft": 2016,
+   "skaters": 191,
+   "spearman": {
+    "order": 0.442,
+    "model": 0.523,
+    "blend": 0.552
+   },
+   "top32_value": {
+    "order": 578.6,
+    "model": 620.3,
+    "blend": 720.2
+   },
+   "blend_weights": [
+    0.632,
+    0.61
+   ]
+  }
+ ]
+}

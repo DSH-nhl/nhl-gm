@@ -88,7 +88,7 @@ def pick_timing(draft, panel):
 
 PAPER = (114.2, -40.7558, 3.7342)     # When Losing Pays, Table 2 (career point shares)
 CURVE = list(PAPER)                    # replaced in main() by the above-replacement fit
-CURVE_COHORT = range(2000, 2010)
+CURVE_COHORT = range(2000, 2017)   # careers still under way are scaled up (see fit_pick_curve)
 
 
 def curve(p):
@@ -101,16 +101,24 @@ def curve(p):
     return b0 + b1 * lp + b2 * lp * lp
 
 
-def fit_pick_curve(draft, panel):
-    """Career point shares above replacement by overall pick, drafts 2000-09
-    (careers mostly complete), same log-quadratic form as the paper."""
+def fit_pick_curve(draft, panel, shares):
+    """Career point shares above replacement by overall pick, same
+    log-quadratic form as the paper, drafts 2000-16. Fit on 2000-09 alone it
+    undershot what later picks from the 2005-16 drafts actually produced in
+    their first ten seasons (by about a third for picks after #20), so newer
+    drafts are in: a career still under way counts what he's produced so far,
+    divided by the share of a career that past draftees from his pick range
+    produced in that many seasons (pick timing)."""
     xs, ys = [], []
+    last = LAST_FULL // 10000                           # 2025-26 ends in 2026
     for d in draft:
         if d["draftYear"] not in CURVE_COHORT or not d.get("overallPickNumber"):
             continue
         h = panel.get(d.get("playerId"), {}) if d.get("playerId") else {}
+        seen = last - d["draftYear"]                    # seasons played since the draft
+        done = float(shares[tier_of(d["overallPickNumber"])][:seen].sum())
         xs.append(math.log(min(d["overallPickNumber"], 234)))
-        ys.append(max(0.0, sum(r["ps82"] for r in h.values())))
+        ys.append(max(0.0, sum(r["ps82"] for s, r in h.items() if s <= LAST_FULL)) / max(done, 0.3))
     x = np.array(xs)
     X = np.column_stack([np.ones_like(x), x, x * x])
     return np.linalg.lstsq(X, np.array(ys), rcond=None)[0].tolist(), len(ys)
@@ -700,7 +708,8 @@ def main():
     rosters = json.loads((HIST / "rosters.json").read_text())["teams"]
 
     models = pm.fit(pm.training_rows(players, panel))
-    coefs, n_curve = fit_pick_curve(draft, panel)
+    shares = pick_timing(draft, panel)
+    coefs, n_curve = fit_pick_curve(draft, panel, shares)
     CURVE[:] = coefs
     (DERIVED).mkdir(parents=True, exist_ok=True)
     (DERIVED / "pick_curve.json").write_text(json.dumps({
@@ -711,7 +720,6 @@ def main():
     gmodel = gmod.GoalieModel(players, panel)
     lgt = [t for t in teams if t["seasonId"] == LAST_FULL]
     mgpp = sum(t["goalsFor"] for t in lgt) / sum(t["points"] for t in lgt)   # league goals per standings point
-    shares = pick_timing(draft, panel)
     ptab, mean_career = prospect_table(draft, panel)
 
     # pick timing -> present-value factor for a pick in draft year Y

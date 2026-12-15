@@ -19,11 +19,14 @@ jobs:
           python-version: "3.12"
       - name: Download player and team history (full)
         run: python pipeline/fetch_history.py
+      - run: pip install numpy
+      - name: Re-draft test of the analytics-only draft model
+        run: python pipeline/draft_backtest.py
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw/history
+          git add -A data/raw/history data/derived/draft_backtest.json
           git diff --cached --quiet || git commit -m "Refresh player history $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q origin main
           git push
