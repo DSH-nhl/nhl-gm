@@ -1,0 +1,29 @@
+name: Refresh contracts
+on:
+  schedule:
+    - cron: "23 9 * * 3"      # weekly, Wednesday
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Contracts from Wikipedia
+        run: python pipeline/contracts.py
+      - name: Commit
+        run: |
+          git config user.name "nhl-gm data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/derived/contracts.json
+          git diff --cached --quiet || git commit -m "Refresh contracts $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q origin main
+          git push
