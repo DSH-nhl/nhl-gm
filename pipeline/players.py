@@ -345,7 +345,56 @@ def keep_prob(fit, v):
     return float(min(KEEP_MAX, max(KEEP_MIN, 1 / (1 + math.exp(-(fit["a"] + fit["b10"] * v / 10.0))))))
 
 
-def add_contracts(out, players_raw, played=0.0):
+def fair_share(beta, proj, y, goalie=False):
+    """Fair cap hit as a share of the cap in the season starting in y: the league
+    minimum plus an amount that grows with the projected point shares above
+    replacement a season. beta = [per point share, per square root of it, goalie
+    discount per point share]."""
+    v = max(0.0, proj)
+    up = beta[0] * v + beta[1] * math.sqrt(v) + (beta[2] * v if goalie else 0.0)
+    return min(MAX_SHARE, min_for(y) / cap_for(y) + max(0.0, up))
+
+
+def fit_fair(C, signing_value):
+    """What a player's projected value costs on the open market: every
+    non-entry-level deal signed since 2023 with a known cap hit, against what he
+    was projected to be worth over the next three seasons ON THE DAY HE SIGNED.
+    (Using today's projection instead makes faded veterans on old deals look
+    like proof that a player worth nothing costs $2M+.) The curve starts at the
+    league minimum: that's where most depth deals are, and the deals whose
+    figures are never published are mostly depth deals too. Returns the
+    coefficients, the number of deals, and how far off it is on deals left out
+    of the fit (10 folds by player)."""
+    rows = []
+    for k, c in C.items():
+        for d, ok in ((c, not c.get("elc") and not c.get("future_only")), (c.get("ext"), True)):
+            if not d or not ok or d.get("aav") is None or not d.get("signed") or d.get("src") == "elc-max":
+                continue
+            y, m = (int(x) for x in (d["signed"] + "-7").split("-")[:2])
+            if y < 2023 or not 2023 <= d["start"] <= CUR // 10000 + 3:
+                continue
+            v = signing_value(int(k), y, m or 7)
+            if v is None:
+                continue
+            mn = min_for(d["start"]) / cap_for(d["start"])
+            rows.append((int(k), v[0], v[1] == "G", d["aav"] / cap_for(d["start"]) - mn, mn))
+    if len(rows) < 100:
+        return None
+    v = np.array([r[1] for r in rows]); g = np.array([float(r[2]) for r in rows]); y = np.array([r[3] for r in rows])
+    X = np.column_stack([v, np.sqrt(v), g * v])
+    solve = lambda X, y: np.linalg.lstsq(X, y, rcond=None)[0]
+    fold = np.array([r[0] % 10 for r in rows]); err = np.zeros(len(rows))
+    for f in range(10):
+        t = fold != f
+        if t.all():
+            continue
+        err[~t] = np.maximum(X[~t] @ solve(X[t], y[t]), 0) - y[~t]
+    cap = cap_for(CUR // 10000)
+    return solve(X, y), len(rows), {"mae": round(float(np.abs(err).mean() * cap), 2), "bias": round(float(err.mean() * cap), 2),
+                                    "spread": round(float(1 - (err ** 2).sum() / ((y - y.mean()) ** 2).sum()), 2)}
+
+
+def add_contracts(out, players_raw, played=0.0, signing_value=None):
     """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
     predict the next contract for players whose deals expire this summer."""
     f = DERIVED / "contracts.json"
@@ -377,28 +426,15 @@ def add_contracts(out, players_raw, played=0.0):
             if e.get("src") == "verified":
                 r["extv"] = e.get("url")
     # fair salary: share of the cap as a function of projected value per
-    # season over the next three seasons, fit on recent non-entry-level deals
-    xs, ys = [], []
-    for r in out:
-        c = C.get(str(r["id"]))
-        if not c or c["elc"] or c.get("future_only") or c.get("aav") is None or r["grp"] == "G" and r.get("gt") is None:
-            continue
-        sy, sm = (int(v) for v in c["signed"].split("-"))
-        if sy < 2023:
-            continue
-        start = c["start"]
-        proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
-        xs.append([1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
-        ys.append(c["aav"] / cap_for(start))
-    if len(xs) < 50:
+    # season over the next three seasons
+    fitted = fit_fair(C, signing_value)
+    if not fitted:
         return None
-    X, y = np.array(xs), np.array(ys)
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta, n_deals, fit_test = fitted
     for r in out:
         proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
-        pct = float(beta @ [1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
-        pct = max(pct, min_for(cur) / cap_for(cur))
-        pct = min(pct, MAX_SHARE)                                 # no contract can pay more than 20% of the cap
+        isg = r["grp"] == "G"
+        pct = fair_share(beta, proj, cur, isg)
         r["fair"] = round(pct * cap_for(cur), 2)                 # fair cap hit today ($M)
         if "aav" in r and r["aav"] is None:
             r["aav"] = r["fair"]                                 # cap hit not found: estimate it
@@ -408,7 +444,7 @@ def add_contracts(out, players_raw, played=0.0):
             sur = 0.0
             for n in range(r["yl"]):
                 pn = float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4])) if n else proj
-                pctn = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + n < 26 else 0.0]), min_for(cur + n) / cap_for(cur + n))
+                pctn = fair_share(beta, pn, cur + n, isg)
                 sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n * ((1 - played) if n == 0 else 1.0)
             r["surplus"] = round(sur, 1)
             ratio = sur / max(1.0, r["aav"] * r["yl"])
@@ -417,23 +453,21 @@ def add_contracts(out, players_raw, played=0.0):
         if r.get("exp") == cur + 1 and not r.get("ext"):
             # expiring this summer: what he should get next, at next season's cap
             pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
-            pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), min_for(cur + 1) / cap_for(cur + 1))
-            r["next_aav"] = round(min(pct_next, MAX_SHARE) * cap_for(cur + 1), 2)
+            r["next_aav"] = round(fair_share(beta, pn, cur + 1, isg) * cap_for(cur + 1), 2)
     # ---- contracts in trade value ----
     # Market price of value: what each point share above replacement costs,
     # beyond the league minimum, for the typical signed NHL player.
     projs = sorted(float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out
                    if r["status"] == "roster" and r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"))
     p_med = max(projs[len(projs) // 2], 0.5) if projs else 2.0
-    k_share = max((float(beta @ [1.0, p_med, p_med ** 2, 0.0]) - min_for(cur) / cap_for(cur)) / p_med, 0.004)
+    k_share = max((fair_share(beta, p_med, cur) - min_for(cur) / cap_for(cur)) / p_med, 0.004)
     keep_fit = measure_keep(C, players_raw, out)
     # draft picks: share of production at UFA age that teams keep (production-weighted)
     vets = [r["value"] for r in out if 26 <= r["age"] < 31 and r["value"] > 0 and r["status"] == "roster"]
     pick_keep = sum(v * keep_prob(keep_fit, v) for v in vets) / sum(vets) if vets else UFA_KEEP
     for r in out:
         s_vec = list(r["s"])
-        fair_pct = lambda n: max(float(beta @ [1.0, proj_from(r, n), proj_from(r, n) ** 2, 1.0 if r["age"] + n < 26 else 0.0]),
-                                 min_for(cur + n) / cap_for(cur + n))
+        fair_pct = lambda n: fair_share(beta, proj_from(r, n), cur + n, r["grp"] == "G")
         cs = []
         n27 = max(0, math.ceil(UFA_AGE + 0.5 - r["age"]))          # first season he's old enough to be a UFA
         if r.get("exp"):
@@ -468,7 +502,7 @@ def add_contracts(out, players_raw, played=0.0):
             r["cs"] = trim([round(x, 2) for x in cs])
         r["ctlf"], r["ctlw"] = ctlf, round(ctlw, 3)
     add_waivers(out, players_raw, C)
-    return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
+    return {"coef": [round(float(b), 5) for b in beta], "form": "min+sqrt", "n": n_deals, "fit_test": fit_test, "p_med": round(p_med, 2), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
             "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP,
             "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3)}
 
@@ -491,9 +525,8 @@ def elc_tables(draft, players_raw, panel, beta, k_share):
     the tier's career value (added to pick timing), surplus per unit of value
     in entry-level seasons, and the median season an entry-level deal starts."""
     y = 2027
-    mn, elc = min_for(y) / cap_for(y), (min_for(y) + 0.175) / cap_for(y)
-    b = np.array(beta)
-    fair = lambda p: max(float(b @ [1.0, p, p * p, 1.0]), mn)
+    elc = (min_for(y) + 0.175) / cap_for(y)
+    fair = lambda p: fair_share(beta, p, y)
     rel = np.zeros((len(TIERS), 25))
     car = np.zeros(len(TIERS))
     wv, ws = np.zeros(len(TIERS)), np.zeros(len(TIERS))
@@ -994,6 +1027,69 @@ def blend_shot_quality(out, played):
             "aging_curve": W.get("aging_curve")}
 
 
+def signing_values(players, panel, models, gmodel, mgpp, blend, now16):
+    """value(pid, year, month) -> (projected point shares above replacement a
+    season over the three seasons after a deal was signed, position group), from
+    what was known then: seasons through the last one finished. Same models and
+    shot-quality blend as today's values. None for players with fewer than 82
+    NHL games by then (prospects are priced differently) or no recent season.
+    now16: average projection of today's 16 best goalies (see today())."""
+    f = DERIVED / "defense.json"
+    D = json.loads(f.read_text()) if f.exists() and (blend or {}).get("used") else None
+    if D:
+        R, M = D["ratings"][str(int(D["lambda"]))], sqb.minutes_per82(D)
+        deb, ss = sqb.debuts(M), sorted(int(x) for x in D["seasons"])
+        surv = {int(a): v for a, v in json.loads((DERIVED / "sq_weights.json").read_text())["survival"].items()}
+    scale = SEASON_GAMES / 82.0
+
+    def value(pid, y, m):
+        base = (y - 1) * 10000 + y if m >= 4 else (y - 2) * 10000 + y - 1
+        p = players.get(str(pid))
+        if not p or not p.get("birth") or base not in pm.IDX:
+            return None
+        h = {s: r for s, r in panel.get(pid, {}).items() if s <= base}
+        prev = pm.SEASONS[pm.IDX[base] - 1]
+        if sum(r["gp"] for r in h.values()) < 82 or not (base in h or prev in h):
+            return None
+        grp, age = psmod.group(p["pos"]), pm.age_at(p["birth"], base)
+        if grp == "G":
+            G = gmodel.G.get(pid, {})
+            if sum(G.get(x, (0,))[0] for x in (base, prev)) < 300:
+                return None
+            shots, rel, _ = gmodel.project(pid, base, age, G.get(base, (0,))[0], G.get(prev, (0,))[0])
+            return float((np.clip(shots * (rel - gmodel.rep_rel) / mgpp, 0, None) * gmodel.cal)[:3].mean() * scale), grp
+        w, gp, hr = pm.features(h, base, age)
+        v = pm.predict(models, grp, w, gp, age, hr)[0][:3] * scale
+        if D and base in ss:
+            xo, xd, mins = sqb.sq_inputs(M, R, pid, base, ss, deb)
+            if mins > 0:
+                pr, out = 1.0, []
+                for n in range(3):
+                    if n:
+                        pr *= surv[min(max(int(round(age + n)), min(surv)), max(surv))]
+                    q = (blend["w_off"] * xo + blend["w_def"] * xd) * mins * pr / 60
+                    out.append(max(0.0, blend["keep"] * v[n] + q + blend["k_per_min"][n + 1] * mins * pr))
+                v = np.array(out)
+        return float(np.mean(v)), grp
+    top16 = {}
+
+    def today(v, y, m):
+        """A goalie's projection on today's scale: goalie projections have shrunk
+        league-wide (fewer shots, less spread in save %), and teams pay for how
+        good he is next to the other goalies of his time. Scaled by the average
+        of the 16 best goalies now over the 16 best then."""
+        base = (y - 1) * 10000 + y if m >= 4 else (y - 2) * 10000 + y - 1
+        if base not in top16:
+            vs = sorted((x[0] for x in (value(g, y, m) for g in list(gmodel.G)) if x), reverse=True)[:16]
+            top16[base] = float(np.mean(vs)) if vs else 1.0
+        return v * now16 / max(top16[base], 0.1)
+
+    def signed(pid, y, m):
+        r = value(pid, y, m)
+        return (today(r[0], y, m), "G") if r and r[1] == "G" else r
+    return signed
+
+
 def main():
     players, teams = psmod.load()
     panel, tgp, rows = pm.build_panel(players, teams)
@@ -1234,7 +1330,9 @@ def main():
         shot_quality["blend"] = sq_blend
     prior, prior_info = roster_strength(out, players, panel, models)
     print("team stats for", write_team_stats(teams, prior, prior_info), "teams", prior_info)
-    contract_model = add_contracts(out, players, f)
+    contract_model = add_contracts(out, players, f, signing_values(
+        players, panel, models, gmodel, mgpp, sq_blend,
+        float(np.mean(sorted((float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out if r["grp"] == "G" and r["status"] == "roster"), reverse=True)[:16]))))
     if contract_model:
         add_buyouts(out, contract_model["k_share"], f)
     perfect = perfect_team(out)

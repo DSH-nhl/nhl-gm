@@ -184,6 +184,27 @@ def main():
             and (p.get("aav") is not None or p["status"] == "roster")][:40]
     check("Contract sources (NHL rosters)", True, ", ".join(f"{k}: {v}" for k, v in sorted(src.items(), key=lambda kv: -kv[1])), hard=False)
 
+    # 8b. no contract starts later than the CBA allows for its signing date, and none overlap
+    try:
+        C = json.loads((ROOT / "data" / "derived" / "contracts.json").read_text())["contracts"]
+        bad = []
+        for c in C.values():
+            for d in (c, c.get("ext")):
+                if not d or d.get("elc") or not d.get("signed"):
+                    continue                              # entry-level deals can slide
+                y, m = (int(v) for v in d["signed"].split("-")[:2])
+                if d["start"] > y + (1 if (m or 7) >= 7 else 0) or not 1 <= d["years"] <= 8:
+                    bad.append(f'{c["wiki"]} signed {d["signed"]}, read as {d["start"]}-{d["end"] + 1}')
+            if c.get("ext") and c["ext"]["start"] != c["end"] + 1:
+                bad.append(f'{c["wiki"]}: extension does not follow his deal')
+        for p in players:
+            end = (p.get("ext") or [0, 0, 0])[2] or p.get("exp") or 0
+            if end and p["age"] + end - now.year > 47:
+                bad.append(f'{p["name"]} signed until he is {p["age"] + end - now.year:.0f}')
+        check("Contract dates follow the CBA", not bad, "; ".join(bad[:10]) or f"{len(C)} contracts")
+    except Exception as e:  # noqa: BLE001
+        check("Contract dates follow the CBA", False, str(e))
+
     # 9. the site and its data files load
     bad = []
     for path in ("", "data/players.json", "data/picks.json", "app.js"):
