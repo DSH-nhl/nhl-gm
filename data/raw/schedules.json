@@ -7195,7 +7195,7 @@
     "state": "LIVE",
     "home": "COL",
     "away": "UTA",
-    "home_score": 1,
+    "home_score": 2,
     "away_score": 2,
     "last_period": null
    },
@@ -22781,7 +22781,7 @@
     "state": "LIVE",
     "home": "SJS",
     "away": "VAN",
-    "home_score": 2,
+    "home_score": 3,
     "away_score": 1,
     "last_period": null
    },
@@ -26639,7 +26639,7 @@
     "state": "LIVE",
     "home": "COL",
     "away": "UTA",
-    "home_score": 1,
+    "home_score": 2,
     "away_score": 2,
     "last_period": null
    },
@@ -27620,7 +27620,7 @@
     "state": "LIVE",
     "home": "SJS",
     "away": "VAN",
-    "home_score": 2,
+    "home_score": 3,
     "away_score": 1,
     "last_period": null
    },
