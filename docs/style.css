@@ -160,3 +160,7 @@ table.ranks td.l { white-space: normal; }
   table.ranks td.l { font-size: 13px; }
 }
 .retsel { font: inherit; font-size: 12px; margin-left: auto; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); min-height: 32px; }
+.lrank { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
+.lrank.rk-top { color: var(--ink); font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }

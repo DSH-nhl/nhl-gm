@@ -195,6 +195,8 @@ def nhl_stats(p, season=None):
 CAP = {2023: 83.5, 2024: 88.0, 2025: 95.5, 2026: 104.0, 2027: 113.5, 2028: 127.5}
 
 
+MAX_SHARE = 0.20        # CBA: the most one player can be paid, as a share of the cap
+MAX_TERM = {"re-sign": 7, "free agent": 6}   # 2025 CBA maximum contract lengths (years)
 UFA_KEEP = 0.5          # fallback chance a team keeps a player who reaches unrestricted free agency
 KEEP_MIN, KEEP_MAX = 0.3, 0.9   # the measured re-sign chance is kept inside these bounds
 UFA_AGE = 27            # a player whose deal ends at this age or older is an unrestricted free agent
@@ -337,6 +339,7 @@ def add_contracts(out, players_raw, played=0.0):
         proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
         pct = float(beta @ [1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
         pct = max(pct, min_for(cur) / cap_for(cur))
+        pct = min(pct, MAX_SHARE)                                 # no contract can pay more than 20% of the cap
         r["fair"] = round(pct * cap_for(cur), 2)                 # fair cap hit today ($M)
         if "aav" in r and r["aav"] is None:
             r["aav"] = r["fair"]                                 # cap hit not found: estimate it
@@ -356,7 +359,7 @@ def add_contracts(out, players_raw, played=0.0):
             # expiring this summer: what he should get next, at next season's cap
             pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
             pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), min_for(cur + 1) / cap_for(cur + 1))
-            r["next_aav"] = round(pct_next * cap_for(cur + 1), 2)
+            r["next_aav"] = round(min(pct_next, MAX_SHARE) * cap_for(cur + 1), 2)
     # ---- contracts in trade value ----
     # Market price of value: what each point share above replacement costs,
     # beyond the league minimum, for the typical signed NHL player.
@@ -511,6 +514,125 @@ def add_elc_bonus(out, T, played):
         r["cval"] = round(r.get("cval", 0.0) + bonus, 2)
         n_bonus += 1
     return n_bonus
+
+
+def add_buyouts(out, k_share, played):
+    """Summer 2027 buyout check (the CBA's buyout window is after the season).
+    Cost: two-thirds of the remaining salary (one-third if he's under 26), paid
+    over twice the remaining years; with salary flat at the cap hit, the cap
+    charge is that share x cap hit / 2 every season for twice the years left.
+    Gain: what the buyout's cap charges cost in value (at the market price of a
+    point share) against what keeping him is worth over the rest of the deal
+    (his on-ice value plus what the contract saves or costs, from 2027-28 on).
+    Deals with an extension already signed, entry-level deals and unknown cap
+    hits are skipped."""
+    cur = CUR // 10000
+    for r in out:
+        if r.get("aav") is None or r.get("aav_est") or r.get("elc") or r.get("ext") or (r.get("yl") or 0) < 2:
+            continue
+        N = r["yl"] - 1                                   # seasons left after this one
+        f = 1 / 3 if r["age"] - played + 0.75 < 26 else 2 / 3
+        hit = f * r["aav"] / 2
+        cs = r.get("cs") or []
+        keep = sum(DISC ** n * ((r["s"][n] if n < len(r["s"]) else 0.0) + (cs[n] if n < len(cs) else 0.0)) for n in range(1, N + 1))
+        cost = sum(DISC ** n * hit / (k_share * cap_for(cur + n)) for n in range(1, 2 * N + 1))
+        r["bo"] = [round(hit, 2), 2 * N, round(-cost - keep, 2), round(r["aav"] - hit, 2)]   # charge, seasons, value gain, cap saved per season now
+
+
+def perfect_team(out):
+    """The best lineup that fits under this season's cap: 12 forwards, 6
+    defencemen, a starting goalie and a backup (counted 40%), maximising
+    expected goal impact this season ("rp", goals per 82 above an average
+    contribution), using only players whose cap hit is known (not
+    estimated), with 3 more roster spots kept at the league minimum. Exact
+    knapsack by position group in $50k steps."""
+    cur = CUR // 10000
+    unit = 0.05
+    C = int((cap_for(cur) - 3 * min_for(cur)) / unit)
+    pool = [r for r in out if r["status"] in ("roster", "other") and r.get("rp") is not None
+            and r.get("aav") is not None and not r.get("aav_est")]
+
+    def best(group, k):
+        rs = [r for r in pool if (r["grp"] == group)]
+        cost = [max(1, int(round(r["aav"] / unit))) for r in rs]
+        dp = np.full((k + 1, C + 1), -1e9)
+        dp[0, :] = 0.0
+        take = np.zeros((len(rs), k + 1, C + 1), bool)
+        for i, (r, c) in enumerate(zip(rs, cost)):
+            if c > C:
+                continue
+            cand = np.full_like(dp, -1e9)
+            cand[1:, c:] = dp[:-1, :C + 1 - c] + r["rp"]
+            better = cand > dp
+            take[i] = better
+            dp = np.where(better, cand, dp)
+        return rs, cost, dp[k], take
+
+    def pick(rs, cost, take, k, c):
+        chosen = []
+        for i in range(len(rs) - 1, -1, -1):
+            if k > 0 and take[i, k, c]:
+                chosen.append(rs[i]); k -= 1; c -= cost[i]
+        return chosen
+
+    Fr, Fc, Fv, Ft = best("F", 12)
+    Dr, Dc, Dv, Dt = best("D", 6)
+    goalies = sorted([r for r in pool if r["grp"] == "G"], key=lambda r: -r["rp"])
+    Fpre = np.maximum.accumulate(Fv)
+    bestv, bestsel = -1e9, None
+    for gs in goalies[:40]:
+        for gb in goalies:
+            if gb is gs or gb["rp"] > gs["rp"]:
+                continue
+            cg = int(round(gs["aav"] / unit)) + int(round(gb["aav"] / unit))
+            if cg >= C:
+                continue
+            rem = C - cg
+            tot = Dv[:rem + 1] + Fpre[rem::-1][:rem + 1]
+            j = int(np.argmax(tot))
+            v = tot[j] + gs["rp"] + 0.4 * gb["rp"]
+            if v > bestv:
+                bestv, bestsel = v, (gs, gb, j, rem - j)
+    if not bestsel:
+        return None
+    gs, gb, cd, cf = bestsel
+    cf = int(np.argmax(Fv[:cf + 1] == Fpre[cf])) if Fpre[cf] > -1e8 else cf
+    F = pick(Fr, Fc, Ft, 12, cf)
+    D = pick(Dr, Dc, Dt, 6, cd)
+    team = F + D + [gs, gb]
+    cap_used = sum(r["aav"] for r in team) + 3 * min_for(cur)
+    return {"F": [r["id"] for r in sorted(F, key=lambda r: -r["rp"])], "D": [r["id"] for r in sorted(D, key=lambda r: -r["rp"])],
+            "G": [gs["id"], gb["id"]], "cap_used": round(cap_used, 2), "cap": cap_for(cur), "extras_at_min": 3,
+            "rp_sum": round(sum(r["rp"] for r in F + D) + gs["rp"] + 0.4 * gb["rp"], 1), "pool": len(pool)}
+
+
+def box_score_gaps(out, players_raw):
+    """Who the box score over- and underrates: points per 82 games over this
+    season and last against expected goal impact (rp), ranked separately for
+    forwards and defencemen among regulars (40+ games over the two seasons)."""
+    res = {}
+    for grp in ("F", "D"):
+        rows = []
+        for r in out:
+            if r["grp"] != grp or r["status"] != "roster" or r.get("rp") is None:
+                continue
+            gp = pts = 0
+            for x in players_raw[str(r["id"])]["seasons"]:
+                if x["league"] == "NHL" and x.get("type") == 2 and x["season"] in (CUR, LAST_FULL):
+                    gp += x.get("gamesPlayed") or 0
+                    pts += x.get("points") or 0
+            if gp >= 40:
+                r["p82"] = round(pts / gp * 82, 1)
+                rows.append(r)
+        by_pts = {r["id"]: i + 1 for i, r in enumerate(sorted(rows, key=lambda r: -r["p82"]))}
+        by_val = {r["id"]: i + 1 for i, r in enumerate(sorted(rows, key=lambda r: -r["rp"]))}
+        gaps = [(by_val[r["id"]] - by_pts[r["id"]], r) for r in rows]
+        over = [(g, r) for g, r in gaps if by_pts[r["id"]] <= 120]          # well known by points
+        under = [(g, r) for g, r in gaps if by_val[r["id"]] <= 120]          # actually good
+        res[grp] = {"n": len(rows),
+                    "over": [[r["id"], by_pts[r["id"]], by_val[r["id"]]] for g, r in sorted(over, key=lambda x: -x[0])[:12]],
+                    "under": [[r["id"], by_pts[r["id"]], by_val[r["id"]]] for g, r in sorted(under, key=lambda x: x[0])[:12]]}
+    return res
 
 
 def mins_toi(r):
@@ -998,6 +1120,10 @@ def main():
     prior, prior_info = roster_strength(out, players, panel, models)
     print("team stats for", write_team_stats(teams, prior, prior_info), "teams", prior_info)
     contract_model = add_contracts(out, players, f)
+    if contract_model:
+        add_buyouts(out, contract_model["k_share"], f)
+    perfect = perfect_team(out)
+    gaps = box_score_gaps(out, players)
     if contract_model and contract_model.get("pick_keep"):
         pk = contract_model["pick_keep"]
         ctl = np.array([1.0 if j < PICK_CONTROL_SEASONS else pk for j in range(1, shares.shape[1] + 1)])
@@ -1023,6 +1149,7 @@ def main():
         "goalie_credit": GOALIE_CREDIT,
         "contracts": contract_model,
         "shot_quality": shot_quality,
+        "perfect_team": perfect, "box_score": gaps, "max_share": MAX_SHARE, "max_term": MAX_TERM,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
         "players": len(out),
     }

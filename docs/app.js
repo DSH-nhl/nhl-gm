@@ -281,17 +281,48 @@
     const val = (id) => (PBY[id] ? PBY[id].value : 0);
     const last = (n) => { const parts = n.split(" "); return parts.length > 1 ? parts.slice(1).join(" ") : n; };
     const cell = (id) => `<a href="#/player/${id}" class="lp" title="${esc(nm(id))}"><b><span class="hide-sm">${esc(nm(id))}</span><span class="show-sm">${esc(last(nm(id)))}</span></b><small>${PBY[id] ? (POS[PBY[id].pos] || PBY[id].pos) + " · " + fmt1(val(id)) : ""}<span class="hide-sm">${L.toi[String(id)] ? " · " + L.toi[String(id)] + " min 5v5" : ""}</span></small></a>`;
-    const row = (label, ids) => `<div class="lrow"><div class="ltag">${label}</div><div class="lcells c${ids.length}">${ids.map(cell).join("")}</div><div class="lval num">${fmt1(ids.reduce((a, id) => a + val(id), 0))}</div></div>`;
+    // each unit's expected goal impact this season (sum of "rp", goals per 82), ranked against the same slot on all 32 teams
+    const rpv = (id) => (PBY[id] && PBY[id].rp != null ? PBY[id].rp : 0), unit = (ids) => ids.reduce((a, id) => a + rpv(id), 0);
+    const slotAll = (kind, i) => Object.values(LN.teams).map((T) => (kind === "G" ? (T.G ? rpv(T.G) : null) : T[kind] && T[kind][i] ? unit(T[kind][i]) : null)).filter((x) => x != null);
+    const slotName = { F: ["first lines", "second lines", "third lines", "fourth lines"], D: ["top pairs", "second pairs", "third pairs"], G: ["starting goalies"] };
+    const rk = (kind, i, ids) => { const all = slotAll(kind, i), v = unit(ids), r = all.filter((x) => x > v).length + 1; return `<small class="lrank ${r <= 5 ? "rk-top" : ""}" title="${ordinal(r)} of ${all.length} ${slotName[kind][i] || "units"} by expected goal impact this season (${v > 0 ? "+" : ""}${fmt1(v)} goals per 82)">${ordinal(r)}</small>`; };
+    const row = (label, ids, kind, i) => `<div class="lrow"><div class="ltag">${label}</div><div class="lcells c${ids.length}">${ids.map(cell).join("")}</div><div class="lval num">${fmt1(ids.reduce((a, id) => a + val(id), 0))}${rk(kind, i, ids)}</div></div>`;
+    const totalOf = (T) => T.F.reduce((a, l) => a + unit(l), 0) + T.D.reduce((a, l) => a + unit(l), 0) + (T.G ? rpv(T.G) : 0);
+    const totals = Object.values(LN.teams).map(totalOf), myTot = totalOf(L), totRank = totals.filter((x) => x > myTot).length + 1;
     const lastG = L.games[0];
     return `<h2>Projected lineup</h2>
       <div class="card lineup">
         <div class="small muted" style="margin-bottom:8px">From who played together at 5-on-5 in the last ${L.games.length} games (most recent ${new Date(lastG.date + "T12:00:00Z").toLocaleDateString([], { month: "short", day: "numeric" })} vs ${lastG.opp}). Players who didn't dress last game are left out. The number on the right is the line's total trade value.</div>
-        ${L.F.map((t, i) => row("L" + (i + 1), t)).join("")}
+        <div class="small" style="margin-bottom:8px"><b>Whole lineup: ${ordinal(totRank)} of ${totals.length}</b> by expected goal impact this season. Each line, pair and the starting goalie is ranked against the same slot on every team (right column: trade value, then rank).</div>
+        ${L.F.map((t, i) => row("L" + (i + 1), t, "F", i)).join("")}
         <div style="height:8px"></div>
-        ${L.D.map((t, i) => row("D" + (i + 1), t)).join("")}
-        ${L.G ? `<div style="height:8px"></div>${row("G", [L.G])}` : ""}
+        ${L.D.map((t, i) => row("D" + (i + 1), t, "D", i)).join("")}
+        ${L.G ? `<div style="height:8px"></div>${row("G", [L.G], "G", 0)}` : ""}
         ${L.extra.length ? `<div class="small muted" style="margin-top:8px">Also dressed: ${L.extra.map((id) => esc(nm(id))).join(", ")}</div>` : ""}
       </div>`;
+  }
+
+  // moves a team could make with what it has: dress better players, buy out contracts that cost more than they give
+  function teamMoves(abbr) {
+    const L = LN && LN.teams && LN.teams[abbr], items = [];
+    const rpv = (p) => (p && p.rp != null ? p.rp : 0);
+    if (L) {
+      const dressed = new Set([...L.F.flat(), ...L.D.flat(), L.G].filter(Boolean));
+      for (const [grp, ids, word] of [["F", L.F.flat(), "forward"], ["D", L.D.flat(), "defenceman"]]) {
+        const inLine = ids.map((id) => PBY[id]).filter(Boolean).sort((a, b) => rpv(a) - rpv(b));
+        // only players who did play in the recent games the lineup comes from (so in and out of the lineup, not injured or away)
+        const out = PL.players.filter((p) => p.team === abbr && p.status === "roster" && p.grp === grp && !dressed.has(p.id) && L.toi && L.toi[String(p.id)] != null).sort((a, b) => rpv(b) - rpv(a));
+        out.slice(0, 2).forEach((p, i) => {
+          const q = inLine[i];
+          if (q && rpv(p) - rpv(q) >= 1.5) items.push(`Dress <a href="#/player/${p.id}">${esc(p.name)}</a> (${rpv(p) > 0 ? "+" : ""}${fmt1(rpv(p))}) over <a href="#/player/${q.id}">${esc(q.name)}</a> (${rpv(q) > 0 ? "+" : ""}${fmt1(rpv(q))}): about +${fmt1(rpv(p) - rpv(q))} goals per 82 (he's been in and out of the lineup lately).`);
+        });
+      }
+    }
+    PL.players.filter((p) => p.team === abbr && p.bo && p.bo[2] > 0).sort((a, b) => b.bo[2] - a.bo[2]).forEach((p) => items.push(`Buy out <a href="#/player/${p.id}">${esc(p.name)}</a> after the season: ${money(p.bo[0])} a season for ${p.bo[1]} seasons instead of ${money(p.aav)}, worth +${fmt1(p.bo[2])} in trade value (see Insights).`));
+    const neg = PL.players.filter((p) => p.team === abbr && p.status === "roster" && p.value <= -1).sort((a, b) => a.value - b.value).slice(0, 2);
+    neg.forEach((p) => items.push(`Move <a href="#/player/${p.id}">${esc(p.name)}</a>'s contract (trade value ${fmt1(p.value)}): <a href="#/finder?t=p${p.id}&o=${abbr}">see what it would cost to trade him</a>.`));
+    return `<h2>Moves to consider</h2><div class="card small">${items.length ? `<ul class="alist">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "Nothing stands out: the lineup uses its best available players and no contract is worth buying out."}
+      <div class="muted" style="margin-top:6px">Goals per 82 are expected goal impact this season (the roster strength behind playoff odds). For trades that would help, use the <a href="#/finder">trade finder</a>.</div></div>`;
   }
 
   /* ---------------- Team page ---------------- */
@@ -405,7 +436,7 @@
       </div>
       ${teamRanks(abbr)}
       ${PL.meta.contracts ? `<h2>Cap by season</h2><div class="card"><div class="small muted">Blue = cap hits already signed for each season; dashed line = the cap. This season uses the 23 most-used players; later seasons count only deals already signed, so the room shrinks as players are re-signed.</div><div class="chart">${capChart(abbr)}</div></div>` : ""}
-      ${lineupCard(abbr)}
+      ${lineupCard(abbr)}${teamMoves(abbr)}
       <h2>Roster</h2>
       ${playerTable(tp.ros.filter((p) => p.grp !== "G"), teamSort, { compact: true })}
       <h3>Goalies</h3>
@@ -1280,6 +1311,34 @@
   /* ---------------- Free agents ---------------- */
   const faSort = { k: "value", dir: -1 };
   const faState = { kind: "now", grp: "all", type: "all" };
+  function renderInsights() {
+    setTab("insights");
+    const m = PL.meta, link = (id) => { const p = PBY[id]; return p ? `<a href="#/player/${id}">${esc(p.name)}</a> <span class="muted small">${esc(p.team || "")}</span>` : ""; };
+    const pt = m.perfect_team;
+    const unitRow = (ids) => ids.map((id) => { const p = PBY[id]; return `<tr><td class="l">${link(id)}</td><td class="num">${money(p.aav)}</td><td class="num">${p.rp > 0 ? "+" : ""}${fmt1(p.rp)}</td></tr>`; }).join("");
+    const perfect = pt ? `<h2>The best team that fits under the cap</h2>
+      <p class="small">The 12 forwards, 6 defencemen and 2 goalies with the most expected goal impact this season (goals per 82 games, the "roster strength" used for playoff odds) whose cap hits add up to no more than ${money(pt.cap)}, keeping 3 more roster spots at the league minimum. Only players with a confirmed cap hit are eligible (${pt.pool} players). Cap used: <b>${money(pt.cap_used)}</b>. Expected impact: <b>+${fmt1(pt.rp_sum)}</b> goals per 82 from these 20 players (backup goalie counted 40%).</p>
+      <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Cap hit</th><th title="Expected goal impact this season, goals per 82">Impact</th></tr></thead>
+      <tbody><tr><td class="l" colspan="3"><b>Forwards</b></td></tr>${unitRow(pt.F)}<tr><td class="l" colspan="3"><b>Defence</b></td></tr>${unitRow(pt.D)}<tr><td class="l" colspan="3"><b>Goalies</b> (starter, then backup)</td></tr>${unitRow(pt.G)}</tbody></table></div>` : "";
+    const gapTable = (rows, grp) => `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th title="Rank in points per 82 games over this season and last">Points rank</th><th title="Rank in expected goal impact this season">Impact rank</th></tr></thead><tbody>
+      ${rows.map(([id, a, v]) => `<tr><td class="l">${link(id)}</td><td class="num">${ordinal(a)}</td><td class="num">${ordinal(v)}</td></tr>`).join("")}</tbody></table></div>`;
+    const bs = m.box_score || {};
+    const gaps = ["F", "D"].filter((g) => bs[g]).map((g) => `<h3>${g === "F" ? "Forwards" : "Defencemen"} (${bs[g].n} regulars)</h3>
+      <div class="grid2"><div><h4>Overrated by the box score</h4>${gapTable(bs[g].over, g)}</div><div><h4>Underrated by the box score</h4>${gapTable(bs[g].under, g)}</div></div>`).join("");
+    const bo = PL.players.filter((p) => p.bo && p.bo[2] > 0 && p.status === "roster").sort((a, b) => b.bo[2] - a.bo[2]).slice(0, 15);
+    const buy = bo.length ? `<h2>Buyout candidates (summer 2027)</h2>
+      <p class="small">Contracts where buying the player out after this season is worth more than keeping him: the buyout's cap charges cost less in value than what he's expected to give on that contract. A buyout costs two-thirds of the remaining salary (one-third under age 26), spread over twice the remaining years. Assumes the salary is flat at the cap hit; signing bonuses and actual salary by year can change the real figures.</p>
+      <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Cap hit</th><th>Buyout charge</th><th>Saves now</th><th title="Trade value gained by buying him out instead of keeping him">Gain</th></tr></thead><tbody>
+      ${bo.map((p) => `<tr><td class="l">${link(p.id)}</td><td class="num">${money(p.aav)}</td><td class="num">${money(p.bo[0])} × ${p.bo[1]}</td><td class="num">${money(p.bo[3])}/yr</td><td class="num">+${fmt1(p.bo[2])}</td></tr>`).join("")}</tbody></table></div>` : "";
+    app.innerHTML = `<h1>Insights</h1>
+      <p class="lede">Where the numbers disagree with the box score and the market, the best team money can buy under the cap, and contracts worth buying out.</p>
+      ${perfect}
+      <h2>Overrated and underrated by the box score</h2>
+      <p class="small">Points per 82 games over this season and last against expected goal impact this season (the site's player projections plus 5-on-5 shot quality, the same numbers used for playoff odds). Overrated: scores like a top player, but his team doesn't do better with him than his points suggest (often power-play points or poor defence). Underrated: few points, but his team outscores opponents with him. Lists show players near the top of one ranking.</p>
+      ${gaps}
+      ${buy}`;
+  }
+
   function renderFA() {
     setTab("fa");
     const s = faState;
@@ -1301,7 +1360,7 @@
     }
     app.innerHTML = `
       <h1>Free agents</h1>
-      <p class="lede">Who teams could sign right now, and who can become a free agent next summer, ranked by trade value.</p>
+      <p class="lede">Who teams could sign right now, and who can become a free agent next summer, ranked by trade value. CBA limits on any new deal: up to ${(PL.meta.max_term || {})["re-sign"] || 7} years to re-sign with his own team, ${(PL.meta.max_term || {})["free agent"] || 6} years with a new one; cap hit between the league minimum (${money(0.85)} this season) and ${Math.round((PL.meta.max_share || 0.2) * 100)}% of the cap (${money((PL.meta.max_share || 0.2) * 104)}). Projected pay stays within those limits.</p>
       <div class="controls">
         ${seg("kind", [["now", "Unsigned now"], ["2027", "Free agents 2027"]])}
         ${seg("grp", [["all", "All"], ["F", "F"], ["D", "D"], ["G", "Goalies"]])}
@@ -1441,6 +1500,7 @@
     else if ((m = h.match(/^#\/player\/(\d+)/))) renderPlayer(+m[1]);
     else if (h.startsWith("#/players")) renderPlayers();
     else if (h.startsWith("#/fa")) renderFA();
+    else if (h.startsWith("#/insights")) renderInsights();
     else if (h.startsWith("#/trades")) renderRealTrades();
     else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();
