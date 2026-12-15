@@ -9,7 +9,8 @@
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null;
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
-  let plState = { grp: "all", team: "all", status: "all", q: "", n: 100, sort: "value", dir: -1 };
+  let plState = { grp: "all", team: "all", status: "all", view: "main", q: "", n: 100, sort: "value", dir: -1 };
+  let teamView = "main", standView = "odds";
 
   const fmt1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
   const pct = (x, d = 0) => (x * 100).toFixed(d) + "%";
@@ -233,14 +234,40 @@
       { k: "surplus", l: "Surplus", f: dash((v) => (v > 0 ? "+" : "") + v.toFixed(1)) },
     ],
   };
-  const SMALL_KEEP = { sk: ["value", "pts", "aav"], g: ["value", "gt", "aav"] };   // columns kept on narrow screens
+  /* "More stats" view: faceoffs, physical play, special-teams ice time and shootouts.
+     Rates need a minimum (need) to be ranked; below it they show in grey and sort last. */
+  const plus1 = dash((v) => (v > 0.049 ? "+" : "") + (Math.abs(v) < 0.05 ? "0.0" : v.toFixed(1)));
+  const foQual = () => Math.ceil(teamGames() * 3), SO_QUAL = 3;
+  const ratio = (a, b) => (b ? a / b : null);
+  const foNeed = (p) => p.fot >= foQual(), soNeed = (p) => p.sa >= SO_QUAL, soCarNeed = (p) => p.csa >= 10;
+  const gSoNeed = (p) => p.soa >= 6, gSoCarNeed = (p) => p.csoa >= 30;
+  COLS.sk2 = [
+    { k: "value", l: "Value", f: fmt1, bold: true, t: "Trade value. None of the stats in this view are part of it." },
+    { k: "gp", l: "GP", f: int },
+    { k: "toi", l: "TOI", f: mmss }, { k: "ppt", l: "PP TOI", f: mmss }, { k: "pkt", l: "PK TOI", f: mmss },
+    { k: "hit", l: "Hits", f: int }, { k: "blk", l: "Blocks", f: int }, { k: "tk", l: "TK", f: int }, { k: "gv", l: "GV", f: int },
+    { k: "fow", l: "FOW", f: int }, { k: "fot", l: "FO", f: int }, { k: "fop", l: "FO%", f: dash((v) => pct(v, 1)), need: foNeed }, { k: "fog", l: "FO goals", f: plus1 },
+    { k: "sg", l: "SO G", f: int }, { k: "sa", l: "SO Att", f: int }, { k: "sop", l: "SO%", f: dash((v) => pct(v)), get: (p) => ratio(p.sg, p.sa), need: soNeed },
+    { k: "csg", l: "Car SO G", f: int }, { k: "csop", l: "Car SO%", f: dash((v) => pct(v)), get: (p) => ratio(p.csg, p.csa), need: soCarNeed },
+  ];
+  COLS.g2 = [
+    { k: "value", l: "Value", f: fmt1, bold: true, t: "Trade value. Shootouts aren't part of it." },
+    { k: "gp", l: "GP", f: int },
+    { k: "sow", l: "SO W", f: int }, { k: "sol", l: "SO L", f: int }, { k: "sos", l: "SO saves", f: int }, { k: "soa", l: "SO shots", f: int },
+    { k: "sosp", l: "SO SV%", f: dash((v) => v.toFixed(3).replace(/^0/, "")), get: (p) => ratio(p.sos, p.soa), need: gSoNeed },
+    { k: "csow", l: "Car SO W", f: int }, { k: "csol", l: "Car SO L", f: int },
+    { k: "csosp", l: "Car SO SV%", f: dash((v) => v.toFixed(3).replace(/^0/, "")), get: (p) => ratio(p.csos, p.csoa), need: gSoCarNeed },
+  ];
+  const statNote = () => `Hits, blocks, takeaways (TK) and giveaways (GV) are counted by each rink's scorers, and some count more generously than others. FO% is ranked from ${foQual()} faceoffs, shootout % from ${SO_QUAL} attempts; players below that show in grey. None of these stats are added to trade value (see Method).`;
+  const SMALL_KEEP = { sk: ["value", "pts", "aav"], g: ["value", "gt", "aav"], sk2: ["hit", "blk", "pkt", "fop"], g2: ["value", "sow", "sol", "sosp"] };   // columns kept on narrow screens
   const colVal = (c, p) => (c.k === "name" ? p.name : c.get ? c.get(p) : p[c.k]);
+  const rankVal = (c, p) => (c.need && !c.need(p) ? null : colVal(c, p));      // what sorting and ranks use
   function playerTable(list, sort, opts = {}) {
     const set = opts.set || "sk";
     const cols = opts.extra ? COLS[set].slice(0, 2).concat(opts.extra, COLS[set].slice(2)) : COLS[set];
     const c = sort.k === "name" ? { k: "name" } : (cols.find((x) => x.k === sort.k) || cols[0]);
     const sorted = list.slice().sort((a, b) => {
-      const va = colVal(c, a), vb = colVal(c, b);
+      const va = rankVal(c, a), vb = rankVal(c, b);
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
@@ -250,7 +277,7 @@
     const rk = new Map();
     if (c.k !== "name") {
       let prev, r = 0;
-      sorted.forEach((p, i) => { const v = colVal(c, p); if (v == null) return; if (r === 0 || v !== prev) r = i + 1; prev = v; rk.set(p.id, r); });
+      sorted.forEach((p, i) => { const v = rankVal(c, p); if (v == null) return; if (r === 0 || v !== prev) r = i + 1; prev = v; rk.set(p.id, r); });
     }
     const rows = sorted.slice(0, opts.n || 100000);
     const small = (k) => (opts.compact && !SMALL_KEEP[set].includes(k) ? " hide-sm" : "");
@@ -259,7 +286,7 @@
       ${cols.map((x) => `<th class="${small(x.k)}" data-sk="${x.k}" ${x.t ? `title="${x.t}"` : ""}>${x.l}${sort.k === x.k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((p) => `<tr class="click" data-player="${p.id}">
         <td class="l sticky1"><div class="teamcell"><b>${esc(p.name)}</b><span>${opts.rank ? (c.k === "name" ? (p.rank ? "#" + p.rank + " · " : "") : (rk.has(p.id) ? `<b title="Rank in the sorted column among the players shown">#${rk.get(p.id)}</b> · ` : "")) : ""}${POS[p.pos] || p.pos}${opts.team ? " · " + (p.team || "–") : ""}${p.status === "prospect" ? " · prospect" : p.status === "other" ? " · minors/IR" : ""}</span></div></td>
-        ${cols.map((x) => `<td class="num${small(x.k)}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "pvalue", "cval", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav", "fa"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
+        ${cols.map((x) => `<td class="num${small(x.k)}${x.need && !x.need(p) ? " muted" : ""}">${x.bold ? "<b>" : ""}${p.grp === "G" && set === "sk" && !["value", "pvalue", "cval", "age", "gp", "ps", "next", "cgp", "cps", "aav", "yl", "exp", "fair", "surplus", "next_aav", "fa"].includes(x.k) ? "–" : x.f(colVal(x, p), p) + (x.star && p.aav_est ? "*" : "")}${x.bold ? "</b>" : ""}</td>`).join("")}
       </tr>`).join("") || `<tr><td class="l muted" colspan="${cols.length + 2}">No players.</td></tr>`}</tbody></table></div>`;
   }
   function wireTable(sort, rerender) {
@@ -437,10 +464,12 @@
       ${teamRanks(abbr)}
       ${PL.meta.contracts ? `<h2>Cap by season</h2><div class="card"><div class="small muted">Blue = cap hits already signed for each season; dashed line = the cap. This season uses the 23 most-used players; later seasons count only deals already signed, so the room shrinks as players are re-signed.</div><div class="chart">${capChart(abbr)}</div></div>` : ""}
       ${lineupCard(abbr)}${teamMoves(abbr)}
-      <h2>Roster</h2>
-      ${playerTable(tp.ros.filter((p) => p.grp !== "G"), teamSort, { compact: true })}
+      <h2 id="roster">Roster</h2>
+      <div class="controls"><div class="seg" role="group" aria-label="Stats shown">${[["main", "Main stats"], ["more", "Faceoffs, hits, PP/PK, shootouts"]].map(([v, l]) => `<button data-tview="${v}" aria-pressed="${teamView === v}">${l}</button>`).join("")}</div></div>
+      ${playerTable(tp.ros.filter((p) => p.grp !== "G"), teamSort, { compact: true, set: teamView === "more" ? "sk2" : "sk" })}
       <h3>Goalies</h3>
-      ${playerTable(tp.ros.filter((p) => p.grp === "G"), teamSort.k in { value: 1, age: 1, gp: 1, ps: 1, next: 1, cgp: 1, cps: 1, name: 1 } ? teamSort : { k: "value", dir: -1 }, { compact: true, set: "g" })}
+      ${playerTable(tp.ros.filter((p) => p.grp === "G"), teamSort.k in { value: 1, age: 1, gp: 1, ps: 1, next: 1, cgp: 1, cps: 1, name: 1 } ? teamSort : { k: "value", dir: -1 }, { compact: true, set: teamView === "more" ? "g2" : "g" })}
+      ${teamView === "more" ? `<p class="small muted">${statNote()}</p>` : ""}
       <p><a class="btn" href="#/trade?a=${abbr}">Build a trade with ${esc(t.name)}</a></p>
       <h2>Prospects</h2>
       ${playerTable(tp.pro, { k: "value", dir: -1 }, { compact: true })}
@@ -462,6 +491,7 @@
         </tbody></table></div>` : ""}
       <p class="small muted">PS = point shares so far this season. Next yr = projected point shares above replacement in 2027–28. Tap a column to sort the roster. "Chance" is below 100% when a trade condition (such as top-10 protection) decides who gets the pick; value already accounts for it.</p>`;
     wireTable(teamSort, () => renderTeam(abbr, true));
+    app.querySelectorAll("[data-tview]").forEach((b) => b.onclick = () => { teamView = b.dataset.tview; if (!COLS[teamView === "more" ? "sk2" : "sk"].some((c) => c.k === teamSort.k) && teamSort.k !== "name") { teamSort.k = "value"; teamSort.dir = -1; } renderTeam(abbr, true); });
     app.querySelectorAll("#slotchart .hit").forEach((r) => {
       const i = +r.dataset.i;
       const show = (e) => showTip(e, `Pick <b>${i + 1}</b>: <b>${pct(t.slot_dist_2027[i], 1)}</b> chance<br><span class="muted">Trade value ${fmt1(D.curve[i].trade[0])}</span>`);
@@ -481,9 +511,9 @@
       (s.grp === "all" ? true : s.grp === "S" ? p.grp !== "G" : p.grp === s.grp) && (s.team === "all" || p.team === s.team) &&
       (s.status === "all" ? p.status !== "other" && p.status !== "fa" : s.status === "fa" ? p.exp === 2027 && !p.ext && p.status !== "fa" : p.status === s.status) &&
       (!s.q || p.name.toLowerCase().includes(s.q.toLowerCase())));
-    const set = s.grp === "G" ? "g" : "sk";
-    if (set === "g" && !COLS.g.some((c) => c.k === plSort.k) && plSort.k !== "name") { plSort.k = "value"; plSort.dir = -1; }
-    if (set === "sk" && !COLS.sk.some((c) => c.k === plSort.k) && plSort.k !== "name") { plSort.k = "value"; plSort.dir = -1; }
+    const more2 = s.view === "more";
+    const set = (s.grp === "G" ? "g" : "sk") + (more2 ? "2" : "");
+    if (!COLS[set].some((c) => c.k === plSort.k) && plSort.k !== "name") { plSort.k = "value"; plSort.dir = -1; }
     const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-${key}="${v}" aria-pressed="${s[key] === v}">${l}</button>`).join("")}</div>`;
     const teamsSorted = D.teams.slice().sort((a, b) => cmp(a.name, b.name));
     app.innerHTML = `
@@ -492,16 +522,18 @@
       <div class="controls">
         ${seg("grp", [["all", "All"], ["F", "F"], ["D", "D"], ["G", "Goalies"]])}
         ${seg("status", [["all", "All"], ["roster", "NHL roster"], ["prospect", "Prospects"], ["other", "Minors/IR"], ["fa", "Free agents 2027"]])}
+        ${seg("view", [["main", "Main stats"], ["more", s.grp === "G" ? "Shootouts" : "Faceoffs, hits, PP/PK, shootouts"]])}
         <select class="search" id="teamsel" aria-label="Team"><option value="all">All teams</option>${teamsSorted.map((t) => `<option value="${t.team}" ${s.team === t.team ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
         <input class="search" id="q" type="search" placeholder="Search player" value="${esc(s.q)}" aria-label="Search player">
       </div>
       <p class="small muted" style="margin:0 0 6px">${list.length} players · swipe the table sideways for more stats</p>
       ${s.status === "fa" ? `<p class="small muted" style="margin:0 0 6px">Contracts that end next summer. "Next" is the cap hit his projected value would earn on the 2027–28 cap ($${(PL.meta.contracts ? PL.meta.contracts.cap["2027"] : 113.5).toFixed(1)}M). RFAs usually sign for less than that.</p>` : ""}
-      ${playerTable(list, plSort, { rank: true, team: true, set, n: s.n, extra: s.status === "fa" ? [{ k: "next_aav", l: "Next", f: (v) => money(v), t: "Projected next cap hit" }] : null })}
+      ${playerTable(list, plSort, { rank: true, team: true, set, n: s.n, extra: s.status === "fa" && !more2 ? [{ k: "next_aav", l: "Next", f: (v) => money(v), t: "Projected next cap hit" }] : null })}
       ${list.length > s.n ? `<p><button class="more" id="more">Show more (${list.length - s.n} left)</button></p>` : ""}
-      <p class="small muted">Stats are this regular season unless marked Car (career). PS = point shares (Hockey-Reference's method). Next yr = projected point shares above replacement in 2027–28. Contracts: checked by hand for the top players, otherwise from the team announcements Wikipedia cites or Wikipedia itself; * = cap hit not found, so estimated. Each player's page names the source. Fair = the cap hit his projected value would earn on today's market. Surplus = fair minus actual over the rest of the deal.</p>`;
+      ${more2 ? `<p class="small muted">${statNote()} FO goals = estimated goals gained or lost on faceoffs; shootout goals don't count in a player's season goals.</p>` : ""}<p class="small muted">Stats are this regular season unless marked Car (career). PS = point shares (Hockey-Reference's method). Next yr = projected point shares above replacement in 2027–28. Contracts: checked by hand for the top players, otherwise from the team announcements Wikipedia cites or Wikipedia itself; * = cap hit not found, so estimated. Each player's page names the source. Fair = the cap hit his projected value would earn on today's market. Surplus = fair minus actual over the rest of the deal.</p>`;
     app.querySelectorAll("[data-grp]").forEach((b) => b.onclick = () => { s.grp = b.dataset.grp; s.n = 100; renderPlayers(); });
     app.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => { s.status = b.dataset.status; s.n = 100; renderPlayers(); });
+    app.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { s.view = b.dataset.view; renderPlayers(); });
     app.querySelector("#teamsel").onchange = (e) => { s.team = e.target.value; s.n = 100; renderPlayers(); };
     const q = app.querySelector("#q");
     q.oninput = () => { s.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderPlayers(); const n = app.querySelector("#q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
@@ -563,11 +595,36 @@
         add(season, "Shots on goal", "sog", n0, sea); add(season, "Power-play points", "ppp", n0, sea);
         add(season, `Time on ice per game (min. ${qual} GP)`, "toi", mmss, sea, false, (x) => x.gp >= qual);
         add(season, "Point shares", "ps", f1, sea);
+        if (p.hit != null) {
+          const st2 = "Ice time, hits and puck battles", g0 = (x) => x.gp >= qual;
+          add(st2, `Power-play time per game (min. ${qual} GP)`, "ppt", mmss, sea, false, g0); add(st2, `Penalty-kill time per game (min. ${qual} GP)`, "pkt", mmss, sea, false, g0);
+          add(st2, "Hits", "hit", n0, sea); add(st2, "Blocked shots", "blk", n0, sea);
+          add(st2, "Takeaways", "tk", n0, sea); add(st2, "Giveaways (most first)", "gv", n0, sea);
+        }
+        if (p.fot >= 10) {
+          const fo = "Faceoffs", q = foQual();
+          add(fo, "Won", "fow", n0, sea); add(fo, "Taken", "fot", n0, sea);
+          add(fo, `Faceoff % (min. ${q} taken)`, "fop", (v) => pct(v, 1), sea, false, foNeed);
+          add(fo, "Estimated goals from faceoffs", "fog", plus1, sea.filter((x) => x.fot >= 10));
+        }
+        if (p.csa) {
+          const so = "Shootouts";
+          if (p.sa) { add(so, "Goals this season", "sg", n0, sea); rows.push([so, "Attempts this season", String(p.sa), null, null]); }
+          add(so, "Career goals (active players)", "csg", n0, pop);
+          const cs = pop.filter(soCarNeed).map((x) => x.csg / x.csa);
+          rows.push([so, "Career % (min. 10 attempts)", `${pct(p.csg / p.csa)} (${p.csg} of ${p.csa})`, soCarNeed(p) ? rankOf(cs, p.csg / p.csa) : null, soCarNeed(p) ? rankOf(pop.filter((x) => x.grp === p.grp && soCarNeed(x)).map((x) => x.csg / x.csa), p.csg / p.csa) : null]);
+        }
       } else {
         add(season, "Games played", "gp", n0, sea); add(season, "Wins", "w", n0, sea);
         add(season, `Save % (min. ${qual} GP)`, "sv", (v) => v.toFixed(3).replace(/^0/, ""), sea, false, (x) => x.gp >= qual);
         add(season, `Goals-against average (min. ${qual} GP)`, "gaa", (v) => v.toFixed(2), sea, true, (x) => x.gp >= qual);
         add(season, "Shutouts", "so", n0, sea); add(season, "Point shares", "ps", f1, sea);
+        if (p.csoa) {
+          const so = "Shootouts", s3 = (v) => v.toFixed(3).replace(/^0/, ""), cs = pop.filter(gSoCarNeed).map((x) => x.csos / x.csoa), cr = gSoCarNeed(p) ? rankOf(cs, p.csos / p.csoa) : null;
+          if (p.soa) { add(so, "Wins this season", "sow", n0, sea); rows.push([so, "Record this season", `${p.sow}-${p.sol}`, null, null]); rows.push([so, "Saves this season", `${p.sos} of ${p.soa}`, null, null]); }
+          add(so, "Career wins (active goalies)", "csow", n0, pop);
+          rows.push([so, "Career save % (min. 30 shots)", `${s3(p.csos / p.csoa)} (${p.csos} of ${p.csoa})`, cr, cr]);
+        }
       }
     }
     const car = "Career (active players)";
@@ -608,6 +665,18 @@
       add(sec, "Power play %", T.pp, all("pp"), pct); add(sec, "Penalty kill %", T.pk, all("pk"), pct);
       add(sec, "Shots for per game", T.sfpg, all("sfpg"), (v) => v.toFixed(1)); add(sec, "Shots against per game (fewest first)", T.sapg, all("sapg"), (v) => v.toFixed(1), true);
       add(sec, "Faceoff %", T.fo, all("fo"), pct); add(sec, "Shutouts", T.so, all("so"), String);
+      if (T.hitpg != null) {
+        const f1 = (v) => v.toFixed(1), s5 = "Special teams and faceoffs", s6 = "Physical play and puck battles", s7 = "Shootouts";
+        add(s5, "Power-play time per game", T.ppt, all("ppt"), mmss); add(s5, "Power plays per game", T.ppo, all("ppo"), f1);
+        add(s5, "Penalty-kill time per game (least first)", T.pkt, all("pkt"), mmss, true); add(s5, "Times shorthanded per game (fewest first)", T.pko, all("pko"), f1, true);
+        add(s5, "Faceoffs won", T.fow, all("fow"), String); add(s5, "Estimated goals from faceoffs", T.fog, all("fog"), plus1);
+        add(s6, "Hits per game", T.hitpg, all("hitpg"), f1); add(s6, "Blocked shots per game", T.blkpg, all("blkpg"), f1);
+        add(s6, "Takeaways per game", T.tkpg, all("tkpg"), f1); add(s6, "Giveaways per game (fewest first)", T.gvpg, all("gvpg"), f1, true);
+        const tv = Object.values(TST), n = T.sow + T.sol;
+        rows.push([s7, "Record", `${T.sow}-${T.sol}`, n ? rankOf(tv.filter((x) => x.sow + x.sol).map((x) => x.sow / (x.sow + x.sol)), T.sow / n) : null]);
+        if (T.sa) rows.push([s7, "Shooting %", `${pct(T.sg / T.sa, 1)} (${T.sg} of ${T.sa})`, rankOf(tv.filter((x) => x.sa).map((x) => x.sg / x.sa), T.sg / T.sa)]);
+        if (T.sosa) rows.push([s7, "Save %", `${(T.sos / T.sosa).toFixed(3).replace(/^0/, "")} (${T.sos} of ${T.sosa})`, rankOf(tv.filter((x) => x.sosa).map((x) => x.sos / x.sosa), T.sos / T.sosa)]);
+      }
     }
     const s2 = "Outlook";
     add(s2, "Playoff chance", me.playoff, totals.map((x) => x.playoff), pctSmart); add(s2, "Projected points", me.proj, totals.map((x) => x.proj), fmt1);
@@ -1227,8 +1296,40 @@
   }
 
   /* ---------------- Standings & lottery ---------------- */
+  const TCOLS = [
+    { k: "gp", l: "GP", f: String }, { k: "ptpct", l: "Pts%", f: (v) => v.toFixed(3).replace(/^0/, "") },
+    { k: "gfpg", l: "GF/GP", f: (v) => v.toFixed(2) }, { k: "gapg", l: "GA/GP", f: (v) => v.toFixed(2), asc: 1 },
+    { k: "sfpg", l: "SF/GP", f: fmt1 }, { k: "sapg", l: "SA/GP", f: fmt1, asc: 1 },
+    { k: "pp", l: "PP%", f: (v) => pct(v, 1) }, { k: "ppt", l: "PP TOI", f: mmss }, { k: "ppo", l: "PP/GP", f: fmt1 },
+    { k: "pk", l: "PK%", f: (v) => pct(v, 1) }, { k: "pkt", l: "PK TOI", f: mmss, asc: 1 }, { k: "pko", l: "SH/GP", f: fmt1, asc: 1 },
+    { k: "fo", l: "FO%", f: (v) => pct(v, 1) }, { k: "fog", l: "FO goals", f: plus1 },
+    { k: "hitpg", l: "Hits/GP", f: fmt1 }, { k: "blkpg", l: "Blocks/GP", f: fmt1 }, { k: "tkpg", l: "TK/GP", f: fmt1 }, { k: "gvpg", l: "GV/GP", f: fmt1, asc: 1 },
+    { k: "sow", l: "SO W", f: String }, { k: "sol", l: "SO L", f: String, asc: 1 },
+    { k: "sop", l: "SO%", f: (v) => pct(v), get: (x) => ratio(x.sg, x.sa) }, { k: "sosp", l: "SO SV%", f: (v) => v.toFixed(3).replace(/^0/, ""), get: (x) => ratio(x.sos, x.sosa) },
+  ];
+  let tsSort = { k: "ptpct", dir: -1 };
+  const standSeg = () => `<div class="controls"><div class="seg" role="group" aria-label="Show">${[["odds", "Standings and odds"], ["stats", "Team stats"]].map(([v, l]) => `<button data-sview="${v}" aria-pressed="${standView === v}">${l}</button>`).join("")}</div></div>`;
+  const wireStandSeg = () => app.querySelectorAll("[data-sview]").forEach((b) => b.onclick = () => { standView = b.dataset.sview; renderStandings(); });
+  function renderTeamStats() {
+    const get = (c, a) => { const x = TST[a]; const v = c.get ? c.get(x) : x[c.k]; return v == null || !Number.isFinite(v) ? null : v; };
+    const c = TCOLS.find((x) => x.k === tsSort.k), list = D.teams.filter((t) => TST[t.team]);
+    list.sort((a, b) => { if (!c) return cmp(a.name, b.name) * tsSort.dir; const x = get(c, a.team), y = get(c, b.team); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : cmp(x, y) * tsSort.dir; });
+    let prev, r = 0;
+    app.innerHTML = `
+      <h1>Team stats</h1>
+      <p class="lede">This regular season, all 32 teams. Tap a column to sort; the number beside each team is its rank in that column. Tap a team for its page, where every stat shows its NHL rank.</p>
+      ${standSeg()}
+      <div class="tablewrap stats"><table><thead><tr><th class="l sticky1" data-sort="name">Team${c ? "" : tsSort.dir < 0 ? " ↓" : " ↑"}</th>${TCOLS.map((x) => `<th data-sort="${x.k}">${x.l}${tsSort.k === x.k ? (tsSort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
+      <tbody>${list.map((t, i) => { const v = c ? get(c, t.team) : null; if (c && v != null) { if (r === 0 || v !== prev) r = i + 1; prev = v; }
+        return `<tr class="click" data-team="${t.team}"><td class="l sticky1"><div class="teamcell"><b>${esc(t.name)}</b><span>${c && v != null ? "#" + r + " · " : ""}${t.w}-${t.l}-${t.otl}</span></div></td>${TCOLS.map((x) => { const y = get(x, t.team); return `<td class="num">${y == null ? "–" : x.k === (c && c.k) ? `<b>${x.f(y)}</b>` : x.f(y)}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>
+      <p class="small muted">FO goals = estimated goals gained or lost on faceoffs (see Method). Hits, blocks, takeaways (TK) and giveaways (GV) are counted by each rink's scorers, and some count more generously than others. Shootouts are mostly luck over one season. None of these are added to team or player value.</p>`;
+    wireStandSeg();
+    app.querySelectorAll("th[data-sort]").forEach((h) => h.onclick = () => { const k = h.dataset.sort, x = TCOLS.find((y) => y.k === k); tsSort = tsSort.k === k ? { k, dir: -tsSort.dir } : { k, dir: k === "name" || (x && x.asc) ? 1 : -1 }; renderTeamStats(); });
+    app.querySelectorAll("tr[data-team]").forEach((x) => x.onclick = () => { location.hash = "#/team/" + x.dataset.team; });
+  }
   function renderStandings() {
     setTab("standings");
+    if (standView === "stats" && TST && Object.values(TST).some((x) => x.hitpg != null)) return renderTeamStats();
     const rows = D.teams.map((t) => ({ t, top3: t.slot_dist_2027.slice(0, 3).reduce((a, b) => a + b, 0) }));
     const k = standSort.key;
     const ts = (r, key) => (TST && TST[r.t.team] ? TST[r.t.team][key] : null);
@@ -1241,6 +1342,7 @@
     app.innerHTML = `
       <h1>Standings, playoff odds and lottery odds</h1>
       <p class="lede">The rest of the season is simulated ${D.sims.toLocaleString()} times from each team's goal share so far, pulled toward what its current roster is expected to do. "#1 pick" and "Top 3" include the draft lottery.</p>
+      ${TST && Object.values(TST).some((x) => x.hitpg != null) ? standSeg() : ""}
       <div class="tablewrap"><table>
         <thead><tr><th class="num" title="Rank in the sorted column">#</th>${th("team", "Team", "l")}${th("gp", "GP", "hide-sm")}${th("pts", "Pts")}${TST ? th("gf", "GF", "hide-sm") + th("ga", "GA", "hide-sm") + th("gd", "Diff", "hide-sm") + th("pp", "PP%", "hide-sm") + th("pk", "PK%", "hide-sm") : ""}${th("proj_pts", "Proj. pts", "hide-sm")}${th("playoff_prob", "Playoffs")}${th("first_pick_prob", "#1 pick")}${th("top3", "Top 3", "hide-sm")}${th("exp_slot_2027", "Avg. pick", "hide-sm")}</tr></thead>
         <tbody>${rows.map((r) => `<tr class="click" data-team="${r.t.team}">
@@ -1256,6 +1358,7 @@
       renderStandings();
     });
     app.querySelectorAll("tr[data-team]").forEach((r) => r.onclick = () => { location.hash = "#/team/" + r.dataset.team; });
+    wireStandSeg();
   }
 
   /* ---------------- Value chart ---------------- */
@@ -1743,7 +1846,11 @@
       <p>How much these ratings count comes from a test of the site's own projections. For every season from 2016–17 on, the projection model was refit using only earlier seasons, and each team's goal differential one, two, three and four seasons ahead was predicted from its players' projections, with and without their shot-quality ratings. ${(() => { const v = sqVerdict(); if (!v) return ""; const h = (k) => v.test[k] ? `${Math.round(v.test[k].cv_r2.projection * 100)}% → ${Math.round(v.test[k].cv_r2["projection+off+def"] * 100)}%` : "–"; return `Share of the differences between teams explained, projections alone → with shot quality: next season ${h("1")}, two seasons ahead ${h("2")}, three ${h("3")}, four ${h("4")} (each season predicted by a fit on the others; next season's gain holds in ${Math.round(v.both * 100)}% of resamples). With the ratings in, the projection keeps ${Math.round(v.keep * 100)}% of its weight, each expected goal a player adds is worth ${v.wo.toFixed(2)} point shares and each he prevents ${v.wd.toFixed(2)}. So every season of a skater's value is ${Math.round(v.keep * 100)}% of his point-share projection, plus his ratings times his 5-on-5 minutes at those weights, plus a fixed amount per minute played, set so the total across the league doesn't change: value moves between players without changing the scale against picks and prospects. Future seasons use the chance a player his age is still playing. Goalies and prospect-model value aren't changed. The biggest movers are defense-first players (up) and young forwards whose on-ice shot results trail their scoring (down). ${(() => { const t1 = v.test["1"], t4 = v.test["4"], ac = PL.meta.shot_quality.blend.aging_curve; if (!t1 || !t1.aged_ratings || !ac) return ""; return `Young players were checked two ways. Their projections don't earn more weight than anyone else's once shot quality is in (${t1.keep_by_age ? Math.round(t1.keep_by_age.young[0] * 100) + "% for players under 24 vs " + Math.round(t1.keep_by_age.older[0] * 100) + "% for the rest, next season" : "about the same"}). And moving each player's ratings along an age curve (at 21 they improve by about ${ac["21"][0].toFixed(3)} expected goals per 60 a season on offense and ${ac["21"][1].toFixed(3)} on defense, at 29 they fall by about ${Math.abs(ac["29"][0]).toFixed(3)} and ${Math.abs(ac["29"][1]).toFixed(3)}) didn't predict better: next season it helped in only ${Math.round(t1.aged_ratings.share_better * 100)}% of resamples${t4 && t4.aged_ratings ? `, and four seasons ahead it did worse (${Math.round(t4.aged_ratings.share_better * 100)}%)` : ""}. So ratings aren't aged forward.`; })()}`; })()} The test re-runs weekly.</p>
       <p><b>Free agents.</b> "Unsigned now" lists players who played in the NHL last season, have no NHL contract and aren't playing elsewhere this season; anyone whose Wikipedia article says he retired or signed overseas is left out. Their value is what they'd add if signed today. "Free agents 2027" lists contracts that end next summer without an extension.</p>
       <p><b>Fair cap hit</b> comes from what the market paid in deals signed since 2023: a player's share of the cap is fit to his projected value per season over the next three seasons (plus a younger-player term, since RFAs sign for less). <b>Surplus</b> is fair minus actual over the rest of the contract (later seasons count 10% less each), and the contract grade is that surplus as a share of what's left on the deal. Players whose deals end next summer get a <b>projected next contract</b> on the 2027–28 cap of $113.5M. Cap limits: $104M in 2026–27 and $113.5M in 2027–28, as set by the league and players' association, and $127.5M projected for 2028–29.</p>
-      <h2>6. Who owns each pick</h2>
+      <h2>6. Faceoffs, hits, special-teams time and shootouts</h2>
+      <p>These stats come straight from the NHL's feed and are shown with ranks, but <b>none of them are added to trade value</b>. What a faceoff win or a takeaway leads to already shows up, at least in part, in goals and in the on-ice shot results behind the Off xG and Def xG ratings, so adding them would count the same thing twice.</p>
+      <p><b>Estimated goals from faceoffs</b> puts draws on the goal scale. Schuckers, Pasquali and Curro (<a href="https://www.statsportsconsulting.com/wp-content/uploads/FaceoffAnalysis12-12.pdf" target="_blank" rel="noopener">2012</a>) followed the 20 seconds after 211,372 NHL faceoffs and found that it takes about 102 more wins than losses to gain one goal at even strength, and about 41 when either team is on the power play (76.5 over all draws). So a player's estimate is his wins minus losses at even strength divided by 101.6, plus his wins minus losses on special teams divided by 40.9. It's small: the best centres gain a few goals a season, and a team that won 60% of its draws instead of 50% would gain about 12. It treats every win the same, so it misses where on the ice the draw was and whether it was won cleanly.</p>
+      <p><b>Hits, blocks, takeaways and giveaways</b> are judged by each rink's scorers, and some rinks count more generously than others, so compare teammates more confidently than players on different teams. Giveaways pile up for players who have the puck a lot. <b>Shootouts</b> decide standings points but come down to a handful of attempts, so one season's record says little about skill; career numbers are shown too.</p>
+      <h2>7. Who owns each pick</h2>
       <p>Traded picks are moved to their current owner using public trade records as of ${new Date(D.ownership_as_of + "T12:00:00Z").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}. Conditional picks are settled inside each simulated season. Conditions modeled:</p>
       <ul>${D.conditions.map((c) => `<li class="small">${esc(c)}</li>`).join("")}</ul>
       <h2>Limits</h2>
@@ -1780,6 +1887,16 @@
     "#1 pick": "Chance of winning the first overall pick (lottery included)", "Top 3": "Chance of a top-3 pick (lottery included)", "Avg. pick": "Average 2027 draft slot across the simulations",
     "Off xG": "Offensive impact at 5-on-5: expected goals for per 60 minutes above average, adjusted for linemates and opponents (last 3 seasons). Counted in value.",
     "Def xG": "Defensive impact at 5-on-5: expected goals against prevented per 60 minutes, adjusted for linemates and opponents (last 3 seasons). Counted in value.",
+    "PP TOI": "Power-play ice time per game (minutes:seconds)", "PK TOI": "Penalty-kill (shorthanded) ice time per game (minutes:seconds)",
+    Hits: "Hits this season", Blocks: "Opponents' shots he blocked", TK: "Takeaways: took the puck from an opponent", GV: "Giveaways: lost the puck to an opponent by his own play (players who carry the puck most have the most)",
+    FOW: "Faceoffs won", FO: "Faceoffs taken", "FO%": "Share of faceoffs won",
+    "FO goals": "Estimated goals gained or lost on faceoffs this season: wins minus losses, at 101.6 extra wins per goal at even strength and 40.9 on power plays and penalty kills (Schuckers, Pasquali and Curro's study of 211,372 NHL faceoffs). Not added to value.",
+    "SO G": "Shootout goals (they don't count in a player's season goals)", "SO Att": "Shootout attempts", "SO%": "Share of shootout attempts scored. Mostly luck over one season.",
+    "Car SO G": "Career shootout goals", "Car SO%": "Share of career shootout attempts scored (ranked from 10 attempts)",
+    "SO W": "Shootout wins", "SO L": "Shootout losses", "SO saves": "Shootout attempts stopped", "SO shots": "Shootout attempts faced", "SO SV%": "Share of shootout attempts stopped. Mostly luck over one season.",
+    "Car SO W": "Career shootout wins", "Car SO L": "Career shootout losses", "Car SO SV%": "Share of career shootout attempts stopped (ranked from 30 shots)",
+    "Pts%": "Share of available standings points won", "GF/GP": "Goals for per game", "GA/GP": "Goals against per game", "SF/GP": "Shots on goal for per game", "SA/GP": "Shots on goal against per game",
+    "PP/GP": "Power plays per game", "SH/GP": "Times shorthanded per game", "Hits/GP": "Hits per game", "Blocks/GP": "Opponents' shots blocked per game", "TK/GP": "Takeaways per game", "GV/GP": "Giveaways per game",
     "SQ adj": "How much 5-on-5 shot quality changed his on-ice value compared with point shares alone", "PS 25–26": "Point shares last season", "Fair cap hit": "What his projected value would cost on today's market",
   };
   const cellKey = (td) => {

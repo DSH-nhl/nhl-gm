@@ -78,6 +78,41 @@ def main():
                     bad.append(f'{p["name"]}: site {p["gp"]} GP {p.get("pts")} P vs NHL {r["gamesPlayed"]} GP {r["points"]} P')
     check(f"Player stats match the NHL ({n} players compared, within two games)", not bad, "; ".join(bad[:12]) or "all match")
 
+    # 3b. faceoffs, hits, blocks, giveaways, takeaways, PP/PK time and shootouts vs the NHL
+    q = f"?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2"
+    by = lambda rep: {r["playerId"]: r for r in get(f"{S}/{rep}{q}")["data"]}
+    rt, fo, ti, so, gso = by("skater/realtime"), by("skater/faceoffwins"), by("skater/timeonice"), by("skater/shootout"), by("goalie/shootout")
+    bad, n = [], 0
+    for p in players:
+        if p["grp"] == "G":
+            r = gso.get(p["id"])
+            if r and r["shootoutShotsAgainst"] and p["gp"]:
+                n += 1
+                if abs(r["shootoutSaves"] - p.get("sos", 0)) > 8 or abs(r["shootoutWins"] - p.get("sow", 0)) > 1:
+                    bad.append(f'{p["name"]}: shootouts site {p.get("sow")} W, {p.get("sos")} saves vs NHL {r["shootoutWins"]} W, {r["shootoutSaves"]} saves')
+            continue
+        a, b, c, d = (x.get(p["id"]) for x in (rt, fo, ti, so))
+        if not (a and b and c and d and p["gp"]):
+            continue
+        n += 1
+        if p.get("hit") is None:
+            bad.append(f'{p["name"]}: no hits, blocks or ice time on the site')
+            continue
+        # allow about two games of play between the site's update and now
+        pairs = [("hits", p["hit"], a["hits"], 14), ("blocks", p["blk"], a["blockedShots"], 12), ("giveaways", p["gv"], a["giveaways"], 10),
+                 ("takeaways", p["tk"], a["takeaways"], 8), ("faceoffs won", p.get("fow", 0), b["totalFaceoffWins"], 40),
+                 ("faceoffs taken", p.get("fot", 0), b["totalFaceoffs"], 70), ("shootout goals", p.get("sg", 0), d["shootoutGoals"], 2),
+                 ("PP min/game", p["ppt"], c["ppTimeOnIcePerGame"] / 60, 8 / max(1, p["gp"])), ("PK min/game", p["pkt"], c["shTimeOnIcePerGame"] / 60, 8 / max(1, p["gp"]))]
+        off = [f"{lab} site {x:g} vs NHL {y:g}" for lab, x, y, tol in pairs if abs(x - y) > tol]
+        if off:
+            bad.append(f'{p["name"]}: ' + ", ".join(off))
+    check(f"Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL ({n} players)", not bad, "; ".join(bad[:10]) or "all match")
+    tj = json.loads((DOCS / "teams.json").read_text())["teams"].values()
+    fog, sw, sl = sum(t.get("fog", 0) for t in tj), sum(t.get("sow", 0) for t in tj), sum(t.get("sol", 0) for t in tj)
+    won, taken = sum(t.get("fow", 0) for t in tj), sum(t.get("fot", 0) for t in tj)
+    check("League faceoffs and shootouts balance (every win is someone's loss)", taken > 0 and abs(2 * won - taken) <= 80 and abs(fog) < 1 and abs(sw - sl) <= 1,
+          f"{won} won of {taken} taken by all teams, estimated goals net {fog:+.2f}, shootouts {sw} won / {sl} lost")
+
     # 4. rosters: every NHL-roster player on the site is on that team's roster today
     bad = []
     on_team = {}

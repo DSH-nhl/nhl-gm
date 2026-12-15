@@ -62,6 +62,7 @@ B0, B1, B2 = json.loads(_curve_file.read_text())["coef"] if _curve_file.exists()
 # in force since 2022, counts only draws that moved a team up).
 # 2023 CHI 3->1; 2024 none (SJS and CHI won at their own spots);
 # 2025 NYI 10->1, UTA 14->4; 2026 TOR 5->1, SJS 9->2.
+TRADE_DEADLINE = "2027-03-01"     # 2026-27 trade deadline (announced July 2026)
 LOTTERY_ADVANCES = {2023: {"CHI"}, 2024: set(), 2025: {"NYI", "UTA"}, 2026: {"TOR", "SJS"}}
 
 
@@ -137,8 +138,10 @@ def load():
     for a, lst in sc["teams"].items():
         for g in lst:
             if g["type"] == 2 and g["state"] not in ("OFF", "FINAL"):
-                games[g["id"]] = (g["home"], g["away"])
-    return st, teams, sorted(games.values()), sc
+                games[g["id"]] = (g["home"], g["away"], g["date"])
+    rows = sorted(games.values())
+    sc["left"] = [d for _, _, d in rows]                 # date of each remaining game, same order
+    return st, teams, [(h, a) for h, a, _ in rows], sc
 
 
 def roster_prior():
@@ -382,7 +385,10 @@ def main():
         season=sc["season"],
         sims=N_SIMS,
         # for the trade builder's in-browser re-simulation of this season
-        sim=dict(games=[list(g) for g in games], rw={a: teams[a]["rw"] for a in teams}),
+        # (dates: GM mode plays the games in order, with other teams' trades along the way)
+        sim=dict(games=[list(g) for g in games], rw={a: teams[a]["rw"] for a in teams},
+                 day0=min(sc["left"], default=None), days=[(dt.date.fromisoformat(d) - dt.date.fromisoformat(min(sc["left"]))).days for d in sc["left"]],
+                 deadline=TRADE_DEADLINE),
         settings=dict(k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
                       rho=RHO, discount=DISCOUNT, remaining_games=len(games)),
         conditions=[c["text"] for c in own_mod.CONDITIONS],
