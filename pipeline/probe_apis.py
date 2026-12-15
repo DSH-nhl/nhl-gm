@@ -91,6 +91,24 @@ def main():
                     print(json.dumps(d["data"][0]))
             except Exception as e:  # noqa: BLE001
                 print("=" * 30, rep, "ERR", repr(e))
+    if "tradehist" in groups:
+        # past seasons' trade lists (Wikipedia, CC BY-SA), to calibrate how many trades GM mode's league makes
+        import base64
+        import gzip
+        for y in (2021, 2022, 2023, 2024, 2025):
+            title = f"{y}\u2013{str(y + 1)[2:]} NHL transactions"
+            url = ("https://en.wikipedia.org/w/api.php?action=parse&prop=wikitext&formatversion=2&format=json&redirects=1&page="
+                   + urllib.parse.quote(title))
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                    wt = json.load(r)["parse"]["wikitext"]
+            except Exception as e:  # noqa: BLE001
+                print("ERR", title, repr(e))
+                continue
+            b = base64.b64encode(gzip.compress(wt.encode(), 9)).decode()
+            print("TITLE", y, len(wt), len(b))
+            for i in range(0, len(b), 8000):
+                print(f"B64 {y} {b[i:i + 8000]}")
     if "oldpbp" in groups:
         for gid in (2016020500, 2018020500, 2019020500):
             url = f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play"
