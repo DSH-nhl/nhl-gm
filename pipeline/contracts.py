@@ -33,6 +33,7 @@ OUT = ROOT / "data" / "derived" / "contracts.json"
 UA = {"User-Agent": "nhl-gm fan project (https://github.com/DSH-nhl/nhl-gm; non-commercial)"}
 CUR_START = 2026                    # the 2026-27 season
 ELC_CAP_HIT = 0.975                 # $M: entry-level maximum, used when no figure is given
+DEBUG = False
 
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
@@ -89,8 +90,12 @@ def money(m):
 
 
 def sentences(text):
-    text = re.sub(r"\s+", " ", text)
-    return re.split(r"(?<=[.!?])\s+(?=[A-Z\"'])", text)
+    out = []
+    for para in text.split("\n"):
+        para = re.sub(r"\s+", " ", para).strip()
+        if para:
+            out += re.split(r"(?<=[.!?])\s+(?=[A-Z\"'])", para)
+    return out
 
 
 def find_contracts(text):
@@ -107,7 +112,7 @@ def find_contracts(text):
             if ym and ("contract" not in s.lower()):
                 last_date = (int(ym[-1]), None)
         low = s.lower()
-        if "contract" not in low and "extension" not in low and " deal" not in low:
+        if "contract" not in low and "extension" not in low and " deal" not in low and " pact" not in low:
             continue
         if not re.search(r"sign|agree|re-sign|extension|inked", low):
             continue
@@ -117,12 +122,13 @@ def find_contracts(text):
             y = ym.group("years")
             years = int(y) if y.isdigit() else NUM.get(y)
         aav = None
-        am = re.search(r"average annual value[^$]{0,30}" + MONEY_RE, s, re.I)
+        am = re.search(r"(?:average annual (?:value|salary)|annual average|AAV|cap hit|cap charge)[^$]{0,30}" + MONEY_RE, s, re.I) \
+            or re.search(MONEY_RE + r"\s*(?:per (?:season|year)|annually|a (?:season|year)|AAV|average annual)", s, re.I)
         if am:
             aav = money(am)
         total = None
         for mm in re.finditer(MONEY_RE, s, re.I):
-            if am and mm.start() == am.start("amt") - 1:
+            if am and am.start("amt") - 3 <= mm.start() <= am.start("amt"):
                 continue
             v = money(mm)
             if v and (total is None):
@@ -164,7 +170,8 @@ def start_season(date):
 
 
 def best_contract(found):
-    """Latest-dated contract that hasn't expired."""
+    """The contract in force this season (latest signed one covering it), plus
+    a later extension if one has been signed. None if nothing current."""
     good = []
     for c in found:
         st = start_season(c["date"])
@@ -173,12 +180,18 @@ def best_contract(found):
         end = st + c["years"] - 1                    # start year of the last season
         if end < CUR_START:
             continue
-        c = dict(c, start=st, end=end)
-        good.append(c)
+        good.append(dict(c, start=st, end=end))
     if not good:
         return None
-    good.sort(key=lambda c: (c["date"][0], c["date"][1] or 6, c["pos"]))
-    return good[-1]
+    key = lambda c: (c["date"][0], c["date"][1] or 6, c["pos"])
+    good.sort(key=key)
+    now = [c for c in good if c["start"] <= CUR_START <= c["end"]]
+    cur = now[-1] if now else None
+    later = [c for c in good if c["start"] > CUR_START]
+    nxt = later[-1] if later else None
+    if cur and nxt:
+        return dict(cur, ext=nxt)
+    return cur or dict(nxt, future_only=True)
 
 
 def main():
@@ -199,23 +212,40 @@ def main():
     out = {}
     todo = [(pid, titles[pid]) for pid in sorted(want) if pid in titles]
 
+    misses = []
+    texts = {}
+
     def work(item):
         pid, title = item
         try:
             text, rev = article_text(title)
         except Exception as e:  # noqa: BLE001
-            return pid, title, None, str(e)
+            return pid, title, None, None
         c = best_contract(find_contracts(text))
+        if DEBUG and not c:
+            texts[pid] = [x[:200] for x in sentences(text) if re.search(r"contract|extension|deal", x, re.I)][-4:]
         return pid, title, c, rev
 
     with cf.ThreadPoolExecutor(max_workers=4) as ex:
         for n, (pid, title, c, rev) in enumerate(ex.map(work, todo)):
             if c:
-                out[str(pid)] = {"aav": c["aav"], "years": c["years"], "start": c["start"], "end": c["end"],
-                                 "elc": c["elc"], "signed": f'{c["date"][0]}-{c["date"][1] or 0:02d}',
-                                 "wiki": title, "text": c["text"]}
+                rec = {"aav": c["aav"], "years": c["years"], "start": c["start"], "end": c["end"],
+                       "elc": c["elc"], "signed": f'{c["date"][0]}-{c["date"][1] or 0:02d}',
+                       "wiki": title, "text": c["text"][:200]}
+                if c.get("future_only"):
+                    rec["future_only"] = True        # only a deal starting later was found
+                if c.get("ext"):
+                    e = c["ext"]
+                    rec["ext"] = {"aav": e["aav"], "years": e["years"], "start": e["start"], "end": e["end"],
+                                  "signed": f'{e["date"][0]}-{e["date"][1] or 0:02d}'}
+                out[str(pid)] = rec
+            elif DEBUG and len(misses) < 60 and rev is not None:
+                misses.append(pid)
             if n % 200 == 0:
                 print(" ", n, "/", len(todo), flush=True)
+    if DEBUG:
+        for pid in misses[:40]:
+            print("MISS", pid, titles.get(pid), texts.get(pid))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
         "generated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
@@ -225,4 +255,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    DEBUG = "--debug" in sys.argv
     main()

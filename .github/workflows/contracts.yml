@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Contracts from Wikipedia
-        run: python pipeline/contracts.py
+        run: python pipeline/contracts.py --debug
       - name: Commit
         run: |
           git config user.name "nhl-gm data bot"
