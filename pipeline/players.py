@@ -185,7 +185,8 @@ CAP = {2023: 83.5, 2024: 88.0, 2025: 95.5, 2026: 104.0, 2027: 113.5, 2028: 127.5
 LEAGUE_MIN = 0.775
 
 
-UFA_KEEP = 0.5          # chance a team keeps a player who reaches unrestricted free agency
+UFA_KEEP = 0.5          # fallback chance a team keeps a player who reaches unrestricted free agency
+KEEP_MIN, KEEP_MAX = 0.3, 0.9   # the measured re-sign chance is kept inside these bounds
 UFA_AGE = 27            # a player whose deal ends at this age or older is an unrestricted free agent
 PICK_CONTROL_SEASONS = 9   # seasons after the draft until a draftee typically reaches UFA age
 UNKNOWN_TERM = 2        # seasons assumed left on a contract that couldn't be found
@@ -224,6 +225,53 @@ def apply_overrides(C):
                         "signed": signed_ym(e["signed"]), "src": "verified", "url": e["source"]}
         if c:
             C[k] = c
+
+
+def norm_team(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode()
+    return "Utah" if t in ("Arizona Coyotes", "Utah Hockey Club", "Utah Mammoth") else t
+
+
+def measure_keep(C, players_raw, out):
+    """How often a veteran (27+) re-signs with the team he was playing for, as a
+    function of his value: logistic fit on every veteran deal signed since 2023.
+    Players who left the NHL aren't in the data, so depth players' rates are if
+    anything a little high."""
+    by_id = {r["id"]: r for r in out}
+    xs, ys = [], []
+    for k, c in C.items():
+        if c.get("elc") or c.get("aav") is None or c.get("future_only") or not c.get("signed"):
+            continue
+        y, m = (int(v) for v in (c["signed"] + "-0").split("-")[:2])
+        p, r = players_raw.get(k), by_id.get(int(k))
+        if y < 2023 or not p or not r or not p.get("birth"):
+            continue
+        if (dt.date(y, max(m, 1), 15) - dt.date.fromisoformat(p["birth"])).days / 365.25 < 27:
+            continue
+        prev_sid = y * 10001 + 1 if m >= 10 else (y - 1) * 10001 + 1
+
+        def team_in(sid):
+            recs = [x for x in p["seasons"] if x["league"] == "NHL" and x["season"] == sid and x["type"] == 2]
+            return norm_team(max(recs, key=lambda x: x.get("seq", 0)).get("team")) if recs else None
+        before, after = team_in(prev_sid), team_in(c["start"] * 10001 + 1)
+        if before and after:
+            xs.append(r["value"])
+            ys.append(1.0 if before == after else 0.0)
+    if len(xs) < 80:
+        return None
+    X = np.column_stack([np.ones(len(xs)), np.array(xs) / 10.0]); y = np.array(ys); b = np.zeros(2)
+    for _ in range(25):                                      # Newton steps for a logistic fit
+        pr = 1 / (1 + np.exp(-X @ b))
+        H = X.T @ (X * (pr * (1 - pr))[:, None]) + 1e-6 * np.eye(2)
+        b = b + np.linalg.solve(H, X.T @ (y - pr))
+    return {"a": round(float(b[0]), 4), "b10": round(float(b[1]), 4), "n": len(xs), "rate": round(float(y.mean()), 3)}
+
+
+def keep_prob(fit, v):
+    if not fit:
+        return UFA_KEEP
+    return float(min(KEEP_MAX, max(KEEP_MIN, 1 / (1 + math.exp(-(fit["a"] + fit["b10"] * v / 10.0))))))
 
 
 def add_contracts(out, players_raw, played=0.0):
@@ -306,6 +354,10 @@ def add_contracts(out, players_raw, played=0.0):
                    if r["status"] == "roster" and r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"))
     p_med = max(projs[len(projs) // 2], 0.5) if projs else 2.0
     k_share = max((float(beta @ [1.0, p_med, p_med ** 2, 0.0]) - LEAGUE_MIN / cap_for(cur)) / p_med, 0.004)
+    keep_fit = measure_keep(C, players_raw, out)
+    # draft picks: share of production at UFA age that teams keep (production-weighted)
+    vets = [r["value"] for r in out if 26 <= r["age"] < 31 and r["value"] > 0 and r["status"] == "roster"]
+    pick_keep = sum(v * keep_prob(keep_fit, v) for v in vets) / sum(vets) if vets else UFA_KEEP
     for r in out:
         s_vec = list(r["s"])
         fair_pct = lambda n: max(float(beta @ [1.0, proj_from(r, n), proj_from(r, n) ** 2, 1.0 if r["age"] + n < 26 else 0.0]),
@@ -330,7 +382,7 @@ def add_contracts(out, players_raw, played=0.0):
             ctlf = max(UNKNOWN_TERM, n27)                        # contract length unknown: assume two seasons
         else:
             ctlf = n27                                           # unsigned prospect: team holds his rights until UFA age
-        ctlw = UFA_KEEP
+        ctlw = keep_prob(keep_fit, r["value"])                   # better players re-sign more often
         n_max = max(len(s_vec), len(cs))
         s_vec += [0.0] * (n_max - len(s_vec))
         cs += [0.0] * (n_max - len(cs))
@@ -340,9 +392,10 @@ def add_contracts(out, players_raw, played=0.0):
         r["value"] = round(new, 2)
         if any(abs(x) >= 0.005 for x in cs):
             r["cs"] = trim([round(x, 2) for x in cs])
-        r["ctlf"] = ctlf
+        r["ctlf"], r["ctlw"] = ctlf, round(ctlw, 3)
     return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
-            "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP}
+            "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP,
+            "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3)}
 
 
 def mins_toi(r):
@@ -455,8 +508,8 @@ def main():
         # expected rate for the rest of this season (82-game scale)
         had_recent = any(hist.get(s, {}).get("gp", 0) > 0 for s in (LAST_FULL, 20242025, 20232024))
         if had_recent:
-            w0, g0, _ = pm.features(hist, LAST_FULL, pm.age_at(p["birth"], LAST_FULL))
-            e1 = float(pm.predict(nxt_models, grp, w0, g0, pm.age_at(p["birth"], LAST_FULL))[0, 0])
+            w0, g0, h0 = pm.features(hist, LAST_FULL, pm.age_at(p["birth"], LAST_FULL))
+            e1 = float(pm.predict(nxt_models, grp, w0, g0, pm.age_at(p["birth"], LAST_FULL), h0)[0, 0])
             # update with this season's games (each game counts like 1/R_GAMES of the prior)
             if gp_cur:
                 pg = (ps_cur + R_GAMES * e1 / 82) / (gp_cur + R_GAMES)
@@ -480,8 +533,8 @@ def main():
         gpf_t = gpf_cur * f + avail_rest * (1 - f)
         h2 = dict(hist)
         h2[CUR] = {"ps82": ps82_t, "gpf": gpf_t, "gp": gp_cur}
-        wps, wgp, _ = pm.features(h2, CUR, pm.age_at(p["birth"], CUR))
-        P = pm.predict(models, grp, wps, wgp, pm.age_at(p["birth"], CUR))[0]   # 2027-28 onward
+        wps, wgp, hr = pm.features(h2, CUR, pm.age_at(p["birth"], CUR))
+        P = pm.predict(models, grp, wps, wgp, pm.age_at(p["birth"], CUR), hr)[0]   # 2027-28 onward
         rest = (1 - f) * e_rest * scale
         fut = [float(P[n]) * scale for n in range(HORIZON)]
         seasons_nhl = np.array([rest] + fut)                         # index 0 = rest of this season
@@ -585,6 +638,12 @@ def main():
         out.append(rec)
 
     contract_model = add_contracts(out, players, f)
+    if contract_model and contract_model.get("pick_keep"):
+        pk = contract_model["pick_keep"]
+        ctl = np.array([1.0 if j < PICK_CONTROL_SEASONS else pk for j in range(1, shares.shape[1] + 1)])
+        timing["shares"] = (shares * ctl).round(5).tolist()
+        timing["ufa_keep"] = pk
+        (DERIVED / "pick_timing.json").write_text(json.dumps(timing))
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

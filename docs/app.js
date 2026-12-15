@@ -44,7 +44,7 @@
   const UFA_KEEP = () => (PL.meta.contracts && PL.meta.contracts.ufa_keep != null ? PL.meta.contracts.ufa_keep : 0.5);
   const pVal = (p, mode) => {
     if (mode === "bal") return p.value;
-    const cs = p.cs || [], n = Math.max(p.s.length, cs.length), cf = p.ctlf != null ? p.ctlf : 99, k = UFA_KEEP();
+    const cs = p.cs || [], n = Math.max(p.s.length, cs.length), cf = p.ctlf != null ? p.ctlf : 99, k = p.ctlw != null ? p.ctlw : UFA_KEEP();
     let a = 0;
     for (let i = 0; i < n; i++) a += MODES[mode].w(i) * ((p.s[i] || 0) * (i >= cf ? k : 1) + (cs[i] || 0));
     return a;
@@ -528,7 +528,7 @@
       <div class="small" style="margin-top:4px">Fair cap hit today: <b>${money(p.fair)}</b>${p.cgrade ? ` · Contract grade <b>${p.cgrade}</b> (surplus ${p.surplus > 0 ? "+" : ""}${p.surplus.toFixed(1)}M over the deal)` : ""}${p.next_aav && !p.ext ? ` · Projected next contract: <b>${money(p.next_aav)}</b>` : ""}</div>
       <div class="small muted" style="margin-top:4px">${contractSource(p)}</div>
       ${p.cs ? `<div class="small" style="margin-top:10px"><b>What the contract does to his trade value, by season</b> (above zero: he's paid less than his play is worth that season; below: more)</div><div class="chart">${contractChart(p)}</div>` : ""}
-      ${p.ctlf != null && p.pvalue != null ? `<div class="small muted">${p.ctlf <= 0 ? "He can already leave as a free agent, so every season counts half." : `His team controls him through ${seasonLabel(2025 + p.ctlf)}${p.exp && 2025 + p.ctlf >= p.exp ? " (restricted free agency after this deal)" : ""}; after that he can leave as a UFA, so later seasons count half in his trade value.`}</div>` : ""}</div>`;
+      ${p.ctlf != null && p.pvalue != null ? `<div class="small muted">${p.ctlf <= 0 ? `He can already leave as a free agent, so every season counts ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.` : `His team controls him through ${seasonLabel(2025 + p.ctlf)}${p.exp && 2025 + p.ctlf >= p.exp ? " (restricted free agency after this deal)" : ""}; after that he can leave as a UFA, so later seasons count ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.`}</div>` : ""}</div>`;
   }
 
   function renderPlayer(id) {
@@ -612,6 +612,50 @@
     if (!team) return null;
     return teamAssets(team).find((x) => x.kind + x.id === code) || null;
   }
+  // expected value an asset adds in each season from this one on (no discount; contracts and
+  // free-agency risk included), used for the trade builder's season-by-season chart
+  function assetSeasons(team, code, N) {
+    const x = assetById(team, code), out = new Array(N).fill(0);
+    if (!x) return out;
+    if (x.kind === "p") {
+      const p = PBY[+x.id], cs = p.cs || [], cf = p.ctlf != null ? p.ctlf : 99, k = p.ctlw != null ? p.ctlw : UFA_KEEP();
+      for (let n = 0; n < N; n++) out[n] = (p.s[n] || 0) * (n >= cf ? k : 1) + (cs[n] || 0);
+      return out;
+    }
+    const tm = D.timing, scale = tm.season_games / 82;
+    x.rows.forEach((r) => {
+      const pk = Math.min(224, Math.max(1, Math.round(r.avg_overall)));
+      let ti = tm.tiers.findIndex(([a, b]) => pk >= a && pk <= b);
+      if (ti < 0) ti = tm.tiers.length - 1;
+      const per = r.value / PF.bal[r.year][pk];
+      tm.shares[ti].forEach((sh, j) => { const n = j + 1 + r.year - tm.first_draft; if (n < N) out[n] += per * scale * sh; });
+    });
+    return out;
+  }
+  function tradeChart() {
+    const N = 8, sum = (team, codes) => codes.reduce((acc, c) => { const v = assetSeasons(team, c, N); return acc.map((a, i) => a + v[i]); }, new Array(N).fill(0));
+    const getsA = sum(TS.b, TS.gb), getsB = sum(TS.a, TS.ga);
+    const W = chartW(), H = W < 500 ? 210 : 240, m = { l: 34, r: 8, t: 14, b: 30 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const all = getsA.concat(getsB), lo = Math.min(0, ...all), hi = Math.max(1, ...all), span = (hi - lo) * 1.15;
+    const top = hi + (span - (hi - lo)) * 0.7, y = (v) => m.t + ((top - v) / span) * ih;
+    const step = span > 30 ? 10 : span > 12 ? 4 : span > 6 ? 2 : 1;
+    const gw = iw / N, bw = Math.min(26, gw * 0.36);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Value each team gets by season">`;
+    for (let v = Math.ceil((top - span) / step) * step; v <= top; v += step) s += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><g class="axis"><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text></g>`;
+    if (lo < 0) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink-2)" stroke-width="1"/>`;
+    const bar = (v, x, col, who, n) => `<rect x="${x}" y="${y(Math.max(v, 0))}" width="${bw}" height="${Math.max(1, Math.abs(y(v) - y(0)))}" rx="3" fill="${col}"><title>${esc(who)} gets in ${seasonLabel(2026 + n)}: ${fmt1(v)}</title></rect>`;
+    for (let n = 0; n < N; n++) {
+      const cx = m.l + n * gw + gw / 2;
+      s += bar(getsA[n], cx - bw - 1, "var(--s1)", team(TS.a).name, n) + bar(getsB[n], cx + 1, "var(--s2)", team(TS.b).name, n);
+      s += `<g class="axis"><text x="${cx}" y="${H - 10}" text-anchor="middle">${n === 0 ? (W < 500 ? "Rest" : "Rest 26–27") : (W < 500 ? "'" + String(26 + n) : String(26 + n) + "–" + String(27 + n))}</text></g>`;
+    }
+    s += "</svg>";
+    const key = (col, name, arr) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><i style="width:12px;height:12px;border-radius:3px;background:${col};display:inline-block"></i>${esc(name)} gets (${fmt1(arr.reduce((a, b) => a + b, 0))} total)</span>`;
+    return `<div class="small" style="margin:4px 0 6px">${key("var(--s1)", team(TS.a).name, getsA)}${key("var(--s2)", team(TS.b).name, getsB)}</div><div class="chart">${s}</div>
+      <details class="tableview"><summary>Show as table</summary><div class="tablewrap"><table><thead><tr><th class="l">Season</th><th>${esc(TS.a)} gets</th><th>${esc(TS.b)} gets</th></tr></thead><tbody>
+      ${getsA.map((v, n) => `<tr><td class="l">${n === 0 ? "Rest of 2026–27" : seasonLabel(2026 + n)}</td><td class="num">${fmt1(v)}</td><td class="num">${fmt1(getsB[n])}</td></tr>`).join("")}</tbody></table></div></details>`;
+  }
   function sideSum(team, codes, mode) {
     return packageValue(codes.map((c) => assetById(team, c)).filter(Boolean).map((x) => x.val(mode)));
   }
@@ -687,12 +731,15 @@
           return `<div class="small" style="margin-top:10px"><b>Cap check (estimated):</b><br>${line(TS.a, ca, sb, sa)}<br>${line(TS.b, cb, sa, sb)}</div>`;
         })()}
         ${even}
+        <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
+        <div class="small muted">Expected point shares above replacement each season, with contracts and free-agency risk counted (before the quality-over-quantity adjustment). A win-now team weights the left side most; a rebuilding team, the right.</div>
+        ${tradeChart()}
         <p style="margin:12px 0 0"><button class="more" id="share">Copy link to this trade</button> <span class="small muted" id="shared"></span></p>
       </div>`;
     }
     app.innerHTML = `
       <h1>Build a trade</h1>
-      <p class="lede">Pick two teams and what each one sends. Each team's side is graded with its own team type: a contender counts this season and next the most, a rebuilding team counts the future most, so both teams can come out ahead. Cap hits come from Wikipedia and some are estimated, so the cap check is a guide, not the league's official number.</p>
+      <p class="lede">Pick two teams and what each one sends. Each team's side is graded with its own team type: a contender counts this season and next the most, a rebuilding team counts the future most, so both teams can come out ahead. Cap hits come from team announcements, reports and Wikipedia, and some are estimated, so the cap check is a guide, not the league's official number.</p>
       <div class="tgrid">${side("a")}${side("b")}</div>
       ${result}
       <p class="small muted">Quality over quantity: on each side the best piece counts in full, the 2nd 80%, the 3rd 65%, the 4th 55% and the rest about half, so a pile of small pieces can't add up to a star. Grades compare what a team gets with what it gives, in its own team-type value, as a share of the bigger side plus 10: within ±5% is Fair (B); +5% Slight win (B+), +15% Win (A), +30% Big win (A+), and the same steps down to F.</p>`;
@@ -1030,7 +1077,7 @@
       <h2>5. Contracts and the cap</h2>
       <p>Every cap hit comes from one of four places, best first, and each player's page says which: (1) <b>checked by hand</b> (✓) against the team's announcement or a major outlet, for the most valuable players and every correction; (2) the <b>team's own announcement</b>, found through the signings table in Wikipedia's team-season article, which also gives the term and whether the deal starts next season; (3) the player's <b>Wikipedia article</b> (linked to his NHL id through Wikidata), from the sentence describing his latest contract; (4) when only the term is known, an <b>estimate</b> (marked *) from his value. Entry-level deals with no figure stated use the entry-level maximum for the year signed (also marked *). A weekly check re-reads all sources, compares them, and adds more hand-checked contracts. Still not modeled: bonuses, retained salary, injured reserve and buried contracts, so team cap space is an estimate.</p>
       <p><b>Cap flexibility.</b> Team pages and the Teams table show cap space this season and room under next season's cap. Space is not added to team value: a player's value already counts everything he's expected to produce, and space only turns into value when it's used (signing a free agent below his fair price, or taking a bad contract in exchange for picks). The trade builder checks that each side can fit the incoming cap hits.</p>
-      <p><b>Contracts in trade value.</b> A player's trade value is his on-ice value plus what his contract and term do to it. For each season of his deal (and any extension already signed), the gap between his fair cap hit and his actual cap hit is turned into value at the market price of a point share above replacement: about $${PL.meta.contracts && PL.meta.contracts.price ? PL.meta.contracts.price.toFixed(2) : "2.75"}M at this season's cap, growing with the cap. So a star on an entry-level deal is worth more than his play alone, and an overpaid veteran less. Seasons after a player can leave as an unrestricted free agent count half, roughly the chance he re-signs. That's when his deal ends at 27 or older, or when he reaches 27 if he's restricted. Draft picks follow the same rule (about nine seasons after the draft). A bad enough contract makes a player's value negative: trading him away then grades as a win, and the trade finder shows what his team would have to add to move him, among teams with the cap room. An unknown cap hit adds nothing either way, and an unknown contract length is assumed to have two seasons left. The On-ice column shows value before contracts.</p>
+      <p><b>Contracts in trade value.</b> A player's trade value is his on-ice value plus what his contract and term do to it. For each season of his deal (and any extension already signed), the gap between his fair cap hit and his actual cap hit is turned into value at the market price of a point share above replacement: about $${PL.meta.contracts && PL.meta.contracts.price ? PL.meta.contracts.price.toFixed(2) : "2.75"}M at this season's cap, growing with the cap. So a star on an entry-level deal is worth more than his play alone, and an overpaid veteran less. Seasons after a player can leave as an unrestricted free agent (when his deal ends at 27 or older, or when he reaches 27 if he's restricted) count only as much as the chance he re-signs. That chance is measured, not assumed: of ${PL.meta.contracts && PL.meta.contracts.keep_fit ? PL.meta.contracts.keep_fit.n : "about 230"} veteran contracts signed since 2023, how many were with the team the player was already on, fit against how good he is. Depth players re-sign about 40% of the time, players worth 20 about 70%, stars about 85–90% (capped at 90%). Draft picks use the production-weighted average for players at that age (${PL.meta.contracts && PL.meta.contracts.pick_keep ? Math.round(PL.meta.contracts.pick_keep * 100) : 71}%), from about nine seasons after the draft. A bad enough contract makes a player's value negative: trading him away then grades as a win, and the trade finder shows what his team would have to add to move him, among teams with the cap room. An unknown cap hit adds nothing either way, and an unknown contract length is assumed to have two seasons left. The On-ice column shows value before contracts.</p>
       <p><b>Free agents.</b> "Unsigned now" lists players who played in the NHL last season, have no NHL contract and aren't playing elsewhere this season; anyone whose Wikipedia article says he retired or signed overseas is left out. Their value is what they'd add if signed today. "Free agents 2027" lists contracts that end next summer without an extension.</p>
       <p><b>Fair cap hit</b> comes from what the market paid in deals signed since 2023: a player's share of the cap is fit to his projected value per season over the next three seasons (plus a younger-player term, since RFAs sign for less). <b>Surplus</b> is fair minus actual over the rest of the contract (later seasons count 10% less each), and the contract grade is that surplus as a share of what's left on the deal. Players whose deals end next summer get a <b>projected next contract</b> on the 2027–28 cap of $113.5M. Cap limits: $104M in 2026–27 and $113.5M in 2027–28, as set by the league and players' association, and $127.5M projected for 2028–29.</p>
       <h2>6. Who owns each pick</h2>

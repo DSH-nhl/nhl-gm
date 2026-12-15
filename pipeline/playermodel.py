@@ -151,25 +151,32 @@ def build_panel(players, teams):
 
 
 def features(hist, season, age, weights=None):
-    """hist: season -> rec. Returns (wps, wgp, age)."""
+    """hist: season -> rec. Returns (wps, wgp, hr): weighted production, weighted
+    share of games played, and production per full season of games actually
+    played (so a season lost to injury doesn't read as a season of no value)."""
     i = IDX[season]
     ss = SEASONS[max(0, i - 2): i + 1][::-1]
     w = weights or WEIGHTS
-    num = den = gnum = 0.0
+    num = den = gnum = rn = rd = 0.0
     for s, wt in zip(ss, w):
         r = hist.get(s)
         num += wt * (r["ps82"] if r else 0.0)
         gnum += wt * (r["gpf"] if r else 0.0)
         den += wt
-    return num / den, gnum / den, age
+        if r and r["gpf"] > 0.05:
+            rn += wt * r["ps82"]
+            rd += wt * r["gpf"]
+    hr = min(rn / rd, 25.0) if rd else 0.0
+    return num / den, gnum / den, hr
 
 
-def design(wps, wgp, age):
+def design(wps, wgp, age, hr):
     a = (np.asarray(age) - 27.0) / 5.0
-    wps = np.asarray(wps); wgp = np.asarray(wgp)
+    wps = np.asarray(wps); wgp = np.asarray(wgp); hr = np.asarray(hr)
     w2 = wps ** 2 / 10.0
     return np.column_stack([np.ones_like(a), a, a ** 2, a ** 3, wps, wps * a, wps * a ** 2,
-                            wgp, wgp * a, wps * wgp, w2, w2 * a])
+                            wgp, wgp * a, wps * wgp, w2, w2 * a,
+                            hr, hr * a, hr * wgp, (1 - wgp) * hr])
 
 
 def training_rows(players, panel):
@@ -183,7 +190,7 @@ def training_rows(players, panel):
             age = age_at(p["birth"], s)
             if age is None:
                 continue
-            wps, wgp, _ = features(hist, s, age)
+            wps, wgp, hr = features(hist, s, age)
             i = IDX[s]
             ys = []
             for k in range(1, K_MAX + 1):
@@ -193,7 +200,7 @@ def training_rows(players, panel):
                     r = hist.get(SEASONS[i + k])
                     ys.append(r["ps82"] if r else 0.0)
             nxt = hist.get(SEASONS[i + 1]) if i + 1 < len(SEASONS) else None
-            out[grp].append((wps, wgp, age, ys, pid, s, bool(nxt and nxt["gp"] > 0)))
+            out[grp].append((wps, wgp, age, ys, pid, s, bool(nxt and nxt["gp"] > 0), hr))
     return out
 
 
@@ -203,7 +210,7 @@ def fit_next_if_active(train, ridge=1e-3):
     models = {}
     for grp, rows in train.items():
         rows = [r for r in rows if r[6] and not np.isnan(r[3][0])]
-        X = design([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows])
+        X = design([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows], [r[7] for r in rows])
         y = np.array([r[3][0] for r in rows])
         A = X.T @ X + ridge * len(y) * np.eye(X.shape[1])
         models[grp] = np.linalg.solve(A, X.T @ y)[None, :]
@@ -215,7 +222,7 @@ def fit(train, ridge=1e-3):
     for grp, rows in train.items():
         wps = np.array([r[0] for r in rows]); wgp = np.array([r[1] for r in rows])
         age = np.array([r[2] for r in rows]); Y = np.array([r[3] for r in rows])
-        X = design(wps, wgp, age)
+        X = design(wps, wgp, age, np.array([r[7] for r in rows]))
         coefs = []
         for k in range(K_MAX):
             ok = ~np.isnan(Y[:, k])
@@ -229,8 +236,8 @@ def fit(train, ridge=1e-3):
     return models
 
 
-def predict(models, grp, wps, wgp, age):
-    X = design(np.atleast_1d(wps), np.atleast_1d(wgp), np.atleast_1d(age))
+def predict(models, grp, wps, wgp, age, hr):
+    X = design(np.atleast_1d(wps), np.atleast_1d(wgp), np.atleast_1d(age), np.atleast_1d(hr))
     P = X @ models[grp].T                      # n x K_MAX
     return np.clip(P, 0, None)
 
