@@ -189,6 +189,65 @@ def nhl_stats(p, season=None):
     return t
 
 
+# Faceoffs in goals: Schuckers, Pasquali and Curro, "An Analysis of NHL Faceoffs"
+# (2012, 211,372 faceoffs): the number of faceoffs won beyond those lost that is
+# worth one goal of goal differential in the next 20 seconds. 76.5 over all
+# situations; 101.6 at even strength, 40.9 when either team is on the power play.
+FO_EV, FO_ST = 101.6, 40.9
+
+
+def faceoff_goals(d):
+    """Estimated goals from faceoffs (wins minus losses, by strength). Zero-sum:
+    the two sides of every draw cancel out across the league."""
+    return (d["evw"] - d["evl"]) / FO_EV + (d["ppw"] + d["shw"] - d["ppl"] - d["shl"]) / FO_ST
+
+
+def load_stats():
+    """data/raw/stats.json (fetch_stats.py), or empty if missing or from another season."""
+    f = ROOT / "data" / "raw" / "stats.json"
+    S = json.loads(f.read_text()) if f.exists() else {}
+    if S.get("season") != CUR:
+        return {"skaters": {}, "goalies": {}, "teams": {}}
+    return S
+
+
+def skater_extras(d):
+    """Display stats for the site; none of them feed the value model."""
+    if not d or not d.get("gp"):
+        return {}
+    r = {"hit": d["hit"], "blk": d["blk"], "gv": d["gv"], "tk": d["tk"],
+         "ppt": round(d["pp_toi"] / 60 / d["gp"], 2), "pkt": round(d["sh_toi"] / 60 / d["gp"], 2)}
+    taken = d["fow"] + d["fol"]
+    if taken:
+        r.update({"fow": d["fow"], "fot": taken, "fop": round(d["fow"] / taken, 4), "fog": round(faceoff_goals(d), 2)})
+    if d["soa"]:
+        r.update({"sg": d["sog"], "sa": d["soa"]})
+    if d["csoa"]:
+        r.update({"csg": d["csog"], "csa": d["csoa"]})
+    return r
+
+
+def goalie_extras(d):
+    if not d:
+        return {}
+    r = {}
+    if d["soa"]:
+        r.update({"sow": d["sow"], "sol": d["sol"], "sos": d["sos"], "soa": d["soa"]})
+    if d["ca"]:
+        r.update({"csow": d["csow"], "csol": d["csol"], "csos": d["cs"], "csoa": d["ca"]})
+    return r
+
+
+def team_extras(d):
+    gp = d["gp"]
+    r = {"hitpg": round(d["hit"] / gp, 2), "blkpg": round(d["blk"] / gp, 2), "gvpg": round(d["gv"] / gp, 2), "tkpg": round(d["tk"] / gp, 2),
+         "fow": d["fow"], "fot": d["fow"] + d["fol"], "fog": round(faceoff_goals(d), 2),
+         "ppt": round(d["pp_toi"] / 60 / gp, 2), "pkt": round(d["sh_toi"] / 60 / gp, 2),
+         "ppo": round(d["pp_opp"] / gp, 2), "pko": round(d["sh_opp"] / gp, 2),
+         "sow": d["sow"], "sol": d["sol"], "sg": d["sog"], "sa": d["soa"], "sos": d["sos"], "sosa": d["sosa"]}
+    return r
+
+
 # Salary cap upper limit by season start year ($M). 2026-27 and 2027-28 were
 # set by the NHL/NHLPA; 2028-29 is the league's reported projection; after
 # that, +5% a year is assumed.
@@ -814,6 +873,7 @@ def write_team_stats(teams, prior=None, prior_info=None):
     st = json.loads((ROOT / "data" / "raw" / "standings.json").read_text())
     st = st.get("standings", st)
     abbr = {norm(t["teamName"]["default"]): t["teamAbbrev"]["default"] for t in st}
+    extras = {abbr.get(norm(d["name"])): d for d in load_stats()["teams"].values()}
     out = {}
     for t in teams:
         if t.get("seasonId") != CUR or not t.get("gamesPlayed"):
@@ -828,6 +888,8 @@ def write_team_stats(teams, prior=None, prior_info=None):
                   "pp": t.get("powerPlayPct"), "pk": t.get("penaltyKillPct"),
                   "sfpg": t.get("shotsForPerGame"), "sapg": t.get("shotsAgainstPerGame"), "fo": t.get("faceoffWinPct"),
                   "so": t.get("teamShutouts")}
+        if a in extras:
+            out[a].update(team_extras(extras[a]))
         if prior and a in prior:
             out[a]["roster_gd82"] = prior[a]
     (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out, "roster_model": prior_info}, separators=(",", ":")))
@@ -1011,6 +1073,7 @@ def main():
                     if pid not in owner and str(pid) in players:
                         owner[pid] = (players[str(pid)].get("team") or "", "other")
 
+    X = load_stats()                                 # faceoffs, hits, special-teams time, shootouts
     out = []
     for pid, (team, status) in owner.items():
         p = players.get(str(pid))
@@ -1156,11 +1219,13 @@ def main():
                         "sv": round(1 - st["goalsAgainst"] / sa, 3) if sa else None,
                         "gaa": round(st["goalsAgainst"] * 60 / (sum(mins_toi(r) for r in p["seasons"] if r["league"] == "NHL" and r["type"] == 2 and r["season"] == CUR) or 1), 2) if gp else None,
                         "cw": car["wins"]})
+            rec.update(goalie_extras(X["goalies"].get(str(pid))))
         else:
             rec.update({"g": st["goals"], "a": st["assists"], "pts": st["points"], "pm": st["plusMinus"],
                         "pim": st["pim"], "sog": st["shots"], "ppp": st["powerPlayPoints"],
                         "toi": round(st["toi"] / gp, 1) if gp else None,
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
+            rec.update(skater_extras(X["skaters"].get(str(pid))))
         out.append(rec)
 
     shot_quality = add_shot_quality(out, f)
@@ -1201,7 +1266,7 @@ def main():
         "shot_quality": shot_quality,
         "perfect_team": perfect, "box_score": gaps, "max_share": MAX_SHARE, "max_term": MAX_TERM,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
-        "players": len(out),
+        "players": len(out), "stats_utc": X.get("fetched_utc"), "faceoff_goal": [FO_EV, FO_ST],
     }
     DOCS.mkdir(parents=True, exist_ok=True)
     if trades_file.exists():
