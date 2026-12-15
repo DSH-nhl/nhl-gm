@@ -182,13 +182,9 @@ def best_contract(found):
     dated = sorted([c for c in found if c["date"]], key=lambda c: (c["date"][0], c["date"][1] or 6, c["pos"]))
     prev_end = None
     for c in dated:
-        base = c["date"][0]
-        if prev_end is not None and c.get("ext_kw") and prev_end >= base:
+        st = start_season(c["date"], c.get("ext_kw"))
+        if c.get("ext_kw") and prev_end is not None and prev_end + 1 > st:
             st = prev_end + 1                        # an extension starts when the current deal ends
-        elif prev_end is not None and prev_end < base:
-            st = base
-        else:
-            st = start_season(c["date"], c.get("ext_kw"))
         end = st + c["years"] - 1                    # start year of the last season
         prev_end = end
         if end < CUR_START:

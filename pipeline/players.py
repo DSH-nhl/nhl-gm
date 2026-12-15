@@ -178,6 +178,87 @@ def nhl_stats(p, season=None):
     return t
 
 
+# Salary cap upper limit by season start year ($M). 2026-27 and 2027-28 were
+# set by the NHL/NHLPA; 2028-29 is the league's reported projection; after
+# that, +5% a year is assumed.
+CAP = {2023: 83.5, 2024: 88.0, 2025: 95.5, 2026: 104.0, 2027: 113.5, 2028: 127.5}
+LEAGUE_MIN = 0.775
+
+
+def cap_for(y):
+    if y in CAP:
+        return CAP[y]
+    return CAP[2028] * 1.05 ** (y - 2028)
+
+
+def add_contracts(out, players_raw):
+    """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
+    predict the next contract for players whose deals expire this summer."""
+    f = DERIVED / "contracts.json"
+    if not f.exists():
+        return None
+    C = json.loads(f.read_text())["contracts"]
+    cur = CUR // 10000                                   # 2026
+    for r in out:
+        c = C.get(str(r["id"]))
+        if not c or c.get("future_only"):
+            continue
+        r["aav"] = c["aav"]                              # None: term known, cap hit not stated
+        r["yl"] = c["end"] - cur + 1                     # seasons left including this one
+        r["exp"] = c["end"] + 1                          # summer it expires
+        r["elc"] = c["elc"]
+        birth = players_raw[str(r["id"])].get("birth")
+        age_fa = (dt.date(c["end"] + 1, 6, 30) - dt.date.fromisoformat(birth)).days / 365.25 if birth else 30
+        r["fa"] = "RFA" if (c["elc"] or age_fa < 27) else "UFA"
+        r["wiki"] = c["wiki"]
+        if c.get("ext"):
+            e = c["ext"]
+            r["ext"] = [e["aav"], e["years"], e["end"] + 1]
+    # fair salary: share of the cap as a function of projected value per
+    # season over the next three seasons, fit on recent non-entry-level deals
+    xs, ys = [], []
+    for r in out:
+        c = C.get(str(r["id"]))
+        if not c or c["elc"] or c.get("future_only") or c.get("aav") is None or r["grp"] == "G" and r.get("gt") is None:
+            continue
+        sy, sm = (int(v) for v in c["signed"].split("-"))
+        if sy < 2023:
+            continue
+        start = c["start"]
+        proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
+        xs.append([1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
+        ys.append(c["aav"] / cap_for(start))
+    if len(xs) < 50:
+        return None
+    X, y = np.array(xs), np.array(ys)
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    for r in out:
+        proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
+        pct = float(beta @ [1.0, proj, proj ** 2, 1.0 if r["age"] < 26 else 0.0])
+        pct = max(pct, LEAGUE_MIN / cap_for(cur))
+        r["fair"] = round(pct * cap_for(cur), 2)                 # fair cap hit today ($M)
+        if "aav" in r and r["aav"] is None:
+            r["aav"] = r["fair"]                                 # cap hit not found: estimate it
+            r["aav_est"] = True
+        if r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"):
+            # surplus over the rest of the deal, discounted like everything else
+            sur = 0.0
+            for n in range(r["yl"]):
+                pn = float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4])) if n else proj
+                pctn = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + n < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + n))
+                sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n
+            r["surplus"] = round(sur, 1)
+            ratio = sur / max(1.0, r["aav"] * r["yl"])
+            r["cgrade"] = next(g for t, g in ((0.4, "A+"), (0.2, "A"), (0.05, "B+"), (-0.05, "B"),
+                                                (-0.2, "C"), (-0.4, "D"), (-9e9, "F")) if ratio >= t)
+        if r.get("exp") == cur + 1 and not r.get("ext"):
+            # expiring this summer: what he should get next, at next season's cap
+            pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
+            pct_next = max(float(beta @ [1.0, pn, pn ** 2, 1.0 if r["age"] + 1 < 26 else 0.0]), LEAGUE_MIN / cap_for(cur + 1))
+            r["next_aav"] = round(pct_next * cap_for(cur + 1), 2)
+    return {"coef": [round(float(b), 5) for b in beta], "n": len(ys), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)}}
+
+
 def mins_toi(r):
     t = r.get("timeOnIce")
     if not t:
@@ -391,6 +472,7 @@ def main():
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
         out.append(rec)
 
+    contract_model = add_contracts(out, players)
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:
@@ -402,6 +484,7 @@ def main():
         "season": CUR, "season_share_played": round(f, 3), "discount": DISC,
         "season_games": SEASON_GAMES, "fit_seasons": [pm.FIT_FIRST, pm.FIT_LAST],
         "goalie_credit": GOALIE_CREDIT,
+        "contracts": contract_model,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
         "players": len(out),
     }
