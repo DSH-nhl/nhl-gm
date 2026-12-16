@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-16T11:38Z",
+ "generated_utc": "2026-12-16T12:57Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -73,7 +73,7 @@
    "check": "Negative trade values come only from contracts",
    "ok": true,
    "hard": true,
-   "detail": "86 players with contracts worth less than nothing"
+   "detail": "92 players with contracts worth less than nothing"
   },
   {
    "check": "Shot-quality blend moves value between players without changing the total",
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 374, article: 134, estimate: 130, release: 121, verified: 25, none: 20"
+   "detail": "capsheet: 730, estimate: 34, verified: 25, release: 6, article: 6, none: 3"
   },
   {
    "check": "Contract dates follow the CBA",
@@ -108,404 +108,404 @@
  ],
  "contracts_to_check": [
   {
-   "id": 8483457,
-   "name": "Lane Hutson",
-   "team": "MTL",
-   "value": 73.46,
-   "aav": 8.85,
-   "est": false,
-   "src": "release",
-   "exp": 2034
-  },
-  {
-   "id": 8485366,
-   "name": "Matthew Schaefer",
-   "team": "NYI",
-   "value": 72.36,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2028
-  },
-  {
-   "id": 8480803,
-   "name": "Evan Bouchard",
-   "team": "EDM",
-   "value": 71.67,
-   "aav": 10.5,
-   "est": false,
-   "src": "release",
-   "exp": 2029
-  },
-  {
-   "id": 8478402,
-   "name": "Connor McDavid",
-   "team": "EDM",
-   "value": 69.44,
-   "aav": 12.5,
-   "est": false,
-   "src": "release",
-   "exp": 2028
-  },
-  {
-   "id": 8484801,
-   "name": "Macklin Celebrini",
-   "team": "SJS",
-   "value": 66.06,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2027
-  },
-  {
-   "id": 8477934,
-   "name": "Leon Draisaitl",
-   "team": "EDM",
-   "value": 60.46,
-   "aav": 14.0,
-   "est": false,
-   "src": "release",
-   "exp": 2033
-  },
-  {
-   "id": 8481559,
-   "name": "Jack Hughes",
-   "team": "NJD",
-   "value": 56.26,
-   "aav": 8.0,
-   "est": false,
-   "src": "release",
-   "exp": 2030
-  },
-  {
-   "id": 8486067,
-   "name": "Gavin McKenna",
-   "team": "TOR",
-   "value": 50.25,
-   "aav": 1.0,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2029
-  },
-  {
-   "id": 8479542,
-   "name": "Brandon Hagel",
-   "team": "TBL",
-   "value": 49.83,
-   "aav": 6.5,
-   "est": false,
-   "src": "article",
-   "exp": 2032
-  },
-  {
-   "id": 8478460,
-   "name": "Zach Werenski",
-   "team": "CBJ",
-   "value": 49.47,
-   "aav": 9.583,
-   "est": false,
-   "src": "release",
-   "exp": 2028
-  },
-  {
-   "id": 8484145,
-   "name": "Zach Benson",
-   "team": "BUF",
-   "value": 47.21,
-   "aav": 7.5,
-   "est": false,
-   "src": "article",
-   "exp": 2033
-  },
-  {
-   "id": 8482116,
-   "name": "Tim St\u00fctzle",
-   "team": "OTT",
-   "value": 44.94,
-   "aav": 8.35,
-   "est": false,
-   "src": "article",
-   "exp": 2031
-  },
-  {
-   "id": 8480839,
-   "name": "Rasmus Dahlin",
-   "team": "BUF",
-   "value": 44.76,
-   "aav": 11.0,
-   "est": false,
-   "src": "release",
-   "exp": 2032
-  },
-  {
-   "id": 8486103,
-   "name": "Ivar Stenberg",
-   "team": "SJS",
-   "value": 43.28,
-   "aav": 1.0,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2029
-  },
-  {
-   "id": 8480018,
-   "name": "Nick Suzuki",
-   "team": "MTL",
-   "value": 39.93,
-   "aav": 7.875,
-   "est": false,
-   "src": "release",
-   "exp": 2030
-  },
-  {
-   "id": 8481540,
-   "name": "Cole Caufield",
-   "team": "MTL",
-   "value": 37.99,
-   "aav": 7.85,
-   "est": false,
-   "src": "release",
-   "exp": 2031
-  },
-  {
-   "id": 8482684,
-   "name": "Luke Hughes",
-   "team": "NJD",
-   "value": 36.55,
-   "aav": 9.0,
-   "est": false,
-   "src": "release",
-   "exp": 2032
-  },
-  {
-   "id": 8484387,
-   "name": "Matvei Michkov",
+   "id": 8484142,
+   "name": "Denver Barkey",
    "team": "PHI",
-   "value": 36.18,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2027
-  },
-  {
-   "id": 8479323,
-   "name": "Adam Fox",
-   "team": "NYR",
-   "value": 35.93,
-   "aav": 9.5,
-   "est": false,
-   "src": "article",
-   "exp": 2029
-  },
-  {
-   "id": 8482982,
-   "name": "Jet Greaves",
-   "team": "CBJ",
-   "value": 35.39,
-   "aav": 5.0,
-   "est": false,
-   "src": "release",
-   "exp": 2029
-  },
-  {
-   "id": 8482105,
-   "name": "Jake Sanderson",
-   "team": "OTT",
-   "value": 34.85,
-   "aav": 8.05,
-   "est": false,
-   "src": "article",
-   "exp": 2032
-  },
-  {
-   "id": 8484803,
-   "name": "Trevor Connelly",
-   "team": "VGK",
-   "value": 31.97,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2029
-  },
-  {
-   "id": 8482146,
-   "name": "Luke Evangelista",
-   "team": "NJD",
-   "value": 31.22,
-   "aav": 3.0,
-   "est": false,
-   "src": "release",
-   "exp": 2027
-  },
-  {
-   "id": 8483515,
-   "name": "Juraj Slafkovsk\u00fd",
-   "team": "MTL",
-   "value": 30.69,
-   "aav": 7.6,
-   "est": false,
-   "src": "release",
-   "exp": 2033
-  },
-  {
-   "id": 8481606,
-   "name": "Jordan Spence",
-   "team": "OTT",
-   "value": 30.52,
-   "aav": 9.8,
-   "est": true,
-   "src": "article",
-   "exp": 2030
-  },
-  {
-   "id": 8479420,
-   "name": "Tage Thompson",
-   "team": "BUF",
-   "value": 30.37,
-   "aav": 7.143,
-   "est": false,
-   "src": "release",
-   "exp": 2030
-  },
-  {
-   "id": 8480002,
-   "name": "Nico Hischier",
-   "team": "NJD",
-   "value": 30.1,
-   "aav": 7.25,
-   "est": false,
-   "src": "release",
-   "exp": 2027
-  },
-  {
-   "id": 8482109,
-   "name": "Alexis Lafreni\u00e8re",
-   "team": "NYR",
-   "value": 29.01,
-   "aav": 7.45,
-   "est": false,
-   "src": "article",
-   "exp": 2032
-  },
-  {
-   "id": 8481721,
-   "name": "Arseny Gritsyuk",
-   "team": "NJD",
-   "value": 27.82,
-   "aav": 3.25,
-   "est": false,
-   "src": "release",
-   "exp": 2029
-  },
-  {
-   "id": 8481617,
-   "name": "Vasily Podkolzin",
-   "team": "EDM",
-   "value": 27.76,
-   "aav": 2.95,
-   "est": false,
-   "src": "release",
-   "exp": 2029
-  },
-  {
-   "id": 8484390,
-   "name": "Roman Kantserov",
-   "team": "CHI",
-   "value": 27.14,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2029
-  },
-  {
-   "id": 8485391,
-   "name": "Anton Frondell",
-   "team": "CHI",
-   "value": 26.69,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2028
-  },
-  {
-   "id": 8478403,
-   "name": "Jack Eichel",
-   "team": "VGK",
-   "value": 26.31,
-   "aav": 13.5,
-   "est": false,
-   "src": "release",
-   "exp": 2034
-  },
-  {
-   "id": 8485406,
-   "name": "Porter Martone",
-   "team": "PHI",
-   "value": 26.12,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2028
-  },
-  {
-   "id": 8477404,
-   "name": "Jake Guentzel",
-   "team": "TBL",
-   "value": 26.06,
-   "aav": 9.0,
-   "est": false,
-   "src": "article",
-   "exp": 2031
-  },
-  {
-   "id": 8484158,
-   "name": "Easton Cowan",
-   "team": "TOR",
-   "value": 24.11,
+   "value": 20.67,
    "aav": 0.95,
    "est": true,
    "src": "elc-max",
    "exp": 2028
   },
   {
-   "id": 8478519,
-   "name": "Anthony Cirelli",
-   "team": "TBL",
-   "value": 23.67,
-   "aav": 6.25,
-   "est": false,
-   "src": "article",
-   "exp": 2031
-  },
-  {
-   "id": 8484984,
-   "name": "Ivan Demidov",
-   "team": "MTL",
-   "value": 23.2,
-   "aav": 0.975,
+   "id": 8483489,
+   "name": "Fraser Minten",
+   "team": "BOS",
+   "value": 20.62,
+   "aav": 0.95,
    "est": true,
    "src": "elc-max",
    "exp": 2027
   },
   {
-   "id": 8484797,
-   "name": "Konsta Helenius",
-   "team": "BUF",
-   "value": 23.0,
+   "id": 8484242,
+   "name": "Brayden Yager",
+   "team": "WPG",
+   "value": 14.3,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
    "exp": 2028
   },
   {
-   "id": 8485957,
-   "name": "Alberts Smits",
-   "team": "NYR",
-   "value": 21.85,
+   "id": 8484996,
+   "name": "Ilya Nabokov",
+   "team": "COL",
+   "value": 13.61,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8475913,
+   "name": "Mark Stone",
+   "team": "VGK",
+   "value": 13.2,
+   "aav": 9.5,
+   "est": false,
+   "src": "release",
+   "exp": 2027
+  },
+  {
+   "id": 8484779,
+   "name": "Jett Luchanko",
+   "team": "PHI",
+   "value": 12.6,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8486189,
+   "name": "Vitali Pinchuk",
+   "team": "NSH",
+   "value": 11.07,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8485412,
+   "name": "Lynden Lakovic",
+   "team": "WSH",
+   "value": 10.48,
    "aav": 1.0,
    "est": true,
    "src": "elc-max",
    "exp": 2029
+  },
+  {
+   "id": 8484238,
+   "name": "Anton Wahlberg",
+   "team": "ANA",
+   "value": 9.64,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8484839,
+   "name": "Harrison Brunicke",
+   "team": "PIT",
+   "value": 8.93,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8482761,
+   "name": "Carl Lindbom",
+   "team": "VGK",
+   "value": 8.83,
+   "aav": 3.67,
+   "est": true,
+   "src": "article",
+   "exp": 2029
+  },
+  {
+   "id": 8484148,
+   "name": "Oliver Bonk",
+   "team": "PHI",
+   "value": 8.17,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8484767,
+   "name": "Lucas Pettersson",
+   "team": "ANA",
+   "value": 7.61,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8483429,
+   "name": "Seamus Casey",
+   "team": "NJD",
+   "value": 7.49,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8484421,
+   "name": "Eric Pohlkamp",
+   "team": "SJS",
+   "value": 7.45,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8484176,
+   "name": "Kasper Halttunen",
+   "team": "OTT",
+   "value": 7.24,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8483668,
+   "name": "Nikke Kokko",
+   "team": "SEA",
+   "value": 7.17,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8485351,
+   "name": "Bill Zonnon",
+   "team": "PIT",
+   "value": 6.73,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2030
+  },
+  {
+   "id": 8484150,
+   "name": "Hunter Brzustewicz",
+   "team": "CGY",
+   "value": 6.62,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8484770,
+   "name": "Sam O'Reilly",
+   "team": "TBL",
+   "value": 6.34,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8483679,
+   "name": "Anton Johansson",
+   "team": "DET",
+   "value": 6.3,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8483510,
+   "name": "Elias Salomonsson",
+   "team": "WPG",
+   "value": 6.3,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8483787,
+   "name": "Cole Knuble",
+   "team": "PHI",
+   "value": 5.82,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8484392,
+   "name": "Felix Unger S\u00f6rum",
+   "team": "CAR",
+   "value": 5.79,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8483453,
+   "name": "Gavin Hayes",
+   "team": "CHI",
+   "value": 5.75,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8484168,
+   "name": "Oscar Fisker Molgaard",
+   "team": "SEA",
+   "value": 5.39,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8484854,
+   "name": "Alfons Freij",
+   "team": "WPG",
+   "value": 5.17,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8483114,
+   "name": "Thomas Milic",
+   "team": "WPG",
+   "value": 4.79,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8486169,
+   "name": "Jake Livanavage",
+   "team": "PIT",
+   "value": 4.77,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8485080,
+   "name": "Petr Sikora",
+   "team": "WSH",
+   "value": 4.4,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
+  },
+  {
+   "id": 8484234,
+   "name": "Aydar Suniev",
+   "team": "CGY",
+   "value": 4.37,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8483472,
+   "name": "Maveric Lamoureux",
+   "team": "UTA",
+   "value": 4.3,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8478450,
+   "name": "Parker Wotherspoon",
+   "team": "VGK",
+   "value": 4.13,
+   "aav": 1.0,
+   "est": false,
+   "src": "article",
+   "exp": 2027
+  },
+  {
+   "id": 8483433,
+   "name": "Jack Devine",
+   "team": "FLA",
+   "value": 4.11,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8482783,
+   "name": "Aleksei Kolosov",
+   "team": "PHI",
+   "value": 4.1,
+   "aav": 0.85,
+   "est": false,
+   "src": "release",
+   "exp": 2027
+  },
+  {
+   "id": 8483833,
+   "name": "Atley Calvert",
+   "team": "PIT",
+   "value": 4.09,
+   "aav": 1.0,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8478542,
+   "name": "Evan Rodrigues",
+   "team": "NJD",
+   "value": 4.05,
+   "aav": 3.0,
+   "est": false,
+   "src": "article",
+   "exp": 2027
+  },
+  {
+   "id": 8483465,
+   "name": "Joakim Kemell",
+   "team": "NSH",
+   "value": 3.87,
+   "aav": 0.95,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2027
+  },
+  {
+   "id": 8484169,
+   "name": "Drew Fortescue",
+   "team": "NYR",
+   "value": 3.86,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
+   "id": 8482719,
+   "name": "Ty Gallagher",
+   "team": "BOS",
+   "value": 3.78,
+   "aav": 1.0,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
   }
  ]
 }
