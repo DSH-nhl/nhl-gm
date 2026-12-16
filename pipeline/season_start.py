@@ -108,6 +108,7 @@ def build():
     shutil.copytree(ROOT / "pipeline", tmp / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "data", tmp / "data")
     (tmp / "docs" / "data").mkdir(parents=True)
+    (tmp / "docs" / "data" / "lines.json").write_text(json.dumps({"teams": {a: t["lines"] for a, t in op["teams"].items() if t.get("lines")}}))
 
     rosters = {a: {"roster": [], "prospects": []} for a in sorted(abbr.values())}
     for k, p in players.items():
@@ -225,6 +226,10 @@ def finish(src, out, raw, today, there, was, late, op, teams):
             G, A = 82 * (g + k * g0 / 82) / (n + k), 82 * (s + k * a0 / 82) / (n + k)
             role = now if now and (now.get("gp") or 0) >= 8 else {}
             p["gx"] = [round(G, 1), round(A, 1), role.get("ppt") if role.get("ppt") is not None else round((G + A) / 22, 1), role.get("pkt") if role.get("pkt") is not None else (1.2 if p["grp"] == "D" else 0.6)]
+        if p["pos"] in "LRC" and now and "C" not in p.get("alt", "") and "C" in now.get("alt", ""):
+            p["alt"] = p.get("alt", "") + "C"                    # no faceoffs yet: he's taken them since
+        if p["pos"] == "C" and now and now.get("alt") and not p.get("alt"):
+            p["alt"] = now["alt"]
         if p["grp"] != "G" and gp[LAST] >= 20:
             p["mins"] = round(sum(secs(x.get("avgToi")) * (x.get("gamesPlayed") or 0) for x in rows[LAST]) / gp[LAST], 1)
     tm = T.get("teams", {})

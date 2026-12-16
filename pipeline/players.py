@@ -1409,8 +1409,31 @@ def main():
         contract_model["elc"] = {k: T[k] for k in ("ratio", "start_j", "share_of_career", "terms", "prospects")}
     # the models count age in their own way (February 1 of last season plus the share of this one
     # played); the site shows his real age today
+    LN = DOCS / "lines.json"
+    pairs = [x for t in (json.loads(LN.read_text())["teams"] if LN.exists() else {}).values() for x in t["D"] if len(x) == 2 and all(x)]
+    shot = lambda i: (players.get(str(i)) or {}).get("shoots")
+    both_sides = {i for x in pairs if shot(x[0]) and shot(x[0]) == shot(x[1]) for i in x}
     for r in out:
-        r["age"] = round((AS_OF - dt.date.fromisoformat(players[str(r["id"])]["birth"])).days / 365.25, 1)
+        raw = players[str(r["id"])]
+        r["age"] = round((AS_OF - dt.date.fromisoformat(raw["birth"])).days / 365.25, 1)
+        # hand (a goalie's catching hand), and where else he plays: a winger who takes four or more
+        # faceoffs a game plays centre too, a centre who takes fewer plays the wing, a winger on his
+        # off side can play either wing, and a defenceman paired with a man of the same hand plays both sides
+        hand, alt = raw.get("shoots"), []
+        if hand:
+            r["hand"] = hand
+        per = (r.get("fot") or 0) / r["gp"] if r.get("gp", 0) >= 10 else None
+        if r["pos"] in "LR":
+            if hand and hand != r["pos"]:
+                alt.append(hand)
+            if per is not None and per >= 4:
+                alt.append("C")
+        elif r["pos"] == "C" and per is not None and per < 4 and hand:
+            alt.append(hand)
+        elif r["pos"] == "D" and r["id"] in both_sides:
+            alt.append("D")
+        if alt:
+            r["alt"] = "".join(alt)
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

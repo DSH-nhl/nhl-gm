@@ -270,3 +270,19 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .awards li.me { background: none; }
 .nodeal { margin: 4px 0 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }
+.uhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
+.uhead h2 { margin: 0; font-size: 16px; }
+.uhead .seg button { padding: 5px 10px; font-size: 13px; }
+.seg.pos button { padding: 7px 11px; }
+.lrow2 .lnote { grid-column: 1 / -1; flex-basis: 100%; margin: 2px 0 6px 33px; }
+.lcells.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lcell small { white-space: normal; overflow: visible; }
+.nw { white-space: nowrap; }
+@media (max-width: 640px) { .lcells.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.ingame .top, body.ingame .foot { display: none; }
+body.ingame .gmhead { top: 0; }
+.fabid.wrap { flex-wrap: wrap; }
+.picks { border-bottom: 1px solid var(--line); margin-bottom: 10px; padding-bottom: 4px; }
+.btn:disabled, .more:disabled { opacity: .45; cursor: default; }
+select.search.wide { width: 100%; max-width: 420px; box-sizing: border-box; }
+.picks .faname { flex: 1 1 110px; }
