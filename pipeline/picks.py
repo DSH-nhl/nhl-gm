@@ -158,7 +158,7 @@ def roster_prior():
 
 def strength(teams, prior=None, k_prior=K_REGRESS):
     pyth = lambda gf, ga: gf ** PYTH_EXP / (gf ** PYTH_EXP + ga ** PYTH_EXP)
-    g = sum(t["gf"] for t in teams.values()) / max(1, sum(t["gp"] for t in teams.values()))   # goals per team-game
+    g = sum(t["gf"] for t in teams.values()) / max(1, sum(t["gp"] for t in teams.values())) or 3.1   # goals per team-game (about 3.1 before the first game)
     r = {}
     for a, t in teams.items():
         obs = pyth(max(t["gf"], 1), max(t["ga"], 1))

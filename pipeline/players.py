@@ -963,7 +963,7 @@ def write_team_stats(teams, prior=None, prior_info=None):
     extras = {abbr.get(norm(d["name"])): d for d in load_stats()["teams"].values()}
     out = {}
     for t in teams:
-        if t.get("seasonId") != CUR or not t.get("gamesPlayed"):
+        if t.get("seasonId") != CUR or not (t.get("gamesPlayed") or prior):
             continue
         a = abbr.get(norm(t["teamFullName"]))
         if not a:
@@ -1234,9 +1234,9 @@ def main():
         age_now = pm.age_at(p["birth"], LAST_FULL) + f
         cur_r = hist.get(CUR)
         gp_cur = cur_r["gp"] if cur_r else 0
-        rep_pg = panel.rep[(CUR, grp)] / 82                       # replacement PS per game
+        rep_pg = panel.rep.get((CUR, grp), panel.rep[(LAST_FULL, grp)]) / 82                       # replacement PS per game
         ps_cur = (cur_r["ps"] - rep_pg * gp_cur) if cur_r else 0.0   # above replacement, so far
-        gpf_cur = min(1.0, gp_cur / tgp[CUR])
+        gpf_cur = min(1.0, gp_cur / max(tgp[CUR], 1))        # (no games yet: season_start.py)
 
         # expected rate for the rest of this season (82-game scale)
         had_recent = any(hist.get(s, {}).get("gp", 0) > 0 for s in (LAST_FULL, 20242025, 20232024))

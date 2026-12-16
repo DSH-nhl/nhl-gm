@@ -1,0 +1,36 @@
+name: Opening-night data
+
+# The league as it stood on opening night of 2026-27, for GM mode's "start of
+# the season" games. Run by hand; the past doesn't change.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - name: Opening-night lineups
+        run: test -f data/raw/opening.json || python pipeline/season_start.py fetch
+      - name: Roll the models back to opening night
+        run: python pipeline/season_start.py build
+      - name: Commit
+        run: |
+          git config user.name "nhl-gm data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/raw/opening.json docs/data/start
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Opening-night data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q origin main
+          git push
