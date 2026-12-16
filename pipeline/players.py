@@ -306,14 +306,15 @@ def apply_team_caps(C):
     if not f.exists():
         return None
     J = json.loads(f.read_text())
-    cur, read = CUR // 10000, J["read"][:7]
+    cur = CUR // 10000
     for t, v in J["teams"].items():
+        read = v.get("read", J["read"])
         for p in v["players"]:
             k, end = str(p["id"]), p["end"] - 1              # end: start year of his last season
             c = dict(C.get(k) or {})
-            if end < cur or (c.get("signed") or "") > read and not c.get("future_only"):
+            if end < cur or (c.get("signed") or "") > read[:7] and not c.get("future_only"):
                 continue                                     # expired since, or he has signed something newer
-            new = {"aav": p["aav"], "src": "capsheet", "url": v["url"], "read": J["read"]}
+            new = {"aav": p["aav"], "src": "capsheet", "url": v["url"], "read": read}
             if p.get("full"):
                 new["full"], new["kept_by"] = p["full"], p["kept_by"]
             x = c.get("ext")
