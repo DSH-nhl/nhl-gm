@@ -35,7 +35,7 @@ Last updated: 2026-12-16.
 - **Never write the PuckPedia or Elite Prospects API keys anywhere** (only GitHub secrets PUCKPEDIA_API_KEY / EP_API_KEY). He won't pay for PuckPedia or Elite Prospects; EP's free tier denies stats. Probing the HockeyTech feeds behind CHL/USHL sites with keys taken from those sites was blocked by a safety check: don't do it unless David explicitly asks again.
 - Contract figures must come from pages actually read (team/NHL.com announcements, TSN, Sportsnet, ESPN, The Athletic, Daily Faceoff, CapWages, PuckPedia public pages). Chatbot answers (e.g. Gemini) can be wrong.
 - Scheduled tasks (Claude): "NHL site accuracy check (Mon + Thu)" trig_01HJFCW4DsF5mYrQ96MYD1Um, 7:23 pm ET Mon and Thu: validate, fix, hand-check 38 contracts per run (~75/week) into data/contract_overrides.json, re-check unsigned free agents. "Update NHL real trades" trig_01XpMBM7cVhMWpBYHzGfSFfM, Sundays 8:36 pm ET: add new trades to data/trades.json and pick ownership in pipeline/ownership.py.
-- Accuracy check (pipeline/validate.py, 17 checks since 2026-12-15 night: the new one fails if any contract breaks the CBA's timing rules) last passed 17/17 on 2026-12-15 (23:52 UTC), comparing all 907 players with games this season (before that day it was only comparing 100 skaters plus goalies, because of the API's 100-row limit).
+- Accuracy check (pipeline/validate.py, 17 checks since 2026-12-15 night: the new one fails if any contract breaks the CBA's timing rules) last passed 17/17 on 2026-12-16 (11:38 UTC, after the GM-mode and cap-page release), comparing all 907 players with games this season (before that day it was only comparing 100 skaters plus goalies, because of the API's 100-row limit).
 
 ## 4. Models (pipeline/)
 
@@ -84,7 +84,7 @@ Last updated: 2026-12-16.
 
 ## 6. Known limits / data coverage
 
-- Roster cap hits (Dec 16): 654 of 803 from a source (374 team cap pages, 121 team announcements, 134 Wikipedia articles, 25 hand-checked), 130 estimated (was 182), **19 unknown (was 90)**, all worth 5.4 or less: L. Karlsson, Bains VAN; Garand, M. Robertson, Blidh NYR; Khusnutdinov BOS; Ellis, Metsa, Malenstyn BUF; Commesso, Greene, Korchinski, Del Mastro, Slaggert CHI; DeAngelo NYI; J. Williams, Pyyhtia, Christiansen CBJ; Mercuri TBL. Reading the last 15 teams' pages should finish nearly all of it.
+- Roster cap hits (Dec 16): 654 of 804 from a source (374 team cap pages, 121 team announcements, 134 Wikipedia articles, 25 hand-checked), 130 estimated (was 182), **20 unknown (was 90)**, all worth under 6: L. Karlsson, Bains VAN; Garand, M. Robertson, Blidh NYR; Khusnutdinov BOS; Ellis, Metsa, Malenstyn BUF; Commesso, Greene, Korchinski, Del Mastro, Slaggert CHI; DeAngelo NYI; Kaliyev; J. Williams, Pyyhtia, Christiansen CBJ; Mercuri TBL. Reading the last 15 teams' pages should finish nearly all of it.
 - Point shares favour offensive defencemen (Bouchard high); Barkov low after a lost season; no injury data (lineups come from recent games); NHL never published shift charts for some games.
 - GM mode: no-trade clauses aren't checked (no free data); no free-agent signings during seasons after the first; drafted players are made up (real 2027 names can come with the January list); games saved before 2026-12-16 keep their old contracts until "Start over".
 
