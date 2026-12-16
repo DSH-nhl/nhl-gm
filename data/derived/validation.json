@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-16T17:17Z",
+ "generated_utc": "2026-12-16T20:44Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 728, estimate: 34, verified: 25, release: 6, article: 6, none: 4"
+   "detail": "capsheet: 726, estimate: 33, verified: 25, release: 6, article: 6, none: 4"
   },
   {
    "check": "Contract dates follow the CBA",
