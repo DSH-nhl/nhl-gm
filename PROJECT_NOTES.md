@@ -3,7 +3,7 @@
 **Read this first in every new chat or session about this project, and update it at the end of every work session**
 (decisions, new numbers, what changed, what's next). It is the project's memory: nothing important should live only in a chat.
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-16 (late evening).
 
 ## 1. Owner and how to work with him
 
@@ -75,7 +75,14 @@ Last updated: 2026-12-16.
   - **Summer** (`X.sm`): trades with next season's rosters (`summerBundle` = nextWorld(..., flat)), buyouts (1/3 of the hit for twice the years, 1/6 under 26; until June 30 and on Aug 1; not for 36+), give away up to 3.
   - **Free agency:** each team's offer is shown (`M.of`), teams stand by offers they've made, min-max range, and low/medium/high prices from `winScores` (200 play-outs). Check on 765 June 30 offers: low won 42%, medium 60%, high 83%. Fixed: an offer that met his price was called "below that" until the next day, and asks could show under the league minimum.
   - **Grades** (`ledgerOf`, `rollLedger`, `hindsight`): every move graded when made and again a season later (what pieces gave since + what they're worth now); `g.led`, `g.snaps`, `g.hist`. Review weights: results 40, trades 20, contracts 15, team value 15, drafting 10.
-  - Tests in /home/claude/work (not in the repo): phone and desktop play-throughs of 2 seasons, old-version saves at 9 stages (same results, all play on), blocked storage, 6-season league balance.
+  - **Injuries (2026-12-16, late):** an option chosen on the start screen (`g.inj` = 1 with, 0 without; "Without" is preselected). It can be switched on the Moves page until the first games are played; games already under way have none. Code: `INJ`, `riskOf`, `hurtOf` (fixed by the game's seed: [day hurt, day back, kind]), `injWorld` (goals per 82 lost on any day; a healthy man counts for his projection ÷ his expected availability), `outAt`, `reliefOf`.
+    - **Fit** on 2,877 seasons of established regulars since 2010-11: 1.8% chance a game, lognormal length (median 3.3 games, sd 1.5). Games played percentiles 5/10/25/50/75/90: real 45/56/69/78/81/82, model the same. Risk ×0.88 under 27, ×1.3 at 33+, and ×0.87 / 1.15 / 1.4 by how much he missed last season. Goalies 1.2% a game, longer absences (McKay et al. 2014).
+    - **Check (14 seasons):** 2.98 man-games lost a team-game (published average about 3), points per team unchanged on average (sd 1.0), effect over the rest of a season sd 4.3 goals, worst -18.6 (about 6 points). 18 further season-runs over six years with injuries on: talent, payrolls and standings as without them.
+    - **Rules:** odds at a stop use only the injuries known that day; nobody buys a man who's hurt, or calls about one; full cap relief only for a player out for the season and the playoffs (the 2025 CBA's smaller relief for shorter long-term injuries isn't modelled). Lines fill themselves when a man goes down and go back when he returns.
+    - **Shown:** Home (who's out, until when, games lost and rank), lines, rosters, player and team pages, team stats ("Games lost"), trade builder, offers, cap table, summer line and full review (points won or lost to injuries).
+  - **Calls in the summer (2026-12-16, late):** `callStage`, `summerCalls`, `pickCalls`, `shopSummer`; kept in `X.soff[stage]`. Stages: before the draft (2 from the trade engine plus a move-down and a move-up offer; the draft now waits for "Start the draft", `X.prep` / `X.dgo`), on the clock in rounds 1-2 (0-2 teams behind you), after the draft (3), each day of free agency (3 on July 1, then 2, then 1). "Shop" works in the summer too, once per player per stage. Undoing a trade reopens its offer. No team offers a top-three pick; pick swaps use this draft's and next year's picks. Test on 12 teams: 3.8 calls before the draft, about 1 on the clock, 3 after it, 2 on June 30; average grade for you +0.10, for them +0.13 to +0.22, none refused by the cap check.
+  - **Fixed on the way:** pick values only reached three drafts ahead, so just before a draft the fourth one out had none. A player with under 82 NHL games before this season no longer scores at his hot-start rate for the rest of it (Cole Hutson: 14 goals in 31 games was read as a 35-goal pace, now 18). New games only (`D.rv` = 2), so saved games keep their statistics.
+  - Tests in /home/claude/work (not in the repo): saves from the previous version at 11 stages (same results, all play on into the next season); phone and desktop play-throughs of 2 seasons with injuries on; undo, decline, reload, "Draft again"; blocked storage. Before that, for the hub: phone and desktop play-throughs of 2 seasons, old-version saves at 9 stages (same results, all play on), blocked storage, 6-season league balance.
 - **2027 draft board** (pipeline/fetch_rankings.py, draft_class.py, .github/workflows/draft.yml → docs/data/draft.json; tab `#/draft`): Central Scouting's midterm lists 2008-2026 from the NHL's data (api-web draft/rankings/YEAR/1-4), joined to careers; one board by expected ten-season point shares (Poisson fit on log rank per list + age + position; height and league didn't help). Leave-one-draft-out 2009-2016: board's top 32 = 649 vs 680 for the 32 players teams took first (better in 3 of 8). The workflow runs daily in January and April, so the page fills itself when the 2027 list comes out (~Jan 11-12, 2027). The stats-based pre-draft model isn't in it: no free source has statistics for undrafted players.
 - **GM mode flow (older notes):** Today (your moves + offers) → Jan 29 stop → deadline-day stop (offers at each; build trades with your game's own rosters at `#/gmtrade`) → playoffs, lottery → draft → re-sign/let go → day-by-day free agency → late one-year signings → **the next season played the same way** (four stops) → playoffs, lottery, draft, summer → and so on, as many seasons as you like. Finished seasons fold away; "Your record" lists every season; "Go back to the summer" drops the season just started.
   - **Seasons without end (2026-12-16):** `g.more[n]` holds the choices of season n+2, `FZ.bs[n]` its frozen bundle (only the last two are kept, ~1.9 MB each; `g.hist` keeps one line per season). `seasonDates(y)`/`calendar(y)` make dates for any year, `summerOf(g, run)` runs any summer, `nextWorld(S, M, C)` builds the next season (~0.5 s), `openSeason(g, n)` opens it. `S.y1` is the new season's start year.
@@ -98,7 +105,7 @@ Last updated: 2026-12-16.
 
 - Roster cap hits (Dec 16, all cap pages read): 767 of 804 from a source (730 team cap pages, 25 hand-checked, 12 announcements and articles), 34 estimated (call-ups on entry-level deals; Minten's and Barkey's pages were unclear), 3 unknown (Khusnutdinov, Kaliyev, Pyyhtia). Payrolls now look right: 26 of 32 teams at or under the cap, the rest over by a little because of injured players and call-ups.
 - Point shares favour offensive defencemen (Bouchard high); Barkov low after a lost season; no injury data (lineups come from recent games); NHL never published shift charts for some games.
-- GM mode: no-trade clauses aren't checked (no free data); injuries don't exist, so games played and top scoring totals run a little high; drafted players are made up (real 2027 names can come with the January list); games saved before 2026-12-16 keep their old contracts until "Start over".
+- GM mode: no-trade clauses aren't checked (no free data); with injuries off, games played and top scoring totals run a little high; drafted players are made up (real 2027 names can come with the January list); games saved before 2026-12-16 keep their old contracts until "Start over".
 
 ## 7. Decision log
 
@@ -116,10 +123,12 @@ Last updated: 2026-12-16.
 
 - 2026-12-16 (evening): David tested it himself ("don't need testers anymore") and wanted GM mode to be its own world: needs, lines, stats, league, bracket, lottery, grades and a full review. Draft board uses Central Scouting ranks because their track record is measurable back to 2008.
 
+- 2026-12-16 (late evening): David found nothing wrong in the new GM mode and asked for injuries and summer calls. He wanted injuries to be a choice at the start, not automatic, so both ways of playing stay. Injury numbers were fitted to real games played rather than taken from a paper, because that also covers illness and healthy days off.
+
 ## 8. Next steps
 
-1. David's next play-through of the new GM mode: fix what feels wrong first.
+1. David plays a game with injuries on and a summer with calls: fix what feels wrong first.
 2. Mid-January: check the 2027 draft board filled in by itself, and that a new GM game drafts the real names.
-3. GM mode ideas not built yet: injuries, coach/line tactics, owner goals, AI teams calling in the summer, no-trade clauses (no free data), captaincy/awards history.
+3. GM mode ideas not built yet: awards and team history across seasons, owner goals, coach/line tactics, no-trade clauses (no free data).
 4. Refresh the team cap pages around the trade deadline (VGK and VAN first).
 5. Launch prep when David is ready (name, domain, per-page URLs, privacy/consent, analytics, design pass), still non-commercial until the data question is settled.
