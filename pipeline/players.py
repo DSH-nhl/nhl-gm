@@ -24,6 +24,7 @@ import collections
 import datetime as dt
 import json
 import math
+import os
 import pathlib
 
 import numpy as np
@@ -42,6 +43,7 @@ DOCS = ROOT / "docs" / "data"
 DISC = 0.90
 SEASON_GAMES = 84            # 2026-27 onward
 CUR = 20262027
+AS_OF = dt.date.fromisoformat(os.environ["NHLGM_AS_OF"]) if os.environ.get("NHLGM_AS_OF") else dt.date.today()      # season_start.py sets opening night
 LAST_FULL = 20252026
 HORIZON = 19                 # future seasons after this one
 MAX_AGE = 42                 # no projected value for seasons played older than this
@@ -523,7 +525,9 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         s_vec = list(r["s"])
         fair_pct = lambda n: fair_share(beta, proj_from(r, n), cur + n, r["grp"] == "G")
         cs = []
-        n27 = max(0, math.ceil(UFA_AGE + 0.5 - r["age"]))          # first season he's old enough to be a UFA
+        # first season he's old enough to be a UFA: 27 by the June 30 before it
+        born = players_raw[str(r["id"])].get("birth")
+        n27 = next(n for n in range(30) if (dt.date(cur + n, 6, 30) - dt.date.fromisoformat(born)).days / 365.25 >= UFA_AGE) if born else 0
         if r.get("exp"):
             terms = [r["aav"]] * r["yl"]
             if r.get("ext"):
@@ -1403,6 +1407,10 @@ def main():
         (DERIVED / "pick_timing.json").write_text(json.dumps(timing))
         T["prospects"] = add_elc_bonus(out, T, f)
         contract_model["elc"] = {k: T[k] for k in ("ratio", "start_j", "share_of_career", "terms", "prospects")}
+    # the models count age in their own way (February 1 of last season plus the share of this one
+    # played); the site shows his real age today
+    for r in out:
+        r["age"] = round((AS_OF - dt.date.fromisoformat(players[str(r["id"])]["birth"])).days / 365.25, 1)
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

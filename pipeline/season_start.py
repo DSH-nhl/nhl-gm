@@ -88,16 +88,16 @@ def build():
 
     # who was where on opening night
     was = {}
-    for t in trades:                                  # newest first, so the earliest trade wins
-        for a, side in t["sides"].items():
-            for pid in side.get("players", []):
-                was[pid] = [x for x in t["teams"] if x != a][0]
     for k, p in players.items():
         rows = [s for s in p["seasons"] if s["season"] == CUR and s["league"] == "NHL" and s["type"] == 2]
         if rows:
             a = abbr.get(min(rows, key=lambda s: s.get("seq", 0))["team"])
             if a:
                 was[int(k)] = a
+    for t in trades:                                  # newest first, so the earliest trade wins; over the first team he played for, as he may not have played before it
+        for a, side in t["sides"].items():
+            for pid in side.get("players", []):
+                was[pid] = [x for x in t["teams"] if x != a][0]
     there = {}
     for a, t in op["teams"].items():
         for pid in t["dressed"] + t["scratched"]:
@@ -113,7 +113,7 @@ def build():
     for k, p in players.items():
         pid = int(k)
         this = [s for s in p["seasons"] if s["season"] == CUR]
-        farm = any(s["league"] == "AHL" and s.get("gamesPlayed") for s in this)
+        ahl, cur = (sum(s.get("gamesPlayed") or 0 for s in this if s["league"] == lg and s["type"] == 2) for lg in ("AHL", "NHL"))
         p["seasons"] = [s for s in p["seasons"] if s["season"] != CUR]
         now = today.get(pid)
         if pid in late:
@@ -124,7 +124,9 @@ def build():
             p["team"] = a
             nhl = sum(s.get("gamesPlayed") or 0 for s in p["seasons"] if s["league"] == "NHL" and s["type"] == 2)
             recent = sum(s.get("gamesPlayed") or 0 for s in p["seasons"] if s["league"] == "NHL" and s["type"] == 2 and s["season"] == LAST)
-            if pid in there or (now and now["status"] in ("roster", "other") and nhl >= 82 and (recent >= 25 or now["status"] == "roster") and not farm) \
+            # a regular who was hurt that night: he's played in the NHL since, or hasn't played anywhere
+            hurt = now and now["status"] in ("roster", "other") and nhl >= 40 and (cur >= max(1, 2 * ahl) or (ahl == 0 and nhl >= 82 and (recent >= 25 or now["status"] == "roster")))
+            if pid in there or hurt \
                     or (not op["teams"] and now and now["status"] == "roster"):
                 rosters[a]["roster"].append(pid)
             elif now and now["status"] == "prospect":
@@ -171,7 +173,7 @@ def build():
                 "TRADED = [(y, r, o, _back.get((y, r, o), w), n) for y, r, o, w, n in TRADED if _back.get((y, r, o), w) != o]\n_resolve = resolve\n\n\n"
                 "def resolve(own, slot, later, rng):\n    o = _resolve(own, slot, later, rng)\n    for y in YEARS:\n        o[(y, 1, 'MTL')] = 'MTL'\n    return o\n")
 
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NHLGM_AS_OF": OPENING}
     for script in ("players.py", "picks.py"):
         subprocess.run([sys.executable, str(tmp / "pipeline" / script)], check=True, cwd=tmp, env=env)
     out = ROOT / "docs" / "data" / "start"
@@ -193,6 +195,8 @@ def finish(src, out, raw, today, there, was, late, op, teams):
     moved = collections.Counter()
     for p in P["players"]:
         pid, now = p["id"], today.get(p["id"])
+        if pid in there:
+            p["op"] = 1                                           # on the active roster that night (cap room counts them first)
         if p["status"] == "fa":
             for k in ("aav", "aav_est", "yl", "exp", "ext", "elc", "csrc", "curl", "cs", "surplus", "cgrade", "cval", "next_aav"):
                 p.pop(k, None)

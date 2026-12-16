@@ -248,6 +248,25 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .chips2 { margin-top: 4px; }
 .chipbtn:disabled { opacity: .45; cursor: default; }
 @media (prefers-color-scheme: dark) { .rk.hi, .win, .mini .new { color: #3ecf5a; } .rk.lo, .loss, .mini .gone { color: #ff7a7b; } }
-@media (max-width: 640px) { .gmhead { position: static; margin: -12px -12px 10px; padding: 8px 12px 0; } .gmnav { gap: 0; justify-content: space-between; } .gmnav a { padding: 8px 6px; font-size: 13.5px; } .seg a { padding: 7px 10px; font-size: 13px; } }
+@media (max-width: 640px) { .gmhead { position: static; margin: -12px -12px 10px; padding: 8px 12px 0; } .gmnav { gap: 2px; } .gmnav a { padding: 8px 6px; font-size: 13.5px; } .seg a { padding: 7px 10px; font-size: 13px; } }
 .grid2 > .card { margin-bottom: 0; } .grid2 { margin-bottom: 14px; }
 .nrow.tn { grid-template-columns: 1fr 52px 76px; }
+
+.save { border-top: 1px solid var(--line); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.save:first-of-type { border-top: 0; }
+.savet { flex: 1 1 260px; min-width: 0; }
+.optl { font-size: 13.5px; color: var(--ink-2); margin: 16px 0 5px; }
+.optp { margin: 8px 0 0; }
+#newgame #gmgo { margin-top: 18px; }
+.gmbar { position: relative; padding-right: 64px; }
+.gmmenu { position: absolute; right: 0; top: 0; font-size: 13.5px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; text-decoration: none; color: var(--accent-ink); background: var(--surface); }
+.capbox { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.capbox table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.capbox th, .capbox td { padding: 3px 4px; border: 0; text-align: right; background: none; text-transform: none; letter-spacing: 0; position: static; }
+.capbox th.l, .capbox td.l { text-align: left; }
+.trust { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+.trust i { display: block; height: 100%; background: var(--s1); }
+.trust i.low { background: #c0392b; }
+.awards li.me { background: none; }
+.nodeal { margin: 4px 0 0; }
+.btn:disabled { opacity: 0.5; cursor: default; }
