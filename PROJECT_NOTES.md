@@ -157,7 +157,7 @@ Last updated: 2026-12-16 (night, after the GM mode overhaul from David's two lon
 
 - 2026-12-16 (night): David played it and sent about 25 points. Forced trades were removed rather than softened because he called them unrealistic. Progress during the season applies to new games only, so saved games don't change under him. Offer sheets were made hard to win after a first version let almost any overpay work. He asked whether he should just keep testing: yes, but for feel; Claude plays through every change itself first.
 
-- 2026-12-16 (afternoon): David's Utah game showed that opening-night games never had a trade; found by replaying his setup, not by guessing. He said the size of the moves is fine but the cause must be performance and age, so moves are now tied to points against expectation, with sizes taken from real seasons. New rules wait for his next season rather than rewriting the one he's in.
+- 2026-12-16 (afternoon): David's Utah game showed that opening-night games never had a trade; found by replaying his setup, not by guessing. He said the size of the moves is fine but the cause must be performance and age, so moves are now tied to points against expectation, with sizes taken from real seasons. New rules wait for his next season rather than rewriting the one he's in. Published 20:44 UTC; accuracy check 17 of 17.
 
 ## 8. Next steps
 
