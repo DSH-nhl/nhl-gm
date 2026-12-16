@@ -179,7 +179,8 @@ def main():
     for p in ros:
         k = "none" if p.get("aav") is None else "estimate" if p.get("aav_est") else (p.get("csrc") or "article")
         src[k] = src.get(k, 0) + 1
-    todo = [p for p in sorted(players, key=lambda r: -r["value"])
+    # players already read from a team's cap page (data/team_caps.json) go to the back of the list
+    todo = [p for p in sorted(players, key=lambda r: (r.get("csrc") == "capsheet", -r["value"]))
             if p["status"] in ("roster", "other", "prospect") and p.get("csrc") != "verified"
             and (p.get("aav") is not None or p["status"] == "roster")][:40]
     check("Contract sources (NHL rosters)", True, ", ".join(f"{k}: {v}" for k, v in sorted(src.items(), key=lambda kv: -kv[1])), hard=False)

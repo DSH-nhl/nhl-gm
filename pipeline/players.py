@@ -298,6 +298,56 @@ def apply_overrides(C):
             C[k] = c
 
 
+def apply_team_caps(C):
+    """Cap hits and terms read from team cap pages (data/team_caps.json). They fill
+    in deals no announcement or article gives, and correct the cap hit (salary
+    another team keeps, deferred money). Returns the file, or None."""
+    f = ROOT / "data" / "team_caps.json"
+    if not f.exists():
+        return None
+    J = json.loads(f.read_text())
+    cur, read = CUR // 10000, J["read"][:7]
+    for t, v in J["teams"].items():
+        for p in v["players"]:
+            k, end = str(p["id"]), p["end"] - 1              # end: start year of his last season
+            c = dict(C.get(k) or {})
+            if end < cur or (c.get("signed") or "") > read and not c.get("future_only"):
+                continue                                     # expired since, or he has signed something newer
+            new = {"aav": p["aav"], "src": "capsheet", "url": v["url"], "read": J["read"]}
+            if p.get("full"):
+                new["full"], new["kept_by"] = p["full"], p["kept_by"]
+            x = c.get("ext")
+            if c.get("elc") and not c.get("future_only") and c["start"] > cur:
+                c.update(new)                                # sliding this season: the page shows the dates before the slide
+            elif c and not c.get("future_only") and c["end"] == end:
+                c.update(new)
+            elif x and x["end"] == end and not p.get("ext"):
+                c.update(new)                                # an extension at the same cap hit, shown as one line
+                c["ext"] = dict(x, aav=p["aav"])
+            else:
+                same = c and not c.get("future_only") and not c.get("elc") and not p.get("elc") and abs((c.get("aav") or 0) - p["aav"]) < 0.03
+                start = c["start"] if same else cur
+                c = dict(new, years=end - start + 1, start=start, end=end, elc=bool(p.get("elc")),
+                         signed=c.get("signed") if same else None, wiki=c.get("wiki"), text="")
+            if p.get("ext"):
+                a, e = p["ext"][0], p["ext"][1] - 1
+                old = c.get("ext") or {}
+                c["ext"] = dict(old, aav=a, years=e - c["end"], start=c["end"] + 1, end=e)
+            C[k] = c
+    return J
+
+
+def dead_cap(J):
+    """Buyouts and salary kept on traded players, by team and season start year."""
+    cur, out = CUR // 10000, {}
+    for t, rows in (J or {}).get("dead", {}).items():
+        for what, a, last, *first in rows:
+            for y in range(max(cur, first[0] if first else cur), last):
+                d = out.setdefault(t, {})
+                d[str(y)] = round(d.get(str(y), 0) + a, 3)
+    return out
+
+
 def norm_team(t):
     import unicodedata
     t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode()
@@ -377,7 +427,7 @@ def fit_fair(C, signing_value):
             if v is None:
                 continue
             mn = min_for(d["start"]) / cap_for(d["start"])
-            rows.append((int(k), v[0], v[1] == "G", d["aav"] / cap_for(d["start"]) - mn, mn))
+            rows.append((int(k), v[0], v[1] == "G", (d.get("full") or d["aav"]) / cap_for(d["start"]) - mn, mn))
     if len(rows) < 100:
         return None
     v = np.array([r[1] for r in rows]); g = np.array([float(r[2]) for r in rows]); y = np.array([r[3] for r in rows])
@@ -402,6 +452,7 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         return None
     C = json.loads(f.read_text())["contracts"]
     cur = CUR // 10000                                   # 2026
+    caps = apply_team_caps(C)
     apply_overrides(C)
     for r in out:
         c = C.get(str(r["id"]))
@@ -411,6 +462,8 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         r["csrc"] = c.get("src", "article")              # verified / release / article / table / elc-max
         if c.get("url"):
             r["curl"] = c["url"]
+        if c.get("full") and c["full"] > c["aav"]:
+            r["kept"] = [round(c["full"] - c["aav"], 3), c["kept_by"]]     # another team keeps part of his salary
         if r["csrc"] == "elc-max":
             r["aav_est"] = True                          # entry-level deal, figure not stated: league maximum used
         r["yl"] = c["end"] - cur + 1                     # seasons left including this one
@@ -504,7 +557,7 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
     add_waivers(out, players_raw, C)
     return {"coef": [round(float(b), 5) for b in beta], "form": "min+sqrt", "n": n_deals, "fit_test": fit_test, "p_med": round(p_med, 2), "cap": {str(k): cap_for(k) for k in range(cur, cur + 4)},
             "k_share": round(k_share, 5), "price": round(k_share * cap_for(cur), 3), "ufa_keep": UFA_KEEP,
-            "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3)}
+            "keep_fit": keep_fit, "pick_keep": round(pick_keep, 3), "dead": dead_cap(caps)}
 
 
 def elc_tables(draft, players_raw, panel, beta, k_share):

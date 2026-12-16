@@ -395,7 +395,7 @@ def main():
         teams=team_rows,
         picks=picks,
         curve=curve,
-        timing=dict(tiers=TIMING["tiers"], shares=TIMING["shares"], season_games=TIMING["season_games"],
+        timing=dict(tiers=TIMING["tiers"], shares=TIMING["shares"], raw=TIMING["shares_raw"], season_games=TIMING["season_games"],
                     first_draft=2027),
     )
     (OUT / "picks.json").write_text(json.dumps(out, separators=(",", ":")))
