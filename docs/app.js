@@ -801,6 +801,35 @@
       ${p.ctlf != null && p.pvalue != null ? `<div class="small muted">${p.ctlf <= 0 ? `He can already leave as a free agent, so every season counts ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.` : `His team controls him through ${seasonLabel(2025 + p.ctlf)}${p.exp && 2025 + p.ctlf >= p.exp ? " (restricted free agency after this deal)" : ""}; after that he can leave as a UFA, so later seasons count ${Math.round((p.ctlw || 0.5) * 100)}%, the chance a player of his value re-signs.`}</div>` : ""}</div>`;
   }
 
+  /* ---- Career tables ----
+     data/careers.json (pipeline/careers.py) has every finished season of every player, the playoffs beside the regular
+     season: [start year, team, games, goals, assists, plus-minus, then the same again for the playoffs], goalies
+     [.., games, wins, losses, overtime losses, goals against, shots against, shutouts, ..]. Loaded when first needed. */
+  let CAR = null, CARP = null;
+  const loadCareers = () => (CARP = CARP || fetch("data/careers.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((x) => { CAR = x || { players: {} }; return CAR; }).catch(() => { CARP = null; return null; }));
+  const sv3 = (ga, sa) => (sa ? (1 - ga / sa).toFixed(3).replace(/^0/, "") : "–");
+  function careerReal(id, g, key = "n") {           // the rows of the file, ready to show
+    const l = CAR && CAR.players[id] && CAR.players[id][key]; if (!l) return [];
+    const w = g ? 7 : 4, cut = (r, i) => { const x = r.slice(i, i + w); return x.length < w || !x[0] ? null : x; };
+    return l.map((r) => ({ y: r[0], t: r[1], rs: cut(r, 2), po: cut(r, 2 + w) })).filter((r) => r.rs || r.po);
+  }
+  function careerTable(rows, g, total) {            // rows: { y, t, rs, po }, the playoffs on a line of their own under each season; goalies' lines may come with a save percentage already worked out (sv)
+    if (!rows.length) return "";
+    const n = (v) => (v == null ? "–" : v), f = (x, po) => (!x ? `<td class="num muted">–</td>${`<td></td>`.repeat(g ? 3 : 4)}` : g ? `<td class="num">${x[0]}</td><td class="num">${x[2] == null ? `${x[1]} W` : `${x[1]}-${x[2]}${po ? "" : `-${x[3] || 0}`}`}</td><td class="num"><b>${x.sv != null ? x.sv : sv3(x[4], x[5])}</b></td><td class="num">${n(x[6])}</td>` : `<td class="num">${x[0]}</td><td class="num">${n(x[1])}</td><td class="num">${n(x[2])}</td><td class="num"><b>${x[1] + x[2]}</b></td><td class="num">${x[3] == null ? "–" : signed(x[3])}</td>`);
+    const add = (k) => { const l = rows.map((r) => r[k]).filter(Boolean); if (!l.length) return null; const o = []; for (let i = 0; i < (g ? 7 : 4); i++) o[i] = l.some((x) => x[i] != null) ? l.reduce((a, x) => a + (x[i] || 0), 0) : null; if (l.some((x) => x.sv != null)) { const z = l.reduce((a, x) => [a[0] + x[0], a[1] + x[0] * (x.sv != null ? +x.sv || 0 : x[5] ? 1 - x[4] / x[5] : 0)], [0, 0]); o.sv = (z[1] / z[0]).toFixed(3).replace(/^0/, ""); } return o; };
+    const line = (a, b, r, cls) => `<tr${cls}><td class="l sticky1"><div class="teamcell"><b>${a}</b><span>${b}</span></div></td>${f(r.rs)}</tr>${r.po ? `<tr class="po"><td class="l sticky1">Playoffs</td>${f(r.po, 1)}</tr>` : ""}`;
+    return `<div class="tablewrap stats career${g ? " gl" : ""}"><table data-noenh><thead><tr><th class="l sticky1">Season</th>${g ? `<th>GP</th><th>Record</th><th>Sv%</th><th>SO</th>` : `<th>GP</th><th>G</th><th>A</th><th>Pts</th><th>+/−</th>`}</tr></thead><tbody>${rows.map((r) => line(seasonLabel(r.y), esc(r.t || ""), r, "")).join("")}${total && rows.length > 1 ? line("Career", `${rows.length} seasons`, { rs: add("rs"), po: add("po") }, ` class="tot"`) : ""}</tbody></table></div>`;
+  }
+  function careerCard(p, now, title = "Career") {  // now: seasons the file doesn't have (this one, and those of your game)
+    const g = p.grp === "G", rows = careerReal(p.id, g).concat(now), o = careerReal(p.id, g, "o"); if (!rows.length && !o.length) return "";
+    return `<div class="card"><h2 style="margin-top:0">${title}</h2>${careerTable(rows, g, true)}${o.length ? `${rows.length ? "<h3>Other leagues</h3>" : ""}${careerTable(o, g, false)}` : ""}</div>`;
+  }
+  function putCareer(p, now) { const fill = () => { const el = document.getElementById("career"); if (el && +el.dataset.id === p.id) el.innerHTML = careerCard(p, now); }; if (CAR) fill(); else loadCareers().then((x) => { if (x) fill(); else { const el = document.getElementById("career"); if (el && now.length) el.innerHTML = careerCard(p, now); } }); }
+  // this season's real line so far
+  function realNow(p) {
+    if (!p.gp) return []; const x = p.grp === "G" ? [p.gp, p.w, p.l, p.otl, null, null, p.so != null ? p.so : null] : [p.gp, p.g || 0, p.a || 0, p.pm]; if (p.grp === "G") x.sv = p.sv != null ? p.sv.toFixed(3).replace(/^0/, "") : "–";
+    return [{ y: 2026, t: `${p.team}, so far`, rs: x, po: null }];
+  }
   function renderPlayer(id) {
     setTab("players");
     const p = PBY[id];
@@ -836,6 +865,7 @@
       </div>
       ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.</div>` : ""}
       ${playerRanks(p)}
+      <div id="career" data-id="${p.id}"></div>
       ${shotCard(p)}
       ${contractCard(p)}
       <h2>Value to different teams</h2>
@@ -844,7 +874,7 @@
       </div>
       ${p.status === "fa" ? `<p><a class="btn" href="#/sign?p=${p.id}">Try a contract for him</a> <a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
-    window.scrollTo(0, 0);
+    putCareer(p, realNow(p)); window.scrollTo(0, 0);
   }
 
 
@@ -1197,8 +1227,14 @@
     D.teams.forEach((t) => teamPickAssets(t.team).forEach((x) => out.push({ code: "k" + x.id, owner: t.team, label: `${t.team} owns ${x.label}`, sub: x.sub, v: x.val("bal") })));
     return out;
   }
-  function findPackages(code, owner, by, ok) {       // ok: an extra test on (team, pieces), used inside GM mode
-    const X = assetById(owner, code);
+  // several pieces sold together count as one package (quality over quantity, like everywhere)
+  function bundleAsset(owner, codes) {
+    const l = codes.map((c) => assetById(owner, c)); if (!l.length || l.some((x) => !x)) return null; if (l.length === 1) return { ...l[0], list: l };
+    return { kind: "m", id: codes.join("."), label: l.map((x) => x.label).join(" + "), list: l, val: (m) => packageValue(l.map((x) => x.val(m))) };
+  }
+  // ok: an extra test on (team, pieces), used inside GM mode. want: what has to come back: "now" (a player for the lineup), "later" (only picks and prospects) or a position
+  function findPackages(code, owner, by, ok, want = "any") {
+    const X = bundleAsset(owner, [].concat(code)), isNow = (a) => a.kind === "p" && PBY[+a.id] && PBY[+a.id].status === "roster", fit = want === "any" || want === "later" ? null : want === "now" ? isNow : (a) => isNow(a) && plays(PBY[+a.id], want);
     if (!X) return [];
     const mO = autoMode(owner);
     const vxO = X.val(mO);
@@ -1207,11 +1243,12 @@
     const teamsToTry = by === "all" ? D.teams.map((t) => t.team).filter((t) => t !== owner) : [by];
     for (const T of teamsToTry) {
       const mT = autoMode(T), vxT = X.val(mT);
-      const pool = teamAssets(T).filter((a) => a.val("bal") >= 0.3).sort((a, b) => b.val("bal") - a.val("bal")).slice(0, 35)
-        .map((a) => ({ a, o: a.val(mO), t: a.val(mT), b: a.val("bal") }));
+      const pool = ((l) => (fit ? l.filter(fit).slice(0, 16).concat(l.slice(0, 35)).filter((a, i, z) => z.indexOf(a) === i) : l.slice(0, 35)))(teamAssets(T).filter((a) => a.val("bal") >= 0.3 && (want !== "later" || !isNow(a))).sort((a, b) => b.val("bal") - a.val("bal")))
+        .map((a) => ({ a, o: a.val(mO), t: a.val(mT), b: a.val("bal"), f: !fit || fit(a) }));
       const n = pool.length;
       const cands = [];
       const consider = (idx) => {
+        if (fit && !idx.some((i) => pool[i].f)) return;
         const pkgO = packageValue(idx.map((i) => pool[i].o)), pkgT = packageValue(idx.map((i) => pool[i].t));
         const rO = (pkgO - vxO) / (Math.max(Math.abs(pkgO), Math.abs(vxO)) + 10), rT = (vxT - pkgT) / (Math.max(Math.abs(vxT), Math.abs(pkgT)) + 10);
         if (rO < -0.05 || rT < -0.05) return;
@@ -1243,8 +1280,8 @@
   // team adds something. Find the smallest add-on that makes taking him fair,
   // among teams with the cap room to absorb him.
   function capDumps(X, owner, by, mO) {
-    const p = PBY[X.id], hit = p && p.aav != null ? p.aav : 0;
-    const own = teamAssets(owner).filter((a) => !(a.kind === X.kind && a.id === X.id) && a.val("bal") >= 0.3)
+    const gone = new Set(X.list.map((a) => a.kind + a.id)), hit = X.list.reduce((t, a) => t + (a.kind === "p" && PBY[+a.id] && PBY[+a.id].aav != null ? PBY[+a.id].aav : 0), 0);
+    const own = teamAssets(owner).filter((a) => !gone.has(a.kind + a.id) && a.val("bal") >= 0.3)
       .sort((a, b) => b.val("bal") - a.val("bal")).slice(0, 30);
     const teamsToTry = by === "all" ? D.teams.map((t) => t.team).filter((t) => t !== owner) : [by];
     const res = [];
@@ -1264,9 +1301,14 @@
       for (let i = 0; i < own.length; i++) { consider([i]); for (let j = i + 1; j < own.length; j++) consider([i, j]); }
       if (best) res.push(best);
     }
-    return { X, mO, dump: true, list: res.sort((a, b) => a.score - b.score).slice(0, by === "all" ? 12 : 6) };
+    return { X, mO, hit, dump: true, list: res.sort((a, b) => a.score - b.score).slice(0, by === "all" ? 12 : 6) };
   }
 
+  // a team's pieces as options for a menu, by kind
+  function pieceOpts(l, skip) {
+    const on = new Set(skip), o = (a) => `<option value="${a.kind + a.id}">${esc(a.label)} (${a.kind === "p" ? `${posOf(PBY[+a.id])}, ${Math.floor(PBY[+a.id].age)}${PBY[+a.id].aav != null && PBY[+a.id].status !== "prospect" ? `, ${money(PBY[+a.id].aav)}` : ""}, ` : ""}value ${fmt1(a.val("bal"))})</option>`, left = l.filter((a) => !on.has(a.kind + a.id)), P = (a) => a.kind === "p" && PBY[+a.id];
+    return [["Players", left.filter((a) => P(a) && P(a).status !== "prospect" && P(a).status !== "fa" && (P(a).status === "roster" || P(a).value >= 0.3))], ["Draft picks", left.filter((a) => a.kind === "k")], ["Prospects", left.filter((a) => P(a) && P(a).status === "prospect" && P(a).value >= 0.2).slice(0, 40)]].map(([t, x]) => (x.length ? `<optgroup label="${t}">${x.map(o).join("")}</optgroup>` : "")).join("");
+  }
   function renderFinder() {
     setTab("finder");
     const q0 = parseQuery(location.hash);
@@ -1278,27 +1320,29 @@
       body = `<div class="card"><input class="search" style="width:100%" id="fq" type="search" placeholder="Type a player's name, or a team abbreviation for its picks (e.g. CHI)" value="${esc(FS.q)}" aria-label="Find a player or pick">
         <div class="plist">${list.map((x) => `<button class="pitem" data-tgt="${x.code}" data-own="${x.owner}"><span><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></span><span class="num">${fmt1(x.v)}</span></button>`).join("") || `<p class="muted small">${q.length >= 2 ? "Nothing matches." : "Start typing to search."}</p>`}</div></div>`;
     } else {
-      const r = findPackages(FS.target, FS.owner, FS.by);
+      const codes = FS.target.split(".").filter(Boolean), r = findPackages(codes, FS.owner, FS.by), many = codes.length > 1;
       const teamsSorted = D.teams.slice().sort((a, b) => cmp(a.name, b.name)).filter((t) => t.team !== FS.owner);
       if (!r.X) body = `<p>That asset isn't available any more.</p>`;
       else body = `
         <div class="card">
           <div class="small muted">Find fair trades for</div>
-          <div style="font-size:18px;font-weight:700;margin:2px 0">${esc(r.X.label)} <span class="muted small">(${esc(tname(FS.owner))} · value ${fmt1(r.X.val("bal"))})</span></div>
+          <div style="font-size:18px;font-weight:700;margin:2px 0">${esc(r.X.label)} <span class="muted small">(${esc(tname(FS.owner))} · value ${fmt1(r.X.val("bal"))}${many ? " together" : ""})</span></div>
+          ${many ? `<div class="chips2">${r.X.list.map((a) => `<button class="chipbtn" data-fdrop="${a.kind + a.id}" aria-label="Remove ${esc(a.label)}">${esc(a.label)} ×</button>`).join(" ")}</div>` : ""}
+          ${codes.length < 5 ? `<div style="margin-top:8px"><select class="search wide" id="fadd" aria-label="Add another piece"><option value="">Add another ${esc(team(FS.owner).name)} piece to the package…</option>${pieceOpts(teamAssets(FS.owner), codes)}</select></div>` : ""}
           <div class="controls" style="margin:8px 0 0">
             <select class="search" id="fby" aria-label="Trade partner"><option value="all">Best offer from each team</option>${teamsSorted.map((t) => `<option value="${t.team}" ${FS.by === t.team ? "selected" : ""}>Offers from ${esc(t.name)}</option>`).join("")}</select>
             <button class="linkbtn" id="fnew">Pick someone else</button>
           </div>
         </div>
-        ${r.dump ? `<p class="small">His contract is worth less than nothing in trade value (${fmt1(r.X.val("bal"))}), so ${esc(tname(FS.owner))} would have to add something to move him. These are the smallest add-ons that make taking him fair, from teams with the cap room to fit his ${money((PBY[r.X.id] || {}).aav)} cap hit.</p>` + (r.list.length ? r.list.map((c) => {
+        ${r.dump ? `<p class="small">${many ? "Together they're" : "His contract is"} worth less than nothing in trade value (${fmt1(r.X.val("bal"))}), so ${esc(tname(FS.owner))} would have to add something to move ${many ? "them" : "him"}. These are the smallest add-ons that make it fair, from teams with the cap room to fit ${money(r.hit)}.</p>` + (r.list.length ? r.list.map((c) => {
           const gO = grade(0, packageValue([r.X.val(r.mO)].concat(c.assets.map((a) => a.val(r.mO))))), gT = grade(packageValue([r.X.val(c.mT)].concat(c.assets.map((a) => a.val(c.mT)))), 0);
           const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${r.mO}&mb=${c.mT}&ga=${[FS.target].concat(c.assets.map((a) => a.kind + a.id)).join(".")}`;
           return `<div class="card">
-            <div class="small muted">${esc(tname(c.T))} (${MODES[c.mT].label}) takes him if ${esc(tname(FS.owner))} adds</div>
+            <div class="small muted">${esc(tname(c.T))} (${MODES[c.mT].label}) takes ${many ? "them" : "him"} if ${esc(tname(FS.owner))} adds</div>
             <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
             <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
             <p style="margin:8px 0 0"><a class="linkbtn" href="${link}">Open in trade builder</a></p></div>`;
-        }).join("") : `<p class="muted">No team with enough cap room would take him for an add-on of two pieces or fewer.</p>`) : r.list.length ? r.list.map((c) => {
+        }).join("") : `<p class="muted">No team with enough cap room would do it for an add-on of two pieces or fewer.</p>`) : r.list.length ? r.list.map((c) => {
           const gO = grade(packageValue(c.assets.map((a) => a.val(r.mO))), r.X.val(r.mO)), gT = grade(r.X.val(c.mT), packageValue(c.assets.map((a) => a.val(c.mT))));
           const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${r.mO}&mb=${c.mT}&ga=${FS.target}&gb=${c.assets.map((a) => a.kind + a.id).join(".")}`;
           return `<div class="card">
@@ -1310,11 +1354,13 @@
     }
     app.innerHTML = `
       <h1>Trade finder</h1>
-      <p class="lede">Pick any player, prospect or pick, and the finder looks for packages of up to three pieces from other teams that both sides would grade as at least fair, using each team's team type and the quality-over-quantity rule.</p>
+      <p class="lede">Pick any player, prospect or pick, or put several from one team together, and the finder looks for packages of up to three pieces from other teams that both sides would grade as at least fair, using each team's team type and the quality-over-quantity rule.</p>
       ${body}`;
     const fq = app.querySelector("#fq");
     if (fq) { fq.oninput = () => { FS.q = fq.value; clearTimeout(fq._t); fq._t = setTimeout(() => { renderFinder(); const n = app.querySelector("#fq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); }; if (!FS.q) fq.focus(); }
     app.querySelectorAll("[data-tgt]").forEach((b) => b.onclick = () => { location.hash = `#/finder?t=${b.dataset.tgt}&o=${b.dataset.own}`; });
+    const fgo = (l) => { location.hash = l.length ? `#/finder?t=${l.join(".")}&o=${FS.owner}&by=${FS.by}` : "#/finder"; }, fadd = app.querySelector("#fadd"); if (fadd) fadd.onchange = () => { if (fadd.value) fgo(FS.target.split(".").concat(fadd.value)); };
+    app.querySelectorAll("[data-fdrop]").forEach((b) => b.onclick = () => fgo(FS.target.split(".").filter((x) => x !== b.dataset.fdrop)));
     const fby = app.querySelector("#fby");
     if (fby) fby.onchange = () => { FS.by = fby.value; history.replaceState(null, "", `#/finder?t=${FS.target}&o=${FS.owner}&by=${FS.by}`); renderFinder(); };
     const fnew = app.querySelector("#fnew");
@@ -1631,10 +1677,11 @@
     const get = async (name) => { let x = await idb("readonly", (s) => s.get(keyOf(id, name))); if (!x) { x = await idb("readonly", (s) => s.get(name)); if (x && x.id === id) { const rec = x; idb("readwrite", (s) => { s.delete(name); return s.put(rec, keyOf(id, name)); }); } else x = null; } return x; };      // games from before there were several keep their data without the id
     const x = await get("data"), r = await get("runs");
     FZ = x ? { id, when: x.when, b: bundle(x.D, x.PL, x.TST, x.LN || null), bs: {}, runs: r ? r.runs : {} } : null;
+    const live = PBY, rights = (b) => b && b.PL.players.forEach((p) => { if (p.status === "prospect" && p.aav == null && p.rt == null && live[p.id] && live[p.id].rt != null) { p.rt = live[p.id].rt; if (live[p.id].rc) p.rc = 1; } }); rights(FZ && FZ.b);
     const last = g.more.length + 1;
     for (const n of [last - 1, last]) {
       const y = FZ && n > 1 ? await get(bKey(n)) : null;
-      if (y) FZ.bs[n] = bundle(y.D, y.PL, y.TST, null);
+      if (y) { FZ.bs[n] = bundle(y.D, y.PL, y.TST, null); rights(FZ.bs[n]); }
     }
   }
   function fzTake(g, src) {                       // freeze the site's data as it is now (call with the live data in place), or the opening-night data
@@ -1651,7 +1698,7 @@
   // the league on opening night of 2026-27 (pipeline/season_start.py): that day's rosters, contracts and picks, and forecasts made before the season
   let STARTD = null;
   function loadStart() {
-    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 4; if (D.cls) d.cls = D.cls; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
+    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 5; d.start = 1; if (D.cls) d.cls = D.cls; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
   }
   const gmData = (g) => (g.fz && FZ && FZ.id === g.fz ? (g.root ? FZ.bs[g.n] : FZ.b) : null);
 
@@ -1681,8 +1728,8 @@
         teamOf[p.id] = m.t; signed[p.id] = m; add(capDelta, m.t, m.aav);
         if (p.rp != null) add(delta, m.t, D.rv >= 4 ? Math.max(0, p.rp) : p.rp);
       } else if (m.type === "ext") { const p = PBY[m.p]; if (p && !p.ext) { p.ext = [m.aav, m.y, p.exp + m.y]; p.exg = 1; } }        // extended during the season: starts next summer
-      else if (m.type === "up") { const p = PBY[m.p]; if (!p) continue; if (p.rp == null) p.rp = kidRp(p); up[p.id] = m; delete down[p.id]; add(capDelta, m.t, m.aav); add(delta, m.t, Math.max(0, p.rp)); }
-      else if (m.type === "down") { const p = PBY[m.p]; if (!p) continue; down[p.id] = m; delete up[p.id]; add(capDelta, m.t, m.aav); add(delta, m.t, -Math.max(0, p.rp || 0)); }
+      else if (m.type === "up") { const p = PBY[m.p]; if (!p) continue; if (p.rp == null) p.rp = kidRp(p); up[p.id] = m; delete down[p.id]; add(capDelta, m.t, m.aav); if (!p.farm) add(delta, m.t, Math.max(0, p.rp)); }
+      else if (m.type === "down") { const p = PBY[m.p]; if (!p) continue; down[p.id] = m; delete up[p.id]; add(capDelta, m.t, m.aav); if (!p.farm) add(delta, m.t, -Math.max(0, p.rp || 0)); }
     }
     return { teamOf, signed, capDelta, delta, pickOwner, retained, up, down };
   }
@@ -1718,7 +1765,11 @@
   const MIN_ROOM = 2.5;
   // long-time faces of a franchise (drafted by the team, 700+ NHL games) aren't moved, and usually can veto a trade
   const starsOf = (X) => X.ros.slice().sort((a, b) => b.pvalue - a.pvalue).slice(0, 3);          // a team's three best players by on-ice value
-  const icon = (p, a) => !!(p.draft && p.draft[3] === a && p.cgp >= 700);
+  const home = (p, a) => !!p.draft && (p.draft[3] === a || (a === "UTA" && p.draft[3] === "ARI"));                        // his first team (Arizona's players and picks went to Utah)
+  const icon = (p, a) => !!(p.draft && (D.rv >= 5 ? home(p, a) : p.draft[3] === a) && p.cgp >= 700);
+  // a regular by this season's games or, before anyone has played, by last season's. (Opening-night games
+  // begun before this was fixed had no trades or calls at all; in those it counts from L.from on.)
+  const played10 = (L, p) => p.gp >= 10 || (!!D.start && YR() === 2026 && (L.day || 0) >= (L.from || 0) && (p.gp_last >= 10 || p.cgp >= 40));
   const kid = (p) => p.age < 25 && p.value >= 12;                                                     // a young cornerstone: never sold for futures or a veteran, only (rarely) for another kid
   function leagueState(W, mine, rnd) {
     const T = {}, avail = {};
@@ -1782,7 +1833,7 @@
     const X = T[S], mS = modeAt(odds[S]), top = starsOf(X);
     const chip = opt.chip || pickW(X.ros, (p) => {
       const left = seasonsAfter(p);
-      if (left == null || p.aav == null || p.gp < 10 || p.rp == null || L.moved.has("p" + p.id) || icon(p, S) || kid(p) || (L.now && L.now.has(p.id))) return 0;
+      if (left == null || p.aav == null || !played10(L, p) || p.rp == null || L.moved.has("p" + p.id) || icon(p, S) || kid(p) || (L.now && L.now.has(p.id))) return 0;
       const walk = left === 0 && p.fa === "UFA";                                            // can leave for nothing this summer
       if (!(L.avail[p.id] < (walk ? 0.65 : 0.45))) return 0;
       const term = walk ? 1 : left === 0 ? 0.12 : left === 1 ? 0.15 : left <= 3 ? 0.07 : 0.02;
@@ -1838,7 +1889,7 @@
   function tradeSwap(L, odds, rnd, opt = {}) {
     const T = L.T, teams = Object.keys(T).filter((a) => a !== L.mine);
     const cand = (a) => { const top = starsOf(T[a]);
-      return T[a].ros.filter((p) => !(L.now && L.now.has(p.id)) && p.grp !== "G" && p.aav != null && p.exp && p.gp >= 10 && p.rp != null && p.value >= 1.5 && p.value <= 25 && !L.moved.has("p" + p.id) && !top.includes(p) && !icon(p, a) && L.avail[p.id] < 0.6); };
+      return T[a].ros.filter((p) => !(L.now && L.now.has(p.id)) && p.grp !== "G" && p.aav != null && p.exp && played10(L, p) && p.rp != null && p.value >= 1.5 && p.value <= 25 && !L.moved.has("p" + p.id) && !top.includes(p) && !icon(p, a) && L.avail[p.id] < 0.6); };
     const A = pickW(teams, (a) => 1 / (1 + 0.4 * T[a].n), rnd), mA = modeAt(odds[A]);
     const x = pickW(cand(A), (p) => (p.age <= 31 ? 1 : 0.4) * (kid(p) ? 0.3 : 1) / (1 + 0.15 * (seasonsAfter(p) || 0)), rnd);
     if (!x) return null;
@@ -1987,7 +2038,16 @@
      What a player gained beyond the normal drift for his age carries into next summer. */
   const prgOn = (X) => !!(X && X.seed && D.rv >= 4);
   let DRC = { tag: "", m: new Map() };
-  const driftMean = (a) => (a < 21 ? 1.4 : a < 23 ? 0.9 : a < 25 ? 0.4 : a < 29 ? 0 : a < 32 ? -0.3 : a < 35 ? -0.8 : -1.3);
+  /* From D.rv 5 on the moves follow what a player does. At every stop his points since the last
+     one are set against what his rate, ice time, linemates and opponents promised (goalies:
+     goals against what their team should have allowed). How much of a move that explains is
+     what it explains in real seasons (FORM); the rest is play the box score doesn't show.
+     Sizes come from how far real players' outlooks move in a year (see develop), the season
+     being 193 of its 365 days: 1.2 to 1.6 goals per 82 games for regulars, about 0.5 for
+     depth players. The yearly lean by age is the projections' own. */
+  const DRIFT5 = [[21, 0.85], [23, 0.42], [25, 0.17], [27, 0], [29, -0.12], [32, -0.34], [35, -0.49], [99, -0.96]];
+  const driftMean = (a) => (D.rv >= 5 ? DRIFT5.find(([x]) => a < x)[1] : a < 21 ? 1.4 : a < 23 ? 0.9 : a < 25 ? 0.4 : a < 29 ? 0 : a < 32 ? -0.3 : a < 35 ? -0.8 : -1.3);
+  const moveSd = (p) => RP1[p.grp] * Math.min(1.05, (p.age < 23 ? 0.72 : p.age < 26 ? 0.62 : 0.53) * Math.sqrt(Math.max(0, worth3(p)) + 0.05)) * 0.727;
   function driftOf(X, p) {
     const tag = `${X.seed}|${YR()}`; if (DRC.tag !== tag) DRC = { tag, m: new Map() };
     let v = DRC.m.get(p.id); if (v != null) return v;
@@ -1996,10 +2056,23 @@
   }
   const SEASON_DAYS = 193, segOf = (d) => stopDays().filter((x) => x <= d).length;
   const pgOf = (X, id, seg) => { let v = 0; for (let k = 0; k < seg; k++) v += ((X.pg || {})[k] || {})[id] || 0; return v; };
-  const progAt = (X, p, d) => (prgOn(X) ? driftOf(X, p) * Math.min(d, spanOf().last) / SEASON_DAYS + pgOf(X, p.id, segOf(d) + (d > spanOf().last ? 1 : 0)) : 0);
+  const setPf = (X, v) => Object.defineProperty(X, "pf", { value: v, configurable: true, writable: true, enumerable: false });      // steps by part of the season, [from his results, from the rest]; kept with the results, not with the save
+  const pfOf = (X, id, seg, k) => { let v = 0; const l = X.pf || []; for (let n = 0; n < seg && n < l.length; n++) { const z = l[n][id]; if (z) v += k != null ? z[k] : z[0] + z[1]; } return v; };
+  const segEnd = (d) => segOf(d) + (d > spanOf().last ? 1 : 0);
+  const progAt = (X, p, d) => (!prgOn(X) ? 0 : D.rv >= 5 ? driftMean(p.age) * Math.min(d, spanOf().last) / SEASON_DAYS + pfOf(X, p.id, segEnd(d)) + pgOf(X, p.id, segEnd(d)) : driftOf(X, p) * Math.min(d, spanOf().last) / SEASON_DAYS + pgOf(X, p.id, segEnd(d)));
   const progOf = (X, p, pos) => progAt(X, p, stopDay(pos));
-  // the part of this season's change that lasts (point shares a season): 70% of what he's gained or lost beyond the usual drift for his age
-  const carryOf = (X, p, pos) => (prgOn(X) ? 0.7 * (progOf(X, p, pos) - driftMean(p.age) * Math.min(stopDay(pos), spanOf().last) / SEASON_DAYS) / RP1[p.grp] : 0);
+  // the part of this season's change that lasts (point shares a season): what his own play moved, and 70% of what his lines did (70% of everything in older games)
+  const carryOf = (X, p, pos) => (!prgOn(X) ? 0 : D.rv >= 5 ? (pfOf(X, p.id, segEnd(stopDay(pos))) + 0.7 * pgOf(X, p.id, segEnd(stopDay(pos)))) / RP1[p.grp] : 0.7 * (progOf(X, p, pos) - driftMean(p.age) * Math.min(stopDay(pos), spanOf().last) / SEASON_DAYS) / RP1[p.grp]);
+  // one part of the season for everyone who played in it: xp = id -> [points expected, points made, games, expected at his old rate]
+  function stepsOf(X, k, xp, W) {
+    const at = [0].concat(stopDays()), from = at[k], to = k + 1 < at.length ? at[k + 1] : spanOf().last, sh = Math.sqrt(Math.max(0, to - from) / SEASON_DAYS), out = {}, sum = { F: [0, 0], D: [0, 0], G: [0, 0] };
+    Object.entries(xp).forEach(([id, x]) => { const p = PBY[id]; if (p) { sum[p.grp][0] += x[0]; sum[p.grp][1] += x[1]; } });
+    Object.values(rostersOf(W)).forEach((l) => l.forEach((p) => {
+      const x = xp[p.id], m = moveSd(p) * sh, rho = FORM[p.grp], t = sum[p.grp], ex = x ? x[0] * (t[0] ? t[1] / t[0] : 1) : 0, z = x && ex > 0.5 ? Math.max(-2.5, Math.min(2.5, (p.grp === "G" ? ex - x[1] : x[1] - ex) / Math.sqrt(1.2 * ex + 0.5))) : 0, e = Math.max(-2.5, Math.min(2.5, normal(hash32(`pf|${X.seed}|${YR()}|${k}|${p.id}`))));
+      const a = Math.round(m * rho * z * 100) / 100, b = Math.round(m * Math.sqrt(1 - rho * rho) * e * (x ? 1 : 0.6) * 100) / 100; if (a || b) out[p.id] = [a, b];
+    }));
+    return out;
+  }
   // how a line's men suit each other (hidden until they've played together) and their positions
   function fitOf(X, ids, kind) {
     const l = ids.map((id) => PBY[id]); if (l.some((p) => !p)) return 0;
@@ -2019,6 +2092,11 @@
   // every team's drift, and injuries if they're on, as goals per 82 on any day
   function dayWorld(X, W) {
     const J = injOn(X) ? injWorld(X, W) : null; if (!prgOn(X)) return J;
+    if (D.rv >= 5) {                                // what's happened by the last stop, and the lean of age since
+      const A = {}, B = {}, last = spanOf().last, seg = (X.pf || []).length; Object.entries(rostersOf(W)).forEach(([a, l]) => { const z = l.filter((p) => p.rp != null && (YR() !== 2026 || !p.farm)).sort((x, y) => y.rp - x.rp), top = (g, k) => z.filter((p) => p.grp === g).slice(0, k), gs = top("G", 2), sk = top("F", 13).concat(top("D", 7)), f = (h) => sk.reduce((t, p) => t + h(p), 0) + gs.reduce((t, p, i) => t + h(p) * (i ? 0.3 : 0.7), 0); A[a] = f((p) => pfOf(X, p.id, seg)); B[a] = f((p) => driftMean(p.age)); });
+      const mA = Object.values(A).reduce((t, v) => t + v, 0) / 32, mB = Object.values(B).reduce((t, v) => t + v, 0) / 32;
+      return { hurt: (a, d) => (J ? J.wound(a, d) : 0), wound: (a, d, known = Infinity) => (J ? J.wound(a, d, known) : 0) + A[a] - mA + (B[a] - mB) * Math.min(d, known, last) / SEASON_DAYS };
+    }
     const A = {}, first = YR() === 2026; Object.entries(rostersOf(W)).forEach(([a, l]) => { const z = l.filter((p) => p.rp != null && (!first || !p.farm)).sort((x, y) => y.rp - x.rp), top = (g, k) => z.filter((p) => p.grp === g).slice(0, k), gs = top("G", 2); A[a] = top("F", 13).concat(top("D", 7)).reduce((t, p) => t + driftOf(X, p), 0) + gs.reduce((t, p, i) => t + driftOf(X, p) * (i ? 0.3 : 0.7), 0); });
     const mean = Object.values(A).reduce((t, v) => t + v, 0) / 32, last = spanOf().last;
     return { hurt: (a, d) => (J ? J.wound(a, d) : 0), wound: (a, d, known = Infinity) => (J ? J.wound(a, d, known) : 0) + (A[a] - mean) * Math.min(d, known, last) / SEASON_DAYS };
@@ -2026,11 +2104,16 @@
   let LIVE = null;                                // the game and day whose progress counts in ratings (set while a page is drawn)
   const rpLive = (p) => rpOf(p) + (LIVE ? progAt(LIVE.X, p, LIVE.d) : 0);
   const STATE = new WeakMap();                    // a paused run's league state, for making offers
-  function leagueRun(g, upto, need) {
+  function leagueRun(g, upto, need) {              // a look back at an earlier stop mustn't replace how players have moved since
+    const was = g.pf, r = runLeague(g, upto, need), last = stopDays().length + 1;
+    if (was && Math.min(upto, last) < Math.min(g.pos || 0, last)) setPf(g, was);
+    return r;
+  }
+  function runLeague(g, upto, need) {
     const mine = g.team, stopsAt = stopDays(), segs = stopsAt.length + 1, end = upto >= segs, fx = g.fx || {}, fxUsed = Object.entries(fx).filter(([k, v]) => +k < upto && v);
     const used = g.moves.filter((m) => (m.at || 0) < upto), key = JSON.stringify([g.seed, mine, upto, used.map((m) => [m.type, m.a, m.b, m.ga, m.gb, m.ret, m.p, m.t, m.aav, m.y, m.at || 0])].concat(fxUsed.length ? [fxUsed] : [], injOn(g) ? ["inj"] : [], prgOn(g) ? ["prg"] : []));
     const slot = (g.pre || "") + (end ? "end" : upto), store = FZ && FZ.id === g.fz ? FZ.runs : {}, hit = store[slot];
-    if (hit && hit.key === key && (!need || STATE.has(hit)) && need !== "log") return hit;
+    if (hit && hit.key === key && (!need || STATE.has(hit)) && need !== "log") { if (hit.pf) setPf(g, hit.pf); return hit; }
     const S = D.sim, st = D.settings, names = D.teams.map((t) => t.team), idx = Object.fromEntries(names.map((a, i) => [a, i]));
     const rnd = mulberry32((g.seed ^ 0x5bd1e995) >>> 0), days = S.days || S.games.map(() => 0);
     const games = S.games.map((x, j) => ({ j, h: idx[x[0]], a: idx[x[1]], d: days[j] })).sort((x, y) => x.d - y.d || x.j - y.j);
@@ -2042,13 +2125,15 @@
     let J = null, slope = {}, PO = P;
     const ready = () => { if (!inj) return; J = dayWorld(g, W); const R5 = teamRatings(tilt(Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) + 5])), seg)); names.forEach((a) => { slope[a] = (R5[a] - R[a]) / 5; }); };
     const guess = (d) => { if (!inj) return P; PO = Float64Array.from(P); for (let i = k; i < games.length; i++) PO[games[i].j] = 1 / (1 + Math.exp(-edge(S.games[games[i].j], games[i].d, J, d))); return PO; };       // the odds at a stop know only the injuries so far
-    const L = leagueState(W, mine, rnd);
+    const L = leagueState(W, mine, rnd); L.from = g.tf || 0;
+    const sr = prgOn(g) && D.rv >= 5 ? statRun(g, all, () => log) : null; if (sr) setPf(g, sr.pf);
     const rate = () => { ready(); for (let i = k; i < games.length; i++) { const x = S.games[games[i].j]; P[games[i].j] = 1 / (1 + Math.exp(-(R[x[0]] - R[x[1]] + st.home_edge))); } };
     const update = () => { W = gmWorld({ moves: all }); R = teamRatings(tilt(W.delta, seg)); rate(); };
     const playTo = (d) => { for (; k < games.length && games[k].d < d; k++) { const x = games[k]; if (inj) P[x.j] = 1 / (1 + Math.exp(-edge(S.games[x.j], x.d, J))); const hw = rnd() < P[x.j], ot = rnd() < st.p_ot; log += (hw ? 0 : 2) + (ot ? 1 : 0); gp[x.h] += 1; gp[x.a] += 1; if (hw) { pts[x.h] += 2; if (ot) pts[x.a] += 1; else rw[x.h] += 1; } else { pts[x.a] += 2; if (ot) pts[x.h] += 1; else rw[x.a] += 1; } } };
     const poisson = (m) => { let n = 0, q = Math.exp(-m), u = rnd(), c = q; while (u > c && n < 60) { n += 1; q *= m / n; c += q; } return n; };
     const done = (x) => {
       const you = gmWorld({ moves: used }), res = { key, end, log, W, all, moves: ai, pts, rw, gp, delta: Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) - (you.delta[a] || 0)])), ...x };
+      if (sr) { res.pf = sr.pf.slice(); setPf(g, res.pf); SC.set(res, sr.finish()); }
       STATE.set(res, L);
       store[slot] = res;
       fzRuns();
@@ -2058,13 +2143,14 @@
     for (const [before, avg] of TRADE_DAYS) {
       const d = dl - before;
       if (d < 1) continue;
-      playTo(d);
+      playTo(d); L.day = d;
       if (injOn(g)) {                               // who's hurt today, who'll be out three weeks or more, and cap room for men lost for the season
         L.now = new Set(); L.out = new Set(); L.rel = L.rel || {};
         Object.entries(rostersOf(W)).forEach(([a, l]) => { let r = 0; l.forEach((p) => { const h = hurtAt(g, p, d); if (!h) return; L.now.add(p.id); if (h[1] - d >= 21) L.out.add(p.id); if (h[1] > spanOf().last + 62) r += (p.aav || 0) * (1 - (W.retained[p.id] ? W.retained[p.id].pct / 100 : 0)); }); L.T[a].space += r - (L.rel[a] || 0); L.rel[a] = r; });
       }
       if (stopsAt.includes(d)) {
         seg += 1;
+        if (sr) { sr.feed(); sr.close(seg); update(); }
         if (seg === upto) return done({ day: d, odds: oddsFrom(pts, rw, games.slice(k), guess(d), mulberry32(g.seed + 977 * upto), 400) });
         const mv = at(seg);
         if (mv.length) { mv.forEach((m) => { if (m.type === "trade") applyTrade(L, m); else if (PBY[m.p] && m.type !== "ext") { if (m.type === "sign") L.T[m.t].ros.push(PBY[m.p]); L.T[m.t].space -= m.aav; } all.push({ ...m, day: d }); }); update(); } else if ((fx[seg] || 0) !== (fx[seg - 1] || 0)) update();
@@ -2082,7 +2168,7 @@
       }
       if (made) update();
     }
-    playTo(Infinity);
+    playTo(Infinity); if (sr) { sr.feed(); sr.close(segs); ready(); }
     const po = inj ? [5, 19, 33, 47].map((n) => Object.fromEntries(names.map((a) => [a, R[a] + slope[a] * J.wound(a, spanOf().last + n)]))) : null;
     return done({ R: seasonSim(R, 4000, g.seed, { P, po, first: { pts, rw } }) });
   }
@@ -2116,7 +2202,7 @@
     if (g.off[stage] && g.off[stage].tag === tag) return g.off[stage].list;
     const rnd = mulberry32(hash32(tag));
     let L, odds;
-    if (stage === 0) { L = leagueState(gmWorld({ moves: g.moves }), g.team, rnd); odds = Object.fromEntries(D.teams.map((x) => [x.team, x.playoff_prob])); }
+    if (stage === 0) { L = leagueState(gmWorld({ moves: g.moves }), g.team, rnd); L.from = g.tf || 0; odds = Object.fromEntries(D.teams.map((x) => [x.team, x.playoff_prob])); }
     else { const run = leagueRun(g, stage, true); L = STATE.get(run); odds = run.odds; }
     const dir = (g.root || g).dir; if (dir) odds = { ...odds, [g.team]: { win: 0.8, bal: 0.45, reb: 0.1 }[dir] };
     g.off[stage] = { tag, list: makeOffers(L, odds, g.team, rnd, stage) };
@@ -2283,6 +2369,21 @@
      change hands in the list of owners; players on contracts move between next
      season's rosters in mktTeams, so nothing the other teams had already decided
      changes. */
+  /* ---- How long a team keeps a prospect's rights ----
+     From the site's data (pipeline/careers.py): four years for players drafted at 18 from 2026 on, three for older
+     ones, two or four under the rules before that, until after college for those who go there, and no limit where
+     there's no transfer agreement (Russia, Switzerland). Draftees made up in your game follow the new rule.
+     null: nothing to sign; 0: no deadline. */
+  const draftAge = (p) => ageNext(p) - (YR() + 1 - p.draft[0]);
+  const lastYear = (p) => (p.status !== "prospect" || p.aav != null || p.sgd ? null : p.rt != null ? p.rt : p.draft && p.draft[0] >= 2027 ? p.draft[0] + (draftAge(p) < 19.2 ? 4 : 3) : null);       // a real player the data has no deadline for: nothing is enforced
+  const signDate = (p, y) => (p.rc ? `mid-August ${y}` : `June 1, ${y}`);
+  function rightsOf(X, p) {                        // what to say about one of your prospects
+    const y = lastYear(p), soon = y && y <= YR() + 1; if (p.status !== "prospect") return null;
+    if ((X.sgn || {})[p.id] || p.sgd) return { ok: 1, short: "signed", say: "Signed to an entry-level deal. It starts when he joins the team." };
+    if (y == null) return p.aav != null ? { ok: 1, short: "signed", say: `Signed: ${money(p.aav)}${p.exp ? ` through ${p.exp}` : ""}.` } : null;
+    if (!y) return { short: "any time", say: "Not signed. There's no deadline: he plays in Russia or Switzerland, so you keep his rights." };
+    return { y, soon, short: String(y), say: `Not signed. ${soon ? `<b class="loss">This summer is your last chance:</b> sign him` : "Sign him"} by ${signDate(p, y)}${p.rc ? " (he's in college)" : ""} or you lose his rights.` };
+  }
   function summerW(W, sm) {
     if (!sm.length) return W;
     const teamOf = { ...W.teamOf }, pickOwner = { ...W.pickOwner };
@@ -2301,7 +2402,7 @@
       }
       if (m.type === "sheet") {                     // an offer sheet: his team matched it, or he's yours
         const x = T[m.a], k = x.ros.findIndex((r) => r.p.id === m.p), r = k >= 0 ? x.ros.splice(k, 1)[0] : null; if (!r) return;
-        T[m.ok ? m.t : m.a].ros.push({ ...r, hit: m.aav, y: m.y, re: 0, moved: 1 });
+        T[m.ok ? m.t : m.a].ros.push({ ...r, hit: m.aav, y: m.y, re: 0, qo: 0, moved: 1 });
         return;
       }
       for (const [from, to, codes] of [[m.a, m.b, m.ga], [m.b, m.a, m.gb]]) codes.forEach((c) => {
@@ -2325,7 +2426,7 @@
     const signed = (p) => !!(p.exp > y1 || p.ext || !p.exp), endPos = stopDays().length + 1, kShare = (PL.meta.contracts || {}).k_share || 0.023, ask0 = (p) => Math.min(0.2 * capN, Math.max(D.rv >= 4 ? minN : 0, (p.next_aav || p.fair || minN) * (D.heat || 1) + carryOf(g, p, endPos) * kShare * capN));
     // what he re-signs for: restricted players at the fair price, unrestricted ones at what the open market pays players like him
     const stayAsk = (p) => (p.fa === "UFA" && PL.meta.contracts && PL.meta.contracts.form ? Math.min(0.2 * capN, Math.max(minN, ask0(p) * (1.03 - 0.15 * Math.min(1.2, Math.max(0, worth3(p) - 1))))) : ask0(p));
-    const rr = mulberry32((g.seed || 1) + 7), T = {}, market = [], mineExp = [], test = new Set(), on = new Set(), done = [];
+    const rr = mulberry32((g.seed || 1) + 7), T = {}, market = [], mineExp = [], test = new Set(), quals = new Set(), on = new Set(), done = [];
     D.teams.forEach((x) => { T[x.team] = { ros: [], keep: keepsN(x.team) }; });
     const putN = (a, p, hit, z) => { T[a].ros.push({ p, hit, ...z }); };
     // players in the minors or hurt who are on real NHL contracts
@@ -2344,18 +2445,22 @@
       if (a === t) {
         mineExp.push(p);
         // some of your own unrestricted free agents want to hear other offers first (half as often as players of their value leave)
-        if (full && !one && p.fa === "UFA" && hash32(`test|${g.seed}|${p.id}`) / 4294967296 < 0.5 * (1 - (p.ctlw || 0.5))) test.add(p.id);
-        if (g.resign[p.id] === "keep" && !test.has(p.id)) putN(a, p, stayAsk(p)); else market.push(p);
+        if (full && !one && p.fa === "UFA" && wantsOut(g, p) && firmNo(g, p)) test.add(p.id);
+        const dl = (g.deal || {})[p.id];
+        if (g.resign[p.id] === "keep" && !test.has(p.id)) putN(a, p, dl ? dl.aav : stayAsk(p), dl ? { y: dl.y } : null);
+        else if (full && !isUfa(p) && g.resign[p.id] !== "let" && (g.rq || !g.mkt)) { const x = stayAsk(p); quals.add(p.id); putN(a, p, Math.max(minN, x * Math.max(0.78, RFYR[0] / RFYR[termFor(x, ageNext(p), { minN }) - 1])), { y: 1, qo: 1 }); }          // restricted and not signed yet: you qualify him, so he's yours for a year at a short deal's price unless another team's offer sheet takes him
+        else market.push(p);
       }
       else if (stays) putN(a, p, stayAsk(p), p.fa === "UFA" ? { re: 1 } : full ? { re: 2 } : null);
       else market.push(p);
     });
     // the draft, undrafted signings, and the prospects who are ready: each joins on his entry-level deal (or the contract he already has)
-    const draft = draftClass(g, run, W), udfa = undrafted(g, y1), rooks = [], sys = {};
+    const draft = draftClass(g, run, W), udfa = undrafted(g, y1), rooks = [], sys = {}, due = [], lost = new Set();
     if (full) PL.players.filter((p) => !on.has(p.id) && (p.status === "prospect" || p.status === "other")).concat(draft.map((x) => x.p), udfa).forEach((p) => {
       const a = W.teamOf[p.id] || p.team;
       if (!T[a] || W.signed[p.id]) return;
       const mineUp = a === t && (g.elc || {})[p.id];                                       // 1: you've signed him for the team, 2: you've left him to develop
+      if (a === t && mineUp !== 1 && (run.W.teamOf[p.id] || p.team) === t && lastYear(p) && lastYear(p) <= y1 && !(g.sgn || {})[p.id] && (mineUp === 2 || (p.s[1] || 0) < READY[p.grp])) { due.push(p); if (g.rq) { lost.add(p.id); return; } }          // your rights run out this summer
       if (mineUp === 2 || (!mineUp && (p.s[1] || 0) < READY[p.grp])) { if (ageNext(p) >= 19.5 || a === t) (sys[a] = sys[a] || []).push(p); return; }
       const has = p.aav != null && (p.exp > y1 || p.ext), x = has ? { aav: hitN(p) } : elcDeal(p, y1);
       putN(a, p, x.aav, { rook: 1, y: x.y, pick: mineUp === 1 ? 1 : 0 });
@@ -2373,7 +2478,7 @@
     const rookies = full ? 0 : mine.filter((x) => x.slot <= 32).length;
     T[t].keep += rookies * (minN + 0.175);
     sm.forEach((m) => { if (m.type === "buyout" && PBY[m.p]) market.push(PBY[m.p]); });        // a player you buy out is a free agent (he can't come back for a year)
-    return { t, sm, g, run, y1, full, W, R: run.R, own, mine, rookies, rooks, sys, draft, udfa, test, done, next, T, market, mineExp, ask0, stayAsk, capN, minN };
+    return { t, sm, g, run, y1, full, W, R: run.R, own, mine, rookies, rooks, sys, draft, udfa, test, quals, due, lost, done, next, T, market, mineExp, ask0, stayAsk, capN, minN };
   }
 
   /* ---- The draft ----
@@ -2503,6 +2608,7 @@
       grp[p.grp].push({ id, gp: n, x: (got - ex) / Math.sqrt(Math.max(ex, 3)), got: q.g + q.a, ex: Math.round(ex + (q.g + q.a - got)) });
     });
     Object.values(grp).forEach((l) => { if (l.length < 8) return; const m = l.reduce((a, x) => a + x.x, 0) / l.length, sd = Math.sqrt(l.reduce((a, x) => a + (x.x - m) ** 2, 0) / l.length) || 1; l.forEach((x) => { out[x.id] = { z: Math.max(-3, Math.min(3, (x.x - m) / sd)), gp: x.gp, got: x.got, ex: x.ex }; }); });
+    if (D.rv >= 5 && prgOn(S.g)) { const k = stopDays().length + 1, sh = Math.sqrt(spanOf().last / SEASON_DAYS); Object.keys(out).forEach((id) => { const p = PBY[id]; out[id].zs = Math.max(-3, Math.min(3, pfOf(S.g, +id, k) / (moveSd(p) * sh))); }); }
     return out;
   }
   function develop(p, s, age, seed, form) {
@@ -2514,8 +2620,8 @@
     const rnd = mulberry32(hash32(`dev|${seed}|${p.id}`)); rnd();
     const k = 1 / (cv * cv);
     if (form && D.rv >= 3) {                      // same spread of outcomes, but a good season points to the upper end of it
-      const M = 25, l = [...Array(M)].map(() => gammaDraw(k, rnd)).sort((a, b) => a - b), rho = FORM[p.grp] * Math.sqrt(Math.min(1, form.gp / 60)), e = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-      return Math.min(l[Math.min(M - 1, Math.floor(ncdf(rho * form.z + Math.sqrt(1 - rho * rho) * e) * M))] / k, Math.max(1, 15 / Math.max(...s)));
+      const M = 25, l = [...Array(M)].map(() => gammaDraw(k, rnd)).sort((a, b) => a - b), rho = (form.zs != null ? 0.9 : FORM[p.grp]) * Math.sqrt(Math.min(1, form.gp / 60)), e = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+      return Math.min(l[Math.min(M - 1, Math.floor(ncdf(rho * (form.zs != null ? form.zs : form.z) + Math.sqrt(1 - rho * rho) * e) * M))] / k, Math.max(1, 15 / Math.max(...s)));
     }
     return Math.min(gammaDraw(k, rnd) / k, Math.max(1, 15 / Math.max(...s)));         // nobody projects past about 15 a season (the best today: 14)
   }
@@ -2554,6 +2660,55 @@
   const goingRate = (p, S) => Math.min(0.2 * S.capN, Math.max(S.minN, S.ask0(p) * depthCut(p)));
   // contract length real free agents get, by cap hit and age (least squares on the same deals, R2 0.53)
   const termFor = (aav, age, S) => { const l = Math.log(Math.max(aav, S.minN) / S.minN); return Math.min(6, Math.max(1, Math.round(1.35 + 1.79 * l - 0.1 * Math.max(0, age - 30) - 0.17 * l * Math.max(0, age - 32)))); };
+  /* ---- Contract talks ----
+     Each player whose deal is ending has a stand of his own, fixed for the season: some won't
+     sign before they've heard other teams, some lean towards leaving but have a price, some want
+     to stay and take a little less. How many want out follows how often real players of that
+     value leave. His real price sits under what he first asks; every fair try brings him down,
+     a low one costs patience, and after three tries he stops talking for now. */
+  const RFYR = [0.8, 0.84, 0.9, 0.95, 1, 1.03, 1.05];                // a restricted or young player's price by years: short deals are cheaper, long ones buy years he could have sold
+  const talkU = (X, p, k) => hash32(`${k}|${X.seed}|${p.id}`) / 4294967296, isUfa = (p) => (p.fa || "UFA") === "UFA", firmNo = (X, p) => talkU(X, p, "firm") < 0.55;
+  const wantsOut = (X, p) => isUfa(p) && talkU(X, p, "test") < 0.5 * (1 - (p.ctlw || 0.5));
+  function stanceOf(X, p, t, sea, full) {
+    const u = (k) => talkU(X, p, k), ufa = isUfa(p), age = ageNext(p), good = (team(t).playoff_prob || 0) >= 0.6;
+    if (sea && age >= 33 && u("quit") < quits(p)) return { k: "quit", say: "He's thinking about retiring and won't decide before the summer." };
+    if (full && wantsOut(X, p)) return firmNo(X, p) ? { k: "no", say: `He wants to test the market and won't sign before free agency, at any price.${sea ? "" : " You can bid on him when it opens."}` } : { k: "more", f: 1.12 + 0.13 * u("more"), say: "He's leaning towards leaving, but enough money would change his mind." };
+    if (sea && u("wait") < (ufa ? 0.12 : 0.08)) return { k: "wait", say: "His agent will talk after the season, not before." };
+    const why = [home(p, t) && `he's been with ${ufa ? "you since he was drafted" : "you from the start"}`, age >= 32 && "he's settled here", good && "he likes where the team is going"].filter(Boolean);
+    if (u("home") < 0.2 + (home(p, t) ? 0.15 : 0) + (age >= 32 ? 0.1 : 0) + (good ? 0.08 : 0)) return { k: "home", f: 0.9 + 0.06 * u("home2"), say: `He wants to stay${why.length ? `: ${why[0]}` : ""}. He'd take a little less.` };
+    return { k: "fair", f: 0.98 + 0.07 * u("fair"), say: ufa ? "He'll stay for a fair price." : "He'll sign for a fair price. He's restricted, so you keep his rights either way." };
+  }
+  // talks with one player: S is the summer (nothing during the season). null: nothing to talk about
+  function talkOf(c, p, S) {
+    const { A, W, t } = c, sea = !S; if (!p) return null;
+    let cap, minN, base;
+    if (sea) {
+      if (c.phase !== "season" || (W.teamOf[p.id] || p.team) !== t || p.status !== "roster" || W.signed[p.id] || p.exp !== YR() + 1) return null;
+      if (p.ext) return p.exg ? { done: 1, aav: p.ext[0], y: p.ext[1], r: (A.moves.find((m) => m.type === "ext" && m.p === p.id) || {}).r } : null;
+      cap = capIn(YR() + 1); minN = minIn(YR() + 1);
+      const b = Math.min(0.2 * cap, Math.max(minN, (p.next_aav || p.fair || minN) * (D.heat || 1) + carryOf(A, p, c.pos) * ((PL.meta.contracts || {}).k_share || 0.023) * cap));
+      base = isUfa(p) ? b * (1.03 - 0.15 * Math.min(1.2, Math.max(0, worth3(p) - 1))) : b;
+    } else {
+      if (!S.mineExp.includes(p)) return null;
+      cap = S.capN; minN = S.minN; base = S.stayAsk(p);
+      const d = (A.deal || {})[p.id]; if (A.resign[p.id] === "keep" && !S.test.has(p.id)) return { done: 1, aav: d ? d.aav : base, y: d ? d.y : termFor(base, ageNext(p), S), r: d ? d.r : null, d: d ? d.d : -1 };
+      if (A.mkt && !(A.rq && S.quals.has(p.id) && !A.mkt.done)) return null;
+    }
+    const full = sea || (S.full && !(W.signed[p.id] && A.board)), st = !sea && S.test.has(p.id) ? { k: "no", say: "He wants to test the market and won't sign before free agency, at any price. You can bid on him when it opens." } : stanceOf(A, p, t, sea, full); if (!st.f) return { no: st.say, k: st.k };
+    const age = ageNext(p), want = termFor(base, age, { minN }), rf = !isUfa(p) || age < 27, maxY = Math.min(7, want + 3, Math.max(want, 40 - Math.floor(age))), up = (v, q) => Math.max(minN, Math.min(0.2 * cap, Math.ceil(v / q - 1e-6) * q));
+    const by = (y) => (rf ? Math.max(0.78, Math.min(1.15, RFYR[y - 1] / RFYR[want - 1])) : 1 / (1 + Math.max(-0.12, Math.min(0.05, 0.025 * (y - want))))), key = sea ? "g" + c.pos : "s" + (A.mkt ? A.mkt.day : ""), t0 = (A.talk || {})[p.id] || {}, tk = { c: t0.c == null ? 1 : t0.c, k: key, n: t0.k === key ? t0.n : 0, off: t0.k === key ? t0.off : 0, last: t0.k === key ? t0.last : null, say: t0.k === key ? t0.say : "" };
+    const need = (y) => up(base * st.f * by(y), 0.025), ask = (y) => Math.max(need(y), up(base * st.f * by(y) * (1 + (0.05 + 0.07 * talkU(A, p, "prem")) * tk.c), 0.05)), adj = seasonAdj(A, p, sea ? c.pos : stopDays().length + 1), gr = (aav, y) => dealOf(p, aav, y, 1, adj);
+    return { adj, k: st.k, say: st.say, want, maxY, need, ask, tk, minN, cap, L: (aav, y) => dealLetter(gr(aav, y).r), fair: (y) => { const z = gr(1, y); return z.r + 1; } };
+  }
+  // an offer in talks: he signs, or says what he thinks of it. Returns 1 when he signs
+  function talkOffer(c, p, x, aav, y) {
+    const tk = x.tk, r = aav / x.need(y); if (r >= 1 - 1e-9) return 1;
+    const was = x.ask(y), nm = lastName(p); tk.n += r < 0.85 ? 2 : 1; tk.last = [aav, y]; tk.c *= r >= 0.93 ? 0.45 : r >= 0.85 ? 0.75 : 1; if (tk.n >= 3) tk.off = 1;
+    c.A.talk = { ...(c.A.talk || {}), [p.id]: tk };
+    const now = x.ask(y), left = 3 - tk.n;
+    tk.say = `${nm} turned down ${money(aav)} × ${y}. ${r >= 0.97 ? "That was very close." : r >= 0.93 ? "That was close." : r >= 0.85 ? "He wants more than that." : "He didn't like that one: it was far off."}${now < was - 1e-9 ? ` He came down to ${money(now)}.` : ""}${tk.off ? "" : ` ${left} tr${left === 1 ? "y" : "ies"} left.`}`;
+    return 0;
+  }
   const normal = (seed) => { const r = mulberry32(seed); r(); return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); };
   // how a player weighs an offer, as a cap hit: a little more for term up to what he wants, a little for a winner, a little for staying
   function offerScore(S, M, p, a, aav, y) {
@@ -2671,6 +2826,7 @@
       if (lastDay || u < MKT.sign) { M.log.push({ p: p.id, t: b.t, aav: b.aav, y: b.y, d: M.day }); delete M.my[p.id]; }
     }
     M.done = lastDay || !mktLeft(M).length;
+    sheetsIn(g, S, M);
     if (!M.done) { 
       const hot = M.hot;
       mktBids(S, M);
@@ -2831,6 +2987,7 @@
     L.F.forEach((l, i) => l.forEach((id) => id && at(id, i, null))); L.D.forEach((l, i) => l.forEach((id) => id && at(id, null, i)));
     const ppG = 50, w = (x) => x.g * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), tw = sk.reduce((t, x) => t + w(x), 0) || 1, wa = (x) => x.a * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), ta = sk.reduce((t, x) => t + wa(x), 0) || 1;
     sk.forEach((x) => { x.pg = w(x); x.pa = wa(x); x.eg = Math.max(0.25 * x.g, x.g - ppG * w(x) / tw); x.ea = Math.max(0.25 * x.a, x.a - 1.75 * ppG * wa(x) / ta); });
+    const tg = sk.reduce((t, x) => t + x.g, 0) || 1, tas = sk.reduce((t, x) => t + x.a, 0) || 1; sk.forEach((x) => { x.xp = x.g / tg + 1.68 * x.a / tas; x.was = PGF ? PGF(PBY[x.id]) : 1; });       // his share of the points a goal brings
     return { sk, off: sk.reduce((t, x) => t + x.g, 0) / 82, pp: [0.7, 0.3].reduce((t, q, i) => t + q * L.PP[i].reduce((b, id) => b + (id ? ppTal(PBY[id]) : 10), 0) / 5, 0), G: L.G, L };
   }
   const blank = (p) => (p.grp === "G" ? { gp: 0, w: 0, l: 0, otl: 0, ga: 0, sa: 0, so: 0 } : { gp: 0, g: 0, a: 0, pm: 0, ppp: 0, sog: 0, toi: 0 });
@@ -2849,10 +3006,10 @@
         const isPP = rnd() < Math.min(0.55, 3 * q / Math.max(1.6, lam)) && ppg < opp, f = isPP ? "pg" : "eg", s = pickW(T.sk, (z) => z[f], rnd);
         if (!s) continue;
         if (isPP) ppg += 1;
-        acc.S(s.id).g += 1; if (isPP) acc.S(s.id).ppp += 1;
+        acc.S(s.id).g += 1; if (acc.p) acc.p(s.id); if (isPP) acc.S(s.id).ppp += 1;
         const near = (z) => (z === s ? 0 : (isPP ? z.pa * (z.u === s.u ? 1 : 0.1) : z.ea * (s.line != null && z.line === s.line ? 2.6 : s.pair != null && z.pair === s.pair ? 1.6 : 1)));
         const as = []; if (rnd() < 0.94) { const z = pickW(T.sk, near, rnd); if (z) as.push(z); } if (as.length && rnd() < 0.79) { const z = pickW(T.sk, (v) => (as.includes(v) ? 0 : near(v)), rnd); if (z) as.push(z); }
-        as.forEach((z) => { acc.S(z.id).a += 1; if (isPP) acc.S(z.id).ppp += 1; });
+        as.forEach((z) => { acc.S(z.id).a += 1; if (acc.p) acc.p(z.id); if (isPP) acc.S(z.id).ppp += 1; });
         if (!isPP) {
           const on = new Set([s, ...as]), fl = s.line != null ? s.line : line(T, "F"), dp = s.pair != null ? s.pair : line(T, "D"), ofl = line(O, "F", 1), odp = line(O, "D", 1);
           T.sk.forEach((z) => { if (on.has(z) || z.line === fl || z.pair === dp) acc.S(z.id).pm += 1; });
@@ -2861,7 +3018,7 @@
         }
       }
       out.pp.push([ppg, opp]);
-      T.sk.forEach((z) => { const q2 = acc.S(z.id); q2.gp += 1; q2.toi += z.m; });
+      T.sk.forEach((z) => { const q2 = acc.S(z.id); if (acc.x) acc.x(z.id, lam * z.xp, 0, lam * z.xp / z.was); q2.gp += 1; q2.toi += z.m; });
       if (acc.ln && T.L.me) T.L.F.concat(T.L.D).forEach((l) => acc.ln(l, 2));
     });
     // goalies: the starter plays about seven games in ten
@@ -2869,6 +3026,7 @@
       const ga = side ? x : y, shots = Math.max(ga + 8, pois(27.4 * Math.sqrt((side ? lh : la) / 3.1), rnd)), win = side ? !home : home, id = T.G[1] && rnd() < 0.3 ? T.G[1] : T.G[0];
       out[side ? "sh" : "sa"] = shots;
       if (!id) return;
+      if (acc.x) { const m = side ? lh : la; acc.x(id, m, ga, m); }
       const g = acc.S(id); g.gp += 1; g.ga += ga; g.sa += shots; if (win) g.w += 1; else if (ot) g.otl += 1; else g.l += 1; if (ga === 0) g.so += 1;
     });
     return out;
@@ -2883,13 +3041,24 @@
       if (!r2 || r2.pts.join() !== run.pts.join()) { if (FZ) FZ.runs[(X.pre || "") + (run.end ? "end" : "")] = run; SC.set(run, null); return null; }
       return statsOf(X, r2);
     }
+    const sr = statRun(X, run ? run.all : null, () => run.log);
+    if (!run) { SC.set(kk, sr.out); return sr.out; }
+    if (prgOn(X) && D.rv >= 5) setPf(X, sr.pf);
+    sr.feed(); sr.close(run.end ? stopDays().length + 1 : segOf(Math.max(0, run.day || 0)));
+    const out = sr.finish(); if (prgOn(X) && D.rv >= 5) run.pf = sr.pf;
+    SC.set(run, out);
+    return out;
+  }
+  // the box scores of a season, game by game: from a finished run, or alongside one being played (all0 and logOf grow)
+  function statRun(X, all0, logOf) {
     const st = D.settings, names = D.teams.map((t) => t.team), T = {}, S = {}, lg = D.lgGoals || D.teams.reduce((a, t) => a + t.gf, 0) / Math.max(1, D.teams.reduce((a, t) => a + t.gp, 0)) || 3.1;
     D.teams.forEach((t) => { const z = YR() === 2026 && TST && TST[t.team], ppo = z && z.ppo ? z.ppo * t.gp : 0, pko = z && z.pko ? z.pko * t.gp : 0; T[t.team] = { gp: t.gp || 0, w: t.w || 0, l: t.l || 0, otl: t.otl || 0, gf: t.gf || 0, ga: t.ga || 0, ppg: ppo ? z.pp * ppo : 0, ppo, pkg: pko ? (1 - z.pk) * pko : 0, pko, sf: z && z.sfpg ? z.sfpg * t.gp : 0, sa: z && z.sapg ? z.sapg * t.gp : 0, res: [] }; });
     if (YR() === 2026) PL.players.forEach((p) => { if (p.gp > 0 && p.status !== "prospect") S[p.id] = p.grp === "G" ? { gp: p.gp, w: p.w || 0, l: p.l || 0, otl: p.otl || 0, ga: (p.gaa || 0) * p.gp, sa: p.sv < 1 ? (p.gaa || 0) * p.gp / Math.max(0.02, 1 - p.sv) : 0, so: p.so || 0 } : { gp: p.gp, g: p.g || 0, a: p.a || 0, pm: p.pm || 0, ppp: p.ppp || 0, sog: p.sog || 0, toi: (p.toi || 0) * p.gp }; });
     const out = { T, S, lg, team: X.team, games: [] };
-    if (!run) { SC.set(kk, out); return out; }
-    const LN2 = out.ln = {}, acc = { S: (id) => S[id] || (S[id] = blank(PBY[id])), ln: (ids, k) => { if (!ids || !ids.every(Boolean)) return; const q = LN2[lineKey(ids)] = LN2[lineKey(ids)] || [0, 0, 0]; q[k === 2 ? 0 : k ? 1 : 2] += 1; } }, days = D.sim.days || D.sim.games.map(() => 0), games = D.sim.games.map((x, j) => ({ j, h: x[0], a: x[1], d: days[j] })).sort((x, y) => x.d - y.d || x.j - y.j);
-    const all = run.all.map((m) => ({ ...m, day: m.day != null ? m.day : m.date ? Math.round((m.date - gmDate(0)) / 864e5) : -1 })), cuts = [...new Set(all.map((m) => m.day).concat(stopDays()))].sort((a, b) => a - b), sd = stopDays();
+    if (!all0) return { out };
+    const LN2 = out.ln = {}, acc = { S: (id) => S[id] || (S[id] = blank(PBY[id])), ln: (ids, k) => { if (!ids || !ids.every(Boolean)) return; const q = LN2[lineKey(ids)] = LN2[lineKey(ids)] || [0, 0, 0]; q[k === 2 ? 0 : k ? 1 : 2] += 1; }, x: prgOn(X) ? (id, ex, act, was) => { const a = seg0[id] || (seg0[id] = [0, 0, 0]); a[0] += ex; a[1] += act; a[2] += 1; const b = XP[id] || (XP[id] = [0, 0, 0]); b[0] += was; b[1] += act; b[2] += 1; } : null, p: prgOn(X) ? (id) => { (seg0[id] || (seg0[id] = [0, 0, 0]))[1] += 1; (XP[id] || (XP[id] = [0, 0, 0]))[1] += 1; } : null }, XP = out.xp = {}, pf = [], days = D.sim.days || D.sim.games.map(() => 0), games = D.sim.games.map((x, j) => ({ j, h: x[0], a: x[1], d: days[j] })).sort((x, y) => x.d - y.d || x.j - y.j);
+    const sd = stopDays(); let seg0 = {}, all = [], cuts = [];
+    const sync = () => { if (all.length === all0.length && cuts.length) return; all = all0.map((m) => ({ ...m, day: m.day != null ? m.day : m.date ? Math.round((m.date - gmDate(0)) / 864e5) : -1 })); cuts = [...new Set(all.map((m) => m.day).concat(sd))].sort((a, b) => a - b); }; sync();
     let W = null, R = null, Q = {}, at = -2, n = -1, J = null, slope = {}, mo = 1, mp = 1;
     const inj = injOn(X), dyn = inj || prgOn(X), segAt = (d) => sd.filter((x) => x <= d).length, size = (a) => { Q[a].o = 1 + 0.6 * (Q[a].off / mo - 1); Q[a].q = 0.215 * (0.45 + 0.55 * Q[a].pp / mp); };
     const mineL = (L) => ({ ...L, me: 1, fit: prgOn(X) ? { F: L.F.map((l) => (l.every(Boolean) ? fitOf(X, l, "F") : 0)), D: L.D.map((l) => (l.every(Boolean) ? fitOf(X, l, "D") : 0)) } : null });
@@ -2909,10 +3078,11 @@
       mo = names.reduce((x, a) => x + Q[a].off, 0) / 32; mp = names.reduce((x, a) => x + Q[a].pp, 0) / 32;
       names.forEach(size);
     };
-    for (const g of games) {
-      n += 1; if (n >= run.log.length) break;
+    const close = (k) => { if (!prgOn(X)) return; while (pf.length < k) { if (!W) state(0); pf.push(D.rv >= 5 ? stepsOf(X, pf.length, seg0, W) : {}); seg0 = {}; } };
+    const feed = () => { sync(); const log = logOf(); while (n + 1 < games.length && n + 1 < log.length) {
+      n += 1; const g = games[n]; close(segAt(g.d));
       state(g.d);
-      const wh = dyn ? J.wound(g.h, g.d) : 0, wa = dyn ? J.wound(g.a, g.d) : 0, H = inj ? dress(g.h, g.d) : Q[g.h], A = inj ? dress(g.a, g.d) : Q[g.a], rnd = mulberry32(hash32(`box|${X.seed}|${YR()}|${g.j}`)), x = R[g.h] - R[g.a] + st.home_edge + (dyn ? slope[g.h] * wh - slope[g.a] * wa : 0), rt = Math.exp(x / (st.pyth_exp || 2.05)), tot = lg * (H.o + A.o), lh = tot * rt / (1 + rt), la = tot / (1 + rt), res = +run.log[n];
+      const wh = dyn ? J.wound(g.h, g.d) : 0, wa = dyn ? J.wound(g.a, g.d) : 0, H = inj ? dress(g.h, g.d) : Q[g.h], A = inj ? dress(g.a, g.d) : Q[g.a], rnd = mulberry32(hash32(`box|${X.seed}|${YR()}|${g.j}`)), x = R[g.h] - R[g.a] + st.home_edge + (dyn ? slope[g.h] * wh - slope[g.a] * wa : 0), rt = Math.exp(x / (st.pyth_exp || 2.05)), tot = lg * (H.o + A.o), lh = tot * rt / (1 + rt), la = tot / (1 + rt), res = +log[n];
       const def = (a) => 0.85 + 0.15 * Math.exp(-R[a] * 1.5), b = boxScore(H, A, lh, la, res, rnd, acc, [H.q * def(g.a), A.q * def(g.h)]);
       [[g.h, g.a, 0], [g.a, g.h, 1]].forEach(([me, opp, i]) => {
         const t = T[me], won = i ? res >= 2 : res < 2; t.gp += 1; if (won) t.w += 1; else if (b.ot) t.otl += 1; else t.l += 1;
@@ -2920,11 +3090,13 @@
         if (inj) { t.mgl = (t.mgl || 0) + (i ? A : H).gone; t.hurt = (t.hurt || 0) + (J.hurt || J.wound)(i ? g.a : g.h, g.d) / 82; }
         t.res.push({ d: g.d, opp, home: !i, gf: b.gf[i], ga: b.gf[1 - i], w: won, ot: b.ot, so: b.so });
       });
-    }
+    } };
+    const finish = () => {
     Object.keys(S).forEach((id) => { const p = PBY[id]; if (!p || p.grp === "G") return; const real = YR() === 2026 && p.gp > 0 ? p.gp : 0, z = S[id], more = z.gp - real; if (more > 0) { const r = mulberry32(hash32(`sog|${X.seed}|${YR()}|${id}`)), extra = z.g - (real ? p.g || 0 : 0), m = more * (0.5 + rateOf(p).g / 82 / 0.14); z.sog += Math.max(extra, Math.round(m + Math.sqrt(m) * normal(hash32(`sg|${X.seed}|${id}|${z.gp}`)))); } });
     Object.assign(out, { W, R, Q, dress: inj ? dress : (a) => Q[a], adj: (a, d) => (dyn ? R[a] + slope[a] * J.wound(a, d) : R[a]) });
-    SC.set(run, out);
     return out;
+    };
+    return { feed, close, finish, pf, out };
   }
   // the playoffs game by game: each series already has its winner
   function playoffsOf(X, run) {
@@ -2950,8 +3122,8 @@
   }
   // each player's line for the season, kept on his page in later seasons
   function gameLines(S) {
-    const z = S.run && S.run.log !== undefined ? statsOf(S.g, S.run) : null, out = {}, y = YR();
-    if (z) Object.entries(z.S).forEach(([id, q]) => { const p = PBY[id]; if (p && q.gp) out[id] = p.grp === "G" ? [y, S.run.W.teamOf[p.id] || p.team, q.gp, q.w, q.sa ? Math.round(1000 * (1 - q.ga / q.sa)) : 0] : [y, S.run.W.teamOf[p.id] || p.team, q.gp, q.g, q.a, q.pm]; });
+    const z = S.run && S.run.log !== undefined ? statsOf(S.g, S.run) : null, out = {}, y = YR(), P = z ? playoffsOf(S.g, S.run) : null, PS = P ? P.upTo[4] : {};
+    if (z) Object.entries(z.S).forEach(([id, q]) => { const p = PBY[id]; if (p && q.gp) out[id] = p.grp === "G" ? [y, S.run.W.teamOf[p.id] || p.team, q.gp, q.w, q.sa ? Math.round(1000 * (1 - q.ga / q.sa)) : 0] : [y, S.run.W.teamOf[p.id] || p.team, q.gp, q.g, q.a, q.pm]; if (!out[id]) return; const o = PS[id], g = p.grp === "G"; if (g) out[id].push(o && o.gp ? [o.gp, o.w, o.l, 0, o.ga, o.sa, o.so] : 0, q.l, q.otl, q.so); else if (o && o.gp) out[id].push([o.gp, o.g, o.a, o.pm]); });
     return out;
   }
   /* ================= The next season =================
@@ -2991,6 +3163,7 @@
     return { games, days, day0: Y.start, deadline: Y.deadline, rw: Object.fromEntries(T.map((t) => [t.team, 0])) };
   }
   const TRIM = ["num", "ps", "ps_last", "gp_last", "cps", "total", "basis", "g", "a", "pts", "pm", "pim", "sog", "ppp", "toi", "cg", "ca", "cp", "hit", "blk", "gv", "tk", "ppt", "pkt", "sg", "sa", "csg", "csa", "xoff", "xdef", "xmin", "xm82", "sqv", "csrc", "curl", "kept", "wiki", "extv", "surplus", "cgrade", "bo", "wv", "p82", "rank"];      // this season's stats and sources mean nothing a year on
+  const goneTo = (S, p) => { const l = D.teams.map((x) => x.team).filter((a) => a !== S.t); return l[hash32(`lost|${S.g.seed}|${p.id}`) % l.length]; };      // where a prospect you didn't sign ends up
   function nextWorld(S, M, C, flat) {                // flat: as things stand this summer, before anyone develops (the summer trade builder)
     const W = S.W, d = S.R.detail, names = S.R.names, y1 = S.y1, kc = PL.meta.contracts || {}, k = kc.k_share || 0.023, now = nowOf(), older = MID() ? (D.rv >= 3 ? 0.78 : 0.85) : 1, at = {}, deal = {}, retired = [];
     // salary your team or others still owe on players traded with money kept, after next season
@@ -3004,13 +3177,16 @@
       const here = at[p.id], sg = W.signed[p.id], loose = !here && !flat && out.has(p.id), age = Math.round((p.age + older) * 10) / 10, s0 = p.s.slice(1), soon = ((s0[0] || 0) + (s0[1] || 0) + (s0[2] || 0)) / 3;
       const kid = !here && !sg && p.status !== "roster" && p.status !== "fa" && !p.farm && p.cgp < 82 && age < 25 && !(age >= 22 && soon < 0.08);
       if (!here && !kid && !loose) { if (p.cgp >= 600 && age >= 33) retired.push(p); return; }                              // no contract: retired, or playing in another league
-      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? carryOf(S.g, p, stopDays().length + 1) : 0, s = s0.length ? s0.map((v, n) => Math.max(0, v * f + keep * Math.pow(0.9, n))) : [0], q = { ...p };
+      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? (D.rv >= 5 ? 0.7 * pgOf(S.g, p.id, stopDays().length + 1) / RP1[p.grp] : carryOf(S.g, p, stopDays().length + 1)) : 0, s = s0.length ? s0.map((v, n) => Math.max(0, v * f + keep * Math.pow(0.9, n))) : [0], q = { ...p };
       TRIM.forEach((x) => delete q[x]);
       if (!q.hand) { const u = mulberry32(hash32("hand|" + p.id)); u(); const v = u(); q.hand = p.pos === "G" ? (v < 0.9 ? "L" : "R") : p.pos === "D" || p.pos === "C" ? (v < 0.6 ? "L" : "R") : v < 0.78 ? p.pos : p.pos === "L" ? "R" : "L"; if ((p.pos === "L" || p.pos === "R") && q.hand !== p.pos) q.alt = q.hand; }
+      if (kid && !flat && q.aav == null && !q.sgd) {              // signed by you, or by the teams whose rights were running out; or gone to another team
+        const ly = lastYear(p); if (S.lost.has(p.id) || (S.g.sgn || {})[p.id] || (ly && ly <= y1 && (W.teamOf[p.id] || p.team) !== S.t)) q.sgd = 1;
+      } else if (kid && flat && (S.g.sgn || {})[p.id]) q.sgd = 1;
       if (q.c0 == null) q.c0 = p.cgp - (YR() === 2026 ? p.gp : 0);
       const gx = rateOf(p), gain = grow(p, soon * f) / grow(p, soon), hs = (p.hs || []).concat(lines[p.id] ? [lines[p.id]] : []);
       Object.assign(q, { gx: [Math.round(gx.g * gain * 10) / 10, Math.round(gx.a * gain * 10) / 10, gx.pp, gx.pk], hs: hs.length ? hs.slice(-8) : undefined, ls: undefined });
-      Object.assign(q, { team: loose ? "" : here ? here.t : W.teamOf[p.id] || p.team, last_team: loose ? W.teamOf[p.id] || p.team : undefined, status: loose ? "fa" : here && here.up ? "roster" : here ? "other" : "prospect", farm: !!here && !here.up, age, gp: here && here.up ? 82 : 0, cgp: p.cgp + (here ? (here.up ? 60 : 20) : 0), s, pvalue: disc(s), dv: Math.round((soon * (f - 1) + keep * 0.9) * 100) / 100, da: MID() ? undefined : Math.round((soon - ((p.s[0] || 0) + (p.s[1] || 0) + (p.s[2] || 0)) / 3) * 100) / 100, fm: form[p.id] ? [form[p.id].got, form[p.id].ex, Math.round(form[p.id].z * 10) / 10] : undefined, next_aav: null, rp: null });
+      Object.assign(q, { team: loose ? "" : here ? here.t : W.teamOf[p.id] || p.team, ...(S.lost.has(p.id) ? { team: goneTo(S, p) } : {}), last_team: loose ? W.teamOf[p.id] || p.team : undefined, status: loose ? "fa" : here && here.up ? "roster" : here ? "other" : "prospect", farm: !!here && !here.up, age, gp: here && here.up ? 82 : 0, cgp: p.cgp + (here ? (here.up ? 60 : 20) : 0), s, pvalue: disc(s), dv: Math.round((soon * (f - 1) + keep * 0.9) * 100) / 100, da: MID() ? undefined : Math.round((soon - ((p.s[0] || 0) + (p.s[1] || 0) + (p.s[2] || 0)) / 3) * 100) / 100, fm: form[p.id] ? [form[p.id].got, form[p.id].ex, Math.round(form[p.id].z * 10) / 10] : undefined, next_aav: null, rp: null });
       const fair = (n) => fairPctAt({ s: [0].concat(s), grp: p.grp, age }, n + 1);
       if (loose) {
         q.rp = Math.max(-4, S.next(p) + RP1[p.grp] * (s[0] - (s0[0] || 0)));
@@ -3060,7 +3236,7 @@
       const done = new Set(S.draft.map((x) => `${y1}-${x.round}-${x.orig}`));
       S.draft.order.forEach((o) => { const key = `${y1}-${o.round}-${o.orig}`; if (!done.has(key)) picks.push({ year: y1, round: o.round, original: o.orig, owner: o.team, prob: 1, value: D.curve[Math.min(224, o.no) - 1].trade[0], avg_overall: o.no, traded: o.team !== o.orig, note: "", no: o.no }); });
     }
-    const d2 = { ...D, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
+    const d2 = { ...D, rv: D.rv >= 4 && !flat ? 5 : D.rv, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
       teams: D.teams.map((x) => ({ ...x, gp: 0, w: 0, l: 0, otl: 0, pts: 0, gf: 0, ga: 0 })) };
     const tst = Object.fromEntries(Object.entries(str).map(([a, v]) => [a, { roster_gd82: v - mean }]));
     const pl2 = { meta: { ...PL.meta, season_share_played: 0 }, players };
@@ -3161,9 +3337,11 @@
      again by what the pieces have done since plus what they're worth now. */
   const DEAL = [[0.4, "A+"], [0.2, "A"], [0.05, "B+"], [-0.05, "B"], [-0.2, "C"], [-0.4, "D"], [-1e9, "F"]], dealLetter = (r) => DEAL.find(([x]) => r >= x)[1];
   // a contract starting `from` seasons from now: share saved (or overpaid) against his fair cap hits, and the same in value
-  function dealOf(p, aav, y, from) {
+  // adj: $M a season his play this season has added to (or taken off) fair pay
+  const seasonAdj = (X, p, pos) => carryOf(X, p, pos) * ((PL.meta.contracts || {}).k_share || 0.023) * capIn(YR() + 1), endAdj = (X, p) => seasonAdj(X, p, stopDays().length + 1);
+  function dealOf(p, aav, y, from, adj = 0) {
     const k = (PL.meta.contracts || {}).k_share || 0.023; let fair = 0, v = 0;
-    for (let n = 0; n < y; n++) { const cap = capIn(YR() + from + n), f = fairPctAt(p, from + n) * cap; fair += f; v += Math.pow(0.9, n) * (f - aav) / (k * cap); }
+    for (let n = 0; n < y; n++) { const cap = capIn(YR() + from + n); let f = fairPctAt(p, from + n) * cap + adj * Math.pow(0.9, n); if (adj) f = Math.max(f, minIn(YR() + from + n)); fair += f; v += Math.pow(0.9, n) * (f - aav) / (k * cap); }
     return { r: (fair - aav * y) / Math.max(1, aav * y), v, cost: aav * y };
   }
   const codeName = (c) => { if (c[0] === "p") { const p = PBY[+c.slice(1)]; return p ? p.name : "Player"; } const [y, r, o] = c.slice(1).split("-"), now = D.picks.find((x) => x.no && pickKey(x) === c.slice(1)); return now ? `${y} #${now.no} pick` : `${y} ${roundName(+r)} (${o})`; };
@@ -3183,24 +3361,26 @@
     };
     X.moves.forEach((m) => {
       if (m.type === "trade") trade(m, date(m.at));
-      else if (m.type === "ext" && PBY[m.p]) { const p = PBY[m.p], d = dealOf(p, m.aav, m.y, 1); out.push({ y, k: "keep", when: date(m.at), r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(m.aav)} × ${m.y}, from next season`, aav: m.aav, yrs: m.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
+      else if (m.type === "ext" && PBY[m.p]) { const p = PBY[m.p], d = m.r != null ? m : dealOf(p, m.aav, m.y, 1); out.push({ y, k: "keep", when: date(m.at), r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(m.aav)} × ${m.y}, from next season`, aav: m.aav, yrs: m.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
       else if (m.type === "sign" && !m.el && PBY[m.p]) { const p = PBY[m.p], d = dealOf(p, m.aav, m.y, 0); out.push({ y, k: "sign", when: date(m.at), r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(m.aav)} × ${m.y}`, aav: m.aav, yrs: m.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
     });
     if (!S) return out;
     (X.sm || []).forEach((m) => {
       const when = `Summer ${y + 1}`;
       if (m.type === "trade" || (m.type === "sheet" && m.ok)) trade(m, when, 1);
+      else if (m.type === "sheet" && m.in) { const p = PBY[m.p], d = p && dealOf(p, m.aav, m.y, 1, endAdj(X, p)); if (p) out.push({ y, k: "keep", when, summer: 1, r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(m.aav)} × ${m.y}, matching ${tname(m.t)}'s offer sheet`, aav: m.aav, yrs: m.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
       else if (m.type !== "sheet") { const p = PBY[m.p]; if (p) out.push({ y, k: "buyout", when, summer: 1, r: m.r, L: letterOf(m.r), n: p.name, txt: `${money(m.hit)} a season against the cap for ${m.yrs} years instead of ${money(m.was)}`, get: [], give: [{ c: "p" + p.id, n: p.name, v: m.v, h: "" }] }); }
     });
     (X.shed || []).forEach((m) => { const p = PBY[m.p]; if (p) { const v = p.value - (p.s[0] || 0) - ((p.cs || [])[0] || 0), r = gradeR(0, v); out.push({ y, k: "dump", when: `Summer ${y + 1}`, summer: 1, r, L: letterOf(r), n: p.name, txt: `to ${tname(m.to)} for cap room`, with: m.to, get: [], give: [{ c: "p" + p.id, n: p.name, v: Math.round(v * 10) / 10, h: m.to }] }); } });
     if (X.board && !S.draft.clock) S.draft.filter((x) => x.team === t).forEach((x) => { const val = (n) => D.curve[Math.min(224, n) - 1].trade[0], a = val(x.p.rank), b = val(x.no), r = gradeR(a, b) * 1.5; out.push({ y, k: "draft", when: `${S.y1} draft`, summer: 1, r, L: letterOf(r), n: x.p.name, txt: `#${x.no}, ranked ${ordinal(x.p.rank)}`, no: x.no, get: [{ c: "p" + x.p.id, n: x.p.name, v: Math.round(a * 10) / 10, h: t }], give: [], slot: Math.round(b * 10) / 10 }); });
     if (M) {
       S.mineExp.forEach((p) => {
-        const keep = X.resign[p.id] === "keep" && !S.test.has(p.id);
-        if (keep) { const aav = S.stayAsk(p), n = termFor(aav, ageNext(p), S), d = dealOf(p, aav, n, 1); out.push({ y, k: "keep", when: `Summer ${S.y1}`, summer: 1, r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(aav)} × ${n}`, aav, yrs: n, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
+        if ((X.sm || []).some((m) => m.type === "sheet" && m.in && m.p === p.id)) return;
+        const dl = (X.deal || {})[p.id], qo = S.quals.has(p.id) && S.T[t].ros.find((r) => r.p.id === p.id), keep = (X.resign[p.id] === "keep" && !S.test.has(p.id)) || qo;
+        if (keep) { const aav = qo ? qo.hit : dl ? dl.aav : S.stayAsk(p), n = qo ? 1 : dl ? dl.y : termFor(aav, ageNext(p), S), d = !qo && dl && dl.r != null ? dl : dealOf(p, aav, n, 1, endAdj(X, p)); out.push({ y, k: "keep", when: `Summer ${S.y1}`, summer: 1, r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(aav)} × ${n}`, aav, yrs: n, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); }
         else { const x = M.log.find((z) => z.p === p.id); if (x && x.t === t) return; if (worth3(p) > 0.6) out.push({ y, k: "walk", when: `Summer ${S.y1}`, summer: 1, r: 0, L: "–", n: p.name, txt: x ? `signed with ${tname(x.t)}: ${money(x.aav)} × ${x.y}` : "left", with: x ? x.t : "", fa: p.fa, w: Math.round(worth3(p) * 10) / 10, get: [], give: x ? [{ c: "p" + p.id, n: p.name, v: 0, h: x.t, deal: 1 }] : [] }); }
       });
-      M.log.filter((x) => x.t === t && PBY[x.p]).forEach((x) => { const p = PBY[x.p], d = dealOf(p, x.aav, x.y, 1); out.push({ y, k: "sign", when: `${MKT_DAYS[x.d] || "September"}, ${S.y1}`, summer: 1, r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(x.aav)} × ${x.y}`, aav: x.aav, yrs: x.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); });
+      M.log.filter((x) => x.t === t && PBY[x.p]).forEach((x) => { const p = PBY[x.p], d = dealOf(p, x.aav, x.y, 1, endAdj(X, p)); out.push({ y, k: "sign", when: `${MKT_DAYS[x.d] || "September"}, ${S.y1}`, summer: 1, r: d.r, L: dealLetter(d.r), n: p.name, txt: `${money(x.aav)} × ${x.y}`, aav: x.aav, yrs: x.y, get: [{ c: "p" + p.id, n: p.name, v: Math.round(d.v * 10) / 10, h: t, deal: 1 }], give: [] }); });
     }
     return out;
   }
@@ -3345,7 +3525,7 @@
   let SB = null;
   const noMkt = () => ({ log: [], ids: [], seed: 1, my: {}, best: {}, done: false });
   function summerBundle(X) {                        // next season's rosters, cap hits and picks as they stand today
-    const key = JSON.stringify([X.fz || (X.root || X).fz, X.pre || "", X.seed, X.sm || [], X.resign, X.shed || [], X.dpk || {}, X.dauto || 0, X.dgo || 0, X.mkt ? [X.mkt.day, X.mkt.log.length] : 0, X.elc || 0, X.moves.length]);
+    const key = JSON.stringify([X.fz || (X.root || X).fz, X.pre || "", X.seed, X.sm || [], X.resign, X.shed || [], X.dpk || {}, X.dauto || 0, X.dgo || 0, X.mkt ? [X.mkt.day, X.mkt.log.length] : 0, X.elc || 0, X.moves.length, X.deal || 0, X.rq || 0, X.sgn || 0]);
     if (SB && SB.key === key) return SB.b;
     const S = summerOf(X, gmNow(X).run), M = X.mkt || noMkt(), w = nextWorld(S, M, { T: mktTeams(S, M) }, true);
     SB = { key, b: bundle(w.D, w.PL, w.TST, null) };
@@ -3400,6 +3580,9 @@
     HC = c;
     if (!c.over && !A.seed) { A.seed = 1 + Math.floor(Math.random() * 1e9); gmSave(g); }
     if (c.over && !A.board && !A.mkt && !Object.keys(A.dr || {}).length && g.b === 2) { A.board = 1; A.prep = 1; gmSave(g); }
+    if (D.start && D.rv === 4 && YR() === 2026 && !c.over && A.tf == null) {           // an opening-night game from before the fix: trades and calls start now
+      A.tf = c.pos ? stopDay(c.pos) : 0; if (A.off[c.pos] && !A.off[c.pos].list.length) delete A.off[c.pos]; if (c.pos) within(gmData(A), () => { (g.blk || []).forEach((id) => { if (PBY[id]) shopAround(A, id); }); }); gmSave(g);
+    }
     c.phase = !c.over ? "season" : hidden(A) ? "playoffs" : "summer";
     c.z = statsOf(A, c.run); c.me = (c.z && c.z.T[t]) || { gp: c.run ? c.run.gp[D.teams.findIndex((x) => x.team === t)] : 0, none: c.run ? c.run.pts[D.teams.findIndex((x) => x.team === t)] : 0, w: 0, l: 0, otl: 0, res: [] }; c.i = D.teams.findIndex((x) => x.team === t);
     c.odds = c.run ? (c.over ? c.run.R.made[c.i] : c.run.odds[t]) : team(t).playoff_prob; c.mode = myMode(g, c.odds);
@@ -3477,10 +3660,26 @@
   }
   const ctxOf = (A) => (f) => within(gmData(A), f);
   // over the cap because of your own moves (a real team that starts over it can play on)
+  /* The roster limit: 23 healthy players until the trade deadline, none after it (the real rule; then five call-ups at
+     most). Men who are hurt or in the minors don't count. A team that starts the game with more keeps that number for
+     the first season. */
+  const isFarm = (W, p) => !!p.farm && !(W.up && W.up[p.id]) && !W.signed[p.id];
+  function activeOf(c) { const N = linesNow(c.A, c.W, c.pos), on = new Set(N.L.F.flat().concat(N.L.D.flat(), N.L.G).filter(Boolean)); return { l: N.ros.filter((p) => !isFarm(c.W, p) || on.has(p.id)), on }; }
+  const rosterMax = (c) => (D.rv < 5 || c.phase !== "season" || c.pos >= c.segs - 1 ? Infinity : c.A.root ? 23 : Math.max(23, PL.players.filter((p) => p.team === c.t && p.status === "roster").length));
+  const overRoster = (c) => { const m = rosterMax(c); return m === Infinity ? 0 : Math.max(0, activeOf(c).l.length - m); };
+  function cutList(c) {                            // who could go down, the least missed first
+    const { l, on } = activeOf(c), n = { F: 0, D: 0, G: 0 }; l.forEach((p) => { n[p.grp] += 1; });
+    return l.filter((p) => !isFarm(c.W, p) && p.aav != null && p.exp && n[p.grp] > ({ F: 12, D: 6, G: 2 })[p.grp]).map((p) => ({ p, q: claimOdds(c, p), out: !on.has(p.id) })).sort((a, b) => (b.out ? 1 : 0) - (a.out ? 1 : 0) || rpLive(a.p) + 6 * a.q - rpLive(b.p) - 6 * b.q);
+  }
+  function rosterCard(c) {
+    const n = overRoster(c); if (!n) return ""; const l = cutList(c).slice(0, Math.max(5, n + 3));
+    return `<div class="card warn" id="cuts"><h2 style="margin-top:0">Too many players</h2><p class="small">You have ${activeOf(c).l.length} healthy players and the limit is ${rosterMax(c)} until the trade deadline. Send ${n} down or trade ${n === 1 ? "him" : "them"} before you play on. Players who are hurt or in the minors don't count.</p>${l.map((x) => `<div class="fa"><div class="faname"><b>${gmp(x.p)}</b> <span class="muted small">${posOf(x.p)}, ${Math.floor(x.p.age)} · ${sgn(rpLive(x.p))} goals per 82 · ${x.out ? "not in your lines" : "in your lines"}</span><div class="small">${x.q ? `Needs waivers: about a ${Math.round(x.q * 100)}% chance another team takes him` : "No waivers needed: he stays yours"}</div></div><div class="fabid"><button class="linkbtn" data-down="${x.p.id}">Send down</button></div></div>`).join("")}<p style="margin-bottom:0"><button class="btn" id="autocut">Do it for me</button></p></div>`;
+  }
   const overCap = (c) => c.phase === "season" && c.room < -1e-6 && c.room < Math.min(0, teamCap(c.t).space) - 1e-6;
   function gmPlay(c, to) {                          // play on to a stop (or the end), with the lines you've set
     const { g, A, pos, segs } = c, ctx = ctxOf(A);
     if (overCap(c)) { alertBox(`You're ${money(-c.room)} over the cap. Get under it before you play on.`); return; }
+    { const n = ctx(() => overRoster(c)); if (n) { alertBox(`You have ${n} player${n === 1 ? "" : "s"} too many. Send ${n === 1 ? "one" : n} down first.`); const el = document.getElementById("cuts"); if (el) { el.scrollIntoView(); window.scrollBy(0, -110); } return; } }
     if (!A.seed) A.seed = 1 + Math.floor(Math.random() * 1e9);
     if (!g.fz) { ctx(() => offersAt(A, pos)); fzTake(g); }
     seasonsOf(g);
@@ -3534,13 +3733,15 @@
     // the trade block: the league hears about a player right away, and again at every stop while he's on it
     const call = (id) => ctx(() => { const st = c.phase === "summer" ? callStage(A, summerOf(A, c.run)) : null; return c.phase === "summer" ? (st && !((((A.soff || {})[st] || {}).shop || []).includes(id)) ? shopSummer(A, summerOf(A, c.run), id) : null) : ((A.shop || {})[c.pos] || []).includes(id) || hurtNow(c, PBY[id]) ? null : shopAround(A, id); });
     on("[data-blk]", (el) => { const id = +el.dataset.blk; if (!id) return; if ((g.blk || []).length >= 8) { alertBox("Eight players at most. Take someone off the block first."); return; } g.blk = (g.blk || []).filter((x) => x !== id).concat(id); const n = call(id), nm = ctx(() => (PBY[id] || {}).name); gmSave(g); if (!location.hash.startsWith("#/gm/trades")) location.hash = "#/gm/trades"; else renderGM(); alertBox(n ? `${nm} is on the trade block. ${n} team${n === 1 ? "" : "s"} called: the offers are under Offers.` : `${nm} is on the trade block. ${n === 0 ? "No fair offer yet; teams will keep calling as long as he's on it." : "Teams will call at the next stop."}`); });
+    on("[data-sgn]", (el) => { const id = +el.dataset.sgn, y = window.scrollY; let nm = "", on1 = 0; ctx(() => { nm = (PBY[id] || {}).name || "He"; const z = { ...(A.sgn || {}) }; if (z[id]) delete z[id]; else { z[id] = 1; on1 = 1; } A.sgn = z; }); gmSave(g); renderGM(); window.scrollTo(0, y); alertBox(on1 ? `${nm} signed his entry-level deal. He stays in the minors, off your cap, until you put him on the team.` : `${nm} is unsigned again.`); });
     on("[data-unblk]", (el) => { g.blk = (g.blk || []).filter((x) => x !== +el.dataset.unblk); gmSave(g); renderGM(); });
     const bs = document.getElementById("blksel"); if (bs) bs.onchange = () => { if (!bs.value) return; const b = document.createElement("button"); b.dataset.blk = bs.value; b.hidden = true; app.appendChild(b); wireGM(c); b.click(); };
     // call-ups, men sent down and extensions
     const sure = (el, t) => { if (el.dataset.sure) return true; el.dataset.sure = 1; el.textContent = t; return false; }, push = (m) => { ctx(() => { A.moves.push({ ...m, t: c.t, at: c.pos }); }); gmSave(g); renderGM(); };
-    on("[data-up]", (el) => { const k = ctx(() => kidsOf(c).find((x) => x.p.id === +el.dataset.up)); if (!k || k.no) return; if (k.cost > c.room + 1e-9 && k.cost > 0) { alertBox(`He'd cost ${money(k.cost)} against the cap and you have ${money(c.room)}.`); return; } push(k.m); alertBox(`${k.p.name} is up with the team. Put him in your lines under My team.`); });
+    on("[data-up]", (el) => { const k = ctx(() => kidsOf(c).find((x) => x.p.id === +el.dataset.up)); if (!k || k.no) return; if (ctx(() => D.rv >= 5) && c.pos >= c.segs - 1 && A.moves.filter((m) => (m.type === "up" || m.el) && m.at >= c.segs - 1).length >= 5) { alertBox("Only five call-ups are allowed after the deadline, and you've used them."); return; } if (k.cost > c.room + 1e-9 && k.cost > 0) { alertBox(`He'd cost ${money(k.cost)} against the cap and you have ${money(c.room)}.`); return; } push(k.m); alertBox(`${k.p.name} is up with the team. Put him in your lines under My team.`); });
+    on("#autocut", () => { const out = []; ctx(() => { const n = overRoster(c); cutList(c).slice(0, n).forEach((x) => { const r = sendDown(c, x.p); A.moves.push({ ...r.m, t: c.t, at: c.pos }); out.push(r.m.type === "down" ? x.p.name : `${x.p.name} (claimed by ${tname(r.m.b)})`); }); }); gmSave(g); renderGM(); if (out.length) alertBox(`Sent down: ${out.join(", ")}.`); });
     on("[data-down]", (el) => { if (!sure(el, "Tap again to send him down")) return; const r = ctx(() => sendDown(c, PBY[+el.dataset.down])); push(r.m); alertBox(r.msg); });
-    on("[data-ext]", (el) => { if (!sure(el, "Tap again to sign")) return; const x = ctx(() => extTalk(c, PBY[+el.dataset.ext])); if (!x || x.no || x.done) return; push({ type: "ext", p: +el.dataset.ext, aav: x.aav, y: x.y }); alertBox(`Signed: ${money(x.aav)} × ${x.y}, starting next season.`); });
+    if (c.phase === "season") wireTalks(c, null);
     app.querySelectorAll("details[data-ba]").forEach((d) => { d.ontoggle = () => { const box = d.querySelector(".ba"); if (d.open && !box.innerHTML) box.innerHTML = ctx(() => linesBA(c, +d.dataset.ba)); }; });
     app.querySelectorAll("tr[data-gp]").forEach((r) => { r.onclick = (e) => { if (e.target.closest("button,a,select,input")) return; location.hash = "#/gm/p/" + r.dataset.gp; }; });
   }
@@ -3576,7 +3777,7 @@
     return { html: `<div class="card" id="stage"><h2 style="margin-top:0">${stopTitle(pos)}</h2>
         <div class="stats tight">${start ? (projOf(team(t)) ? stat("Projected points", Math.round(projOf(team(t))), rank32(rankIn(D.teams.map(projOf), projOf(team(t)))) + " of 32") : "") : stat("Record", recOf(c.me), `${ptOf(c.me)} points, ${ordinal(place)} in the ${esc(DIV[div] || div)}`)}${stat("Playoff chances", pctSmart(c.odds), c.mode === "win" ? "win-now team" : c.mode === "reb" ? "rebuilding team" : "in between")}${stripOf(c, t)}${stat("Lineup strength", ordinal(V.rank[t].all), "of 32 teams")}${stat("Cap room", money(c.room), c.room < 0 ? "over the cap" : "this season")}</div>
         ${overCap(c) ? `<p class="small" style="margin:10px 0 0"><b class="loss">You're ${money(-c.room)} over the cap, so you can't play on.</b> Trade a salary away, put someone on the <a href="#/gm/trades/block">trade block</a>, or send a player down from his page.</p>` : ""}<p style="margin:10px 0 0" class="btnrow"><button class="btn" ${overCap(c) ? "disabled" : ""} data-play="${pos + 1}">${pos < segs - 1 ? `Play to ${stopName(pos + 1)}` : "Play to the end of the season"}</button> ${pos < dl - 1 ? `<button class="more" ${overCap(c) ? "disabled" : ""} data-play="${dl}">To the deadline</button>` : ""} ${pos < segs - 1 ? `<button class="more" ${overCap(c) ? "disabled" : ""} data-play="${segs}">To the end</button>` : ""}</p></div>
-      <div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
+      ${rosterCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
           <p class="small muted">Prospects ${ordinal(V.rank[t].pros)}, draft picks ${ordinal(V.rank[t].picks)} of 32.</p><p style="margin-bottom:0"><a href="#/gm/needs">See your needs and who could fix them</a></p></div>
         <div class="card"><h2 style="margin-top:0">To do</h2><ul class="alist"><li>${offers.length ? `<a href="#/gm/trades"><b>${offers.length} trade offer${offers.length === 1 ? "" : "s"}</b></a> to answer` : `<a href="#/gm/trades/find">Find a player</a> or put one on the <a href="#/gm/trades/block">trade block</a>`}</li><li><a href="#/gm/team">Set your lines</a>${miss ? ` <b>(${miss} empty spot${miss === 1 ? "" : "s"}, filled by call-ups)</b>` : ""}</li>${c.room < 0 ? `<li>You're ${money(-c.room)} over the cap: move a contract</li>` : ""}${exp.length ? `<li>${exp.length} contract${exp.length === 1 ? "" : "s"} end this summer: ${exp.sort((a, b) => b.value - a.value).slice(0, 4).map(gmp).join(", ")}${exp.length > 4 ? "…" : "."} <a href="#/gm/team/cap">Talk to them</a></li>` : ""}<li><a href="#/gm/fa">Free agents</a> still unsigned</li></ul></div></div>
       ${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) : ""}${start ? newsCard(t) : ""}
@@ -3761,13 +3962,21 @@
     const b = body(c); return { html: head + (sub === "cap" ? extCard(c) : "") + b.html + (sub === "roster" && c.phase === "season" ? kidsCard(c) : ""), wire: b.wire };
   }
   // your prospects: who makes next season's team, and who you want on it
+  // prospects whose rights run out this summer: sign them before free agency opens, or they're gone
+  function dueCard(c, S, M) {
+    const l = S.due.filter((p) => PBY[p.id] || p.draft).sort((a, b) => b.value - a.value); if (!l.length) return "";
+    if (c.A.rq) return `<div class="card small"><b>Rights lost:</b> ${l.slice(0, 8).map((p) => `${nameOf(p)} (${posOf(p)})`).join(", ")}${l.length > 8 ? ` and ${l.length - 8} more` : ""}. You didn't sign them in time.</div>`;
+    if (M && M.ids.length) return "";
+    return `<div class="card warn" id="due"><h2 style="margin-top:0">Last chance to sign these prospects</h2><p class="small">Your rights to them run out this summer. Sign a player before you open free agency or he's free to join another team. It costs nothing against the cap until he plays for you.</p>${l.slice(0, 10).map((p) => `<div class="fa"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))}${p.draft && p.draft[0] ? ` · drafted ${p.draft[0]}, #${p.draft[2]}` : ""} · value ${fmt1(p.value)}</span></div><div class="fabid"><button class="btn sm" data-sgn="${p.id}">Sign him</button></div></div>`).join("")}${l.length > 10 ? `<p class="small muted">And ${l.length - 10} more with little value, under My team → Prospects.</p>` : ""}</div>`;
+  }
   function elcCard(c, S, M) {
     if (!S.full || (M.ids.length && M.done && false)) return "";
     const E = c.A.elc || {}, on = new Set(mktTeams(S, M)[c.t].ros.map((r) => r.p.id)), up = S.rooks.filter((r) => on.has(r.p.id)), rest = (S.sys[c.t] || []).filter((p) => ageNext(p) >= 18 && PBY[p.id]).sort((a, b) => S.next(b) - S.next(a)), shown = rest.slice(0, gmv.elc ? 60 : 8), deal = (p) => { const has = p.aav != null && (p.exp > S.y1 || p.ext), e = elcDeal(p, S.y1); return has ? `${money(p.aav)}, already signed` : `${money(e.aav)} × ${e.y}, entry-level`; };
     if (!up.length && !rest.length) return "";
-    return `<div class="card" id="elc"><h2 style="margin-top:0">Your prospects for ${seasonLabel(S.y1)}</h2><p class="small">Those who are ready join the team by themselves. You can bring up anyone else, or keep a ready one down for another year. A young player gains from real ice time and loses sitting out.</p>
-      ${up.length ? `<h3>On the team</h3>${up.map((r) => `<div class="fa"><div class="faname"><b>${nameOf(r.p)}</b> <span class="muted small">${posOf(r.p)}, ${Math.floor(ageNext(r.p))} · ${money(r.hit)} · ${sgn(S.next(r.p))} goals per 82</span></div><div class="fabid"><button class="linkbtn" data-elc="${r.p.id}" data-v="2">Leave him to develop</button></div></div>`).join("")}` : ""}
-      ${shown.length ? `<h3>In your system</h3>${shown.map((p) => `<div class="fa"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${deal(p)} · ${sgn(S.next(p))} goals per 82</span></div><div class="fabid"><button class="linkbtn" data-elc="${p.id}" data-v="1">${E[p.id] === 2 ? "Bring him up after all" : "Sign him for the team"}</button></div></div>`).join("")}${rest.length > 8 ? `<p style="margin-bottom:0"><button class="more" data-gv="elc:${gmv.elc ? "" : "1"}">${gmv.elc ? "Show fewer" : `Show all ${rest.length}`}</button></p>` : ""}` : ""}</div>`;
+    const b = (id, v, l) => `<button class="linkbtn" data-elc="${id}" data-v="${v}">${l}</button>`, rt = (p) => rightsOf(c.A, p), sg = (p) => { const r = rt(p); return r && !r.ok ? `<button class="linkbtn" data-sgn="${p.id}">Sign him, stays in the minors</button>` : (c.A.sgn || {})[p.id] ? `<button class="linkbtn" data-sgn="${p.id}">Undo signing</button>` : ""; };
+    return `<div class="card" id="elc"><h2 style="margin-top:0">Your prospects for ${seasonLabel(S.y1)}</h2><p class="small">Those who are ready join the team by themselves. You can put anyone else on it, or keep a ready one in the minors for another year. A young player gains from real ice time and loses sitting out.</p>
+      ${up.length ? `<h3>On the team</h3>${up.map((r) => `<div class="fa"><div class="faname"><b>${nameOf(r.p)}</b> <span class="muted small">${posOf(r.p)}, ${Math.floor(ageNext(r.p))} · ${money(r.hit)} · ${sgn(S.next(r.p))} goals per 82</span></div><div class="fabid">${b(r.p.id, 2, "Keep him in the minors this year")}</div></div>`).join("")}` : ""}
+      ${shown.length ? `<h3>Not on the team</h3>${shown.map((p) => `<div class="fa mk"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${deal(p)} · ${sgn(S.next(p))} goals per 82</span><div class="small">${E[p.id] === 2 ? `You're keeping him in the minors for ${seasonLabel(S.y1)}. ` : ""}${rt(p) && (!rt(p).ok || p.aav == null) ? rt(p).say : ""}</div></div><div class="fabid wrap">${b(p.id, 1, "Put him on the team")}${sg(p)}</div></div>`).join("")}${rest.length > 8 ? `<p style="margin-bottom:0"><button class="more" data-gv="elc:${gmv.elc ? "" : "1"}">${gmv.elc ? "Show fewer" : `Show all ${rest.length}`}</button></p>` : ""}` : ""}</div>`;
   }
 
   // who's hurt at this point of your game
@@ -3784,20 +3993,22 @@
   function rosterTables(c, t) {
     const { W } = c, po = poOn(c) && gmv.ps === "po", S = po ? poStats(c) : (c.z && c.z.S) || {}, mine = t === c.t, on = rosterIn(W, t), V = partsAll(c.A, W, c.pos), L = V.L[t], slot = {}; L.F.forEach((l, i) => l.forEach((id) => { if (id) slot[id] = "L" + (i + 1); })); L.D.forEach((l, i) => l.forEach((id) => { if (id) slot[id] = "D" + (i + 1); })); L.G.forEach((id, i) => { if (id) slot[id] = "G" + (i + 1); });
     const hit = (p) => (W.signed[p.id] ? W.signed[p.id].aav : p.aav != null ? p.aav * (1 - (W.retained[p.id] ? W.retained[p.id].pct / 100 : 0)) : p.fair), until = (p) => (W.signed[p.id] ? YR() + W.signed[p.id].y : p.ext ? p.ext[2] : p.exp || "–");
-    const nm = (p) => `<td class="l sticky1"><div class="teamcell"><b>${gmp(p)}</b><span>${posOf(p)}, ${Math.floor(p.age)}${trend(c, p) ? " · " + trend(c, p) : ""}${slot[p.id] ? " · " + slot[p.id] : hurtNow(c, p) ? ` · <b class="loss">${hurtNow(c, p)[2]}, ${backText(hurtNow(c, p))}</b>` : p.farm ? " · minors" : " · scratch"}</span></div></td>`, end = (p) => `<td class="num">${sgn(rpLive(p))}</td><td class="num">${money(hit(p))}${p.aav_est ? "*" : ""}</td><td class="num">${until(p)}</td><td class="num"><b>${fmt1(p.value)}</b></td>`;
+    const nm = (p) => `<td class="l sticky1"><div class="teamcell"><b>${gmp(p)}</b><span>${posOf(p)}, ${Math.floor(p.age)}${trend(c, p) ? " · " + trend(c, p) : ""}${slot[p.id] ? " · " + slot[p.id] : hurtNow(c, p) ? ` · <b class="loss">${hurtNow(c, p)[2]}, ${backText(hurtNow(c, p))}</b>` : isFarm(W, p) ? " · minors" : " · scratch"}</span></div></td>`, end = (p) => `<td class="num">${sgn(rpLive(p))}</td><td class="num">${money(hit(p))}${p.aav_est ? "*" : ""}</td><td class="num">${until(p)}</td><td class="num"><b>${fmt1(p.value)}</b></td>`;
     const sk = (p) => { const q = S[p.id] || { gp: 0, g: 0, a: 0, pm: 0, ppp: 0, sog: 0, toi: 0 }; return `<tr class="click" data-gp="${p.id}">${nm(p)}<td class="num">${q.gp}</td><td class="num">${q.g}</td><td class="num">${q.a}</td><td class="num"><b>${q.g + q.a}</b></td><td class="num">${signed(q.pm)}</td><td class="num">${q.ppp}</td><td class="num">${q.gp ? (q.toi / q.gp).toFixed(1) : "–"}</td>${end(p)}</tr>`; };
     const gl = (p) => { const q = S[p.id] || blank(p); return `<tr class="click" data-gp="${p.id}">${nm(p)}<td class="num">${q.gp}</td><td class="num">${q.w}-${q.l}-${q.otl}</td><td class="num"><b>${svOf(q)}</b></td><td class="num">${q.gp ? (q.ga / q.gp).toFixed(2) : "–"}</td><td class="num">${q.so}</td>${end(p)}</tr>`; };
     const tail = `<th title="Goals per 82 games he adds over a call-up, as of now">Rating</th><th>Cap hit</th><th title="Summer his contract ends">Until</th><th title="Trade value">Value</th>`, pts = (p) => (S[p.id] ? S[p.id].g + S[p.id].a : -1);
     const F = on.filter((p) => p.grp === "F").sort((a, b) => pts(b) - pts(a)), Dm = on.filter((p) => p.grp === "D").sort((a, b) => pts(b) - pts(a)), G = on.filter((p) => p.grp === "G").sort((a, b) => ((S[b.id] || {}).gp || 0) - ((S[a.id] || {}).gp || 0));
     const tb = (title, l) => `<h2>${title}</h2><div class="tablewrap stats"><table><thead><tr><th class="l sticky1">Player</th><th>GP</th><th>G</th><th>A</th><th>Pts</th><th title="Plus-minus">+/−</th><th title="Power-play points">PPP</th><th title="Minutes a game">Min</th>${tail}</tr></thead><tbody>${l.map(sk).join("")}</tbody></table></div>`;
-    return `${poBar(c)}${tb("Forwards", F)}${tb("Defence", Dm)}<h2>Goalies</h2><div class="tablewrap stats"><table><thead><tr><th class="l sticky1">Player</th><th>GP</th><th>Record</th><th>Save %</th><th title="Goals against a game">GAA</th><th title="Shutouts">SO</th>${tail}</tr></thead><tbody>${G.map(gl).join("")}</tbody></table></div>
+    const mx = mine ? rosterMax(c) : Infinity, cnt = mine && c.phase === "season" ? activeOf(c).l.length : 0;
+    return `${cnt ? `<p class="small">Healthy players on the team: <b class="${cnt > mx ? "loss" : ""}">${cnt}</b>${mx === Infinity ? "" : ` of ${mx} allowed until the deadline`}.</p>` : ""}${poBar(c)}${tb("Forwards", F)}${tb("Defence", Dm)}<h2>Goalies</h2><div class="tablewrap stats"><table><thead><tr><th class="l sticky1">Player</th><th>GP</th><th>Record</th><th>Save %</th><th title="Goals against a game">GAA</th><th title="Shutouts">SO</th>${tail}</tr></thead><tbody>${G.map(gl).join("")}</tbody></table></div>
       <p class="small muted">${c.phase === "next" ? "Statistics are last season's. " : MID() ? "Real statistics up to the day your game began, then your game's. " : ""}Tap a player for his page${mine ? ": trade him, put him on the block, extend him or send him down" : " and what he'd cost you"}. ▲▼ = change since the season began. * = estimated cap hit.</p>`;
   }
   function futureHtml(c, t) {
-    const { W } = c, kids = PL.players.filter((p) => (W.teamOf[p.id] || p.team) === t && p.status === "prospect" && p.value >= 0.3).sort((a, b) => b.value - a.value), top = {}; D.picks.forEach((r) => { const k = pickKey(r); if (!top[k] || r.prob > top[k].prob) top[k] = r; });
+    const { W } = c, kids = PL.players.filter((p) => (W.teamOf[p.id] || p.team) === t && p.status === "prospect" && (p.value >= 0.3 || (t === c.t && (lastYear(p) || 9999) <= YR() + 1))).sort((a, b) => b.value - a.value), top = {}; D.picks.forEach((r) => { const k = pickKey(r); if (!top[k] || r.prob > top[k].prob) top[k] = r; });
     const pk = Object.entries(top).map(([k, r]) => ({ ...r, o: W.pickOwner[k] || r.owner })), V = partsAll(c.A, W, c.pos), years = [...new Set(pk.map((r) => r.year))].sort();
     return `<p class="small">Prospects rank <b>${ordinal(V.rank[t].pros)}</b> of 32 and draft picks <b>${ordinal(V.rank[t].picks)}</b>, by trade value.</p>
-      <div class="tablewrap"><table><thead><tr><th class="l">Prospect</th><th>Pos</th><th>Age</th><th class="l">Drafted</th><th title="Trade value">Value</th></tr></thead><tbody>${kids.slice(0, 25).map((p) => `<tr class="click" data-gp="${p.id}"><td class="l">${gmp(p)}</td><td>${posOf(p)}</td><td class="num">${Math.floor(p.age)}</td><td class="l">${p.draft && p.draft[0] ? `${p.draft[0]}, #${p.draft[2]}` : "–"}</td><td class="num"><b>${fmt1(p.value)}</b></td></tr>`).join("") || `<tr><td class="l muted" colspan="5">None</td></tr>`}</tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th class="l">Prospect</th><th>Pos</th><th>Age</th><th class="l">Drafted</th>${t === c.t ? `<th title="The last summer you can sign him">Sign by</th>` : ""}<th title="Trade value">Value</th></tr></thead><tbody>${kids.slice(0, 25).map((p) => `<tr class="click" data-gp="${p.id}"><td class="l">${gmp(p)}</td><td>${posOf(p)}</td><td class="num">${Math.floor(p.age)}</td><td class="l">${p.draft && p.draft[0] ? `${p.draft[0]}, #${p.draft[2]}` : "–"}</td>${t === c.t ? ((r) => `<td class="num">${!r ? "–" : r.soon ? `<b class="loss">${r.short}</b>` : r.short}</td>`)(rightsOf(c.A, p)) : ""}<td class="num"><b>${fmt1(p.value)}</b></td></tr>`).join("") || `<tr><td class="l muted" colspan="6">None</td></tr>`}</tbody></table></div>
+      ${t === c.t ? `<p class="small muted">Sign by = the last summer you can sign him: until June 1, or mid-August for college players. After that you lose his rights. Signed players and those in Russia or Switzerland have no deadline. A dash means he already plays in your minors or the date isn't known, so you won't lose him. Tap a name to sign him.</p>` : ""}
       <h2>Draft picks</h2>${years.map((y) => { const l = pk.filter((r) => r.year === y && r.o === t).sort((a, b) => a.round - b.round || b.value - a.value), gone = pk.filter((r) => r.year === y && r.original === t && r.o !== t).sort((a, b) => a.round - b.round); return `<div class="card small"><b>${y}:</b> ${l.map((r) => `${roundName(r.round)}${r.original !== t ? ` (${r.original})` : ""} <span class="muted">${fmt1(r.value)}</span>`).join(", ") || "none"}${gone.length ? `<br><span class="muted">Traded away: ${gone.map((r) => `${roundName(r.round)} (to ${r.o})`).join(", ")}</span>` : ""}</div>`; }).join("")}`;
   }
   function capHtml(c, t) {
@@ -3815,15 +4026,25 @@
     const q = c.z && c.z.ln && ids.every(Boolean) && c.z.ln[lineKey(ids)]; if (!prgOn(c.A) || !q || !q[0]) return "";
     const f = 0.6 * fitOf(c.A, ids, kind) / (kind === "D" ? 1.1 : 1.6) + 0.5 * (q[1] - q[2]) / Math.sqrt(Math.max(4, q[1] + q[2])), hi = 0.55; return `Together: ${q[1]}–${q[2]} in goals over ${q[0]} game${q[0] === 1 ? "" : "s"}${q[0] < 8 ? "" : f >= hi ? `, <b class="win">a good fit</b>` : f <= -hi ? `, <b class="loss">not working</b>` : ", an average fit"}`;
   }
+  // why a player's rating has moved: the biggest part of it, with the numbers behind it
+  function whyMoved(c, p) {
+    const X = LIVE.X, seg = segEnd(LIVE.d), v = progAt(X, p, LIVE.d), x = c.z && c.z.xp && c.z.xp[p.id], l = pgOf(X, p.id, seg), age = driftMean(p.age) * Math.min(LIVE.d, spanOf().last) / SEASON_DAYS;
+    const pts = x && x[2] >= 5 ? (p.grp === "G" ? `${x[1]} goals allowed, about ${Math.round(x[0])} expected` : `${x[1]} point${x[1] === 1 ? "" : "s"} in ${x[2]} games, about ${Math.round(x[0])} expected`) : "", good = x && (p.grp === "G" ? x[1] < 0.93 * x[0] : x[1] > 1.1 * x[0] + 0.5), poor = x && (p.grp === "G" ? x[1] > 1.07 * x[0] : x[1] < 0.9 * x[0] - 0.5);
+    const parts = D.rv >= 5 ? [["perf", pfOf(X, p.id, seg, 0)], ["rest", pfOf(X, p.id, seg, 1)], ["line", l], ["age", age]] : [["line", l], ["age", age], ["rest", v - l - age]], top = parts.filter((q) => q[1] * v > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || ["rest", v];
+    if (top[0] === "line") return v > 0 ? "his line and role suit him" : "wrong line or too little ice time";
+    if (top[0] === "age") return v > 0 ? "young and developing" : `slowing down at ${Math.floor(p.age)}`;
+    if (top[0] === "perf" || (D.rv < 5 && pts && (v > 0 ? good : poor))) return pts;
+    return v > 0 ? `${p.grp === "G" ? "looks sharper than his numbers" : "better without the puck"}${pts && poor ? `, though ${p.grp === "G" ? "the goals don't show it" : "he isn't scoring"} (${pts})` : ""}` : `${p.grp === "G" ? "rebounds and positioning have slipped" : "his play without the puck has slipped"}${pts && good ? `, though ${p.grp === "G" ? "the goals don't show it" : "he's scoring"} (${pts})` : ""}`;
+  }
   function trendCard(c) {                           // who's getting better and worse on your team, and why
     if (!LIVE || c.pos <= 0 || c.phase === "summer") return "";
-    const on = rosterIn(c.W, c.t).filter((p) => !p.farm).map((p) => ({ p, v: progAt(LIVE.X, p, LIVE.d), l: pgOf(LIVE.X, p.id, segOf(LIVE.d)) })), why = (x) => (x.l > 0.12 && x.v > 0 ? "his line and role suit him" : x.l < -0.12 && x.v < 0 ? "wrong line or too little ice time" : x.v > 0 ? (x.p.age < 24 ? "developing" : "playing well") : x.p.age >= 32 ? "slowing down" : "off form"), up = on.filter((x) => x.v >= 0.25).sort((a, b) => b.v - a.v).slice(0, 4), dn = on.filter((x) => x.v <= -0.25).sort((a, b) => a.v - b.v).slice(0, 4), li = (x) => `<li>${gmp(x.p)} <span class="muted">(${posOf(x.p)}, ${Math.floor(x.p.age)})</span> ${trend(c, x.p)} · ${why(x)}</li>`;
-    return up.length || dn.length ? `<div class="card"><h2 style="margin-top:0">Getting better and worse</h2><ul class="alist small">${up.concat(dn).map(li).join("")}</ul><p class="small muted" style="margin-bottom:0">Change in goals per 82 games since the season began. Lines, ice time and age all move it, and part of it lasts into next season.</p></div>` : "";
+    const on = rosterIn(c.W, c.t).filter((p) => !p.farm).map((p) => ({ p, v: progAt(LIVE.X, p, LIVE.d) })), up = on.filter((x) => x.v >= 0.25).sort((a, b) => b.v - a.v).slice(0, 4), dn = on.filter((x) => x.v <= -0.25).sort((a, b) => a.v - b.v).slice(0, 4), li = (x) => `<li>${gmp(x.p)} <span class="muted">(${posOf(x.p)}, ${Math.floor(x.p.age)})</span> ${trend(c, x.p)} · ${whyMoved(c, x.p)}</li>`;
+    return up.length || dn.length ? `<div class="card"><h2 style="margin-top:0">Getting better and worse</h2><ul class="alist small">${up.concat(dn).map(li).join("")}</ul><p class="small muted" style="margin-bottom:0">Change in goals per 82 games since ${MID() ? "you took over, with the points counted from then" : "the season began"}. ${D.rv >= 5 ? "What he produces against what was expected moves it most, then his line, ice time and age." : "Lines, ice time and age move it."} Most of it lasts into next season.</p></div>` : "";
   }
   function linesPage(c, head, ros, S, pos) {
     const { A, t, W } = c, N = linesNow(A, W, pos), L = N.L, nxt = c.phase === "next", locked = c.over || nxt, fx = N.own ? linesEffect(N.ros, N.auto, L) : 0, st = (p) => (S[p.id] && S[p.id].gp ? (p.grp === "G" ? `${svOf(S[p.id])}` : `${S[p.id].g + S[p.id].a} P`) : "");
     const dressed = new Set(L.F.flat().concat(L.D.flat(), L.G).filter(Boolean)), hurt = ros.filter((p) => !N.ros.includes(p)), sp = (u) => u === "PP" || u === "PK", side = (p, u, j) => (u === "F" ? (plays(p, "LCR"[j]) ? "" : " · off position") : u === "D" ? (plays(p, j ? "RD" : "LD") ? "" : " · off side") : "");
-    const opts = (id, gr, u, j) => { const l = N.ros.filter((p) => gr.includes(p.grp) && (!sp(u) || dressed.has(p.id))).sort((a, b) => rpLive(b) - rpLive(a)); return (id ? "" : `<option value="">Open</option>`) + l.map((p) => `<option value="${p.id}" ${p.id === id ? "selected" : ""}>${esc(p.name)} (${posOf(p)}, ${sgn(rpLive(p))})${dressed.has(p.id) ? "" : " · scratched"}${side(p, u, j)}</option>`).join(""); };
+    const opts = (id, gr, u, j) => { const l = N.ros.filter((p) => gr.includes(p.grp) && (!sp(u) || dressed.has(p.id)) && (D.rv < 5 || dressed.has(p.id) || !isFarm(W, p))).sort((a, b) => rpLive(b) - rpLive(a)); return (id ? "" : `<option value="">Open</option>`) + l.map((p) => `<option value="${p.id}" ${p.id === id ? "selected" : ""}>${esc(p.name)} (${posOf(p)}, ${sgn(rpLive(p))})${dressed.has(p.id) ? "" : " · scratched"}${side(p, u, j)}</option>`).join(""); };
     const lasts = {}; N.ros.forEach((p) => { const k = lastName(p); lasts[k] = (lasts[k] || 0) + 1; });
     const cell = (id, u, i, j) => { const p = PBY[id], gr = u === "PP" ? "FD" : u === "PK" ? (j < 2 ? "F" : "D") : u[0]; return `<div class="lcell${p ? "" : " empty"}"><b>${p ? esc((lasts[lastName(p)] > 1 ? p.name[0] + ". " : "") + lastName(p)) : "Call-up"}</b><small>${p ? `${posOf(p)}${sp(u) ? "" : ` · ${sgn(rpLive(p))} ${trend(c, p)}`}${st(p) ? ` <span class="nw">${st(p)}</span>` : ""}` : "open spot"}</small>${locked ? "" : `<select aria-label="${u}${i + 1}, spot ${j + 1}" data-ln="${u}:${i}:${j}">${opts(id, gr, u, j)}</select>`}</div>`; };
     const V = partsAll(A, W, pos), row = (tag, ids, u, i, note) => `<div class="lrow2"><div class="ltag">${tag}</div><div class="lcells c${ids.length}">${ids.map((id, j) => cell(id, u, i, j)).join("")}</div>${note ? `<div class="small muted lnote">${note}</div>` : ""}</div>`;
@@ -3837,7 +4058,7 @@
       <div class="card">${pickM("PP", `Power play <span class="muted small">${c.me && c.me.ppo > 5 ? pct(c.me.ppg / c.me.ppo, 1) : ""}</span>`)}<div class="lines">${L.PP.map((l, i) => row("PP" + (i + 1), l, "PP", i)).join("")}</div>
         ${pickM("PK", `Penalty kill <span class="muted small">${c.me && c.me.pko > 5 ? pct(1 - c.me.pkg / c.me.pko, 1) : ""}</span>`)}<div class="lines">${L.PK.map((l, i) => row("PK" + (i + 1), l, "PK", i)).join("")}</div></div>
       ${hurt.length ? `<div class="card small"><b>Hurt:</b> ${hurtList(c, hurt)}<p class="small muted" style="margin-bottom:0">When a man gets hurt between stops, the next best one takes his spot. When he's back, so is his place in your lines.</p></div>` : ""}
-      ${out.length ? `<div class="card small"><b>Not dressed:</b> ${out.map((p) => `${gmp(p)} (${posOf(p)}, ${sgn(rpLive(p))}${p.farm ? ", minors" : ""})`).join(", ")}</div>` : ""}
+      ${out.length ? `<div class="card small"><b>Not dressed:</b> ${out.map((p) => `${gmp(p)} (${posOf(p)}, ${sgn(rpLive(p))}${isFarm(W, p) ? ", minors" : ""})`).join(", ")}${D.rv >= 5 && !locked && out.some((p) => isFarm(W, p)) ? ` <a href="#/gm/team/roster">Call someone up</a> to use a man from the minors.` : ""}</div>` : ""}
       ${traded ? `<div class="card"><h2 style="margin-top:0">${MID() ? "When you took over" : "At the start of the season"}, and now</h2>${beforeAfter(c, t, W0, W)}</div>` : ""}`;
     return { html, wire: () => {
       const cur = () => ({ ...(setLines(A, pos) || {}) }), save = (n) => { A.ln = { ...(A.ln || {}), [pos]: n }; const y = window.scrollY; gmSave(c.g); renderGM(); window.scrollTo(0, y); }, copy = (x) => JSON.parse(JSON.stringify(x)), setU = (n, k, v) => { if (v === "coach") delete n[k]; else if (v === "best") n[k] = "best"; else n[k] = copy(L[k]); };
@@ -3934,7 +4155,7 @@
   const askBtn = (code, sell, label) => `<button class="linkbtn" data-ask="${code}"${sell ? ' data-sell="1"' : ""}>${label || (sell ? "What could I get?" : "What would it cost?")}</button>`, askBox = (code) => `<div id="ask${code}" class="askbox"></div>`;
 
   /* ---- Trades ---- */
-  const TR_TABS = [["", "Offers"], ["block", "Your block"], ["find", "Find a player"], ["done", "Done trades"]];
+  const TR_TABS = [["", "Offers"], ["block", "Your block"], ["find", "Find a player"], ["pack", "Package finder"], ["done", "Done trades"]];
   const FIND = { pos: "all", who: "block", max: 0, age: 0, sort: "val", n: 20 };
   function gmTrades(c, path) {
     const { A, g, t, W, pos } = c, sub = path[1] || "", sum = c.phase === "summer", open = canTrade(c), head = `<h1>Trades</h1><div class="controls"><div class="seg wrap">${TR_TABS.map(([k, l]) => `<a href="#/gm/trades${k ? "/" + k : ""}" class="${k === sub ? "on" : ""}">${l}</a>`).join("")}</div></div>`;
@@ -3942,8 +4163,9 @@
     if (!open) return { html: `${head}<div class="card"><p class="small" style="margin:0">The season is over. Trades open again once the playoffs and the lottery are done.</p></div>` };
     if (sub === "block") return blockPage(c, head);
     if (sub === "find") return findPage(c, head);
+    if (sub === "pack") return packPage(c, head, path[2]);
     const on = (g.blk || []).length, S = sum ? summerOf(A, c.run) : null, calls = sum ? callsCard(c, S) : offersCard(A, offersAt(A, pos), W, pos);
-    return { html: `${head}<div class="card"><p style="margin:0" class="btnrow"><a class="btn" href="#/gmtrade">Build a trade</a> <a class="more" style="text-decoration:none" href="#/gm/trades/find">Find a player</a> <a class="more" style="text-decoration:none" href="#/gm/trades/block">Your block${on ? ` (${on})` : ""}</a></p><p class="small muted" style="margin:8px 0 0">Put a player on your block and teams call about him. Under Find a player you see who the other teams are shopping, by position, and what it would take.</p></div>${calls || `<div class="card"><p class="small" style="margin:0">${sum && S.draft.clock ? "No calls right now. More come as your early picks get close." : "Nobody is calling right now."}</p></div>`}`, wire: () => { if (sum) wireSummer(c); } };
+    return { html: `${head}<div class="card"><p style="margin:0" class="btnrow"><a class="btn" href="#/gmtrade">Build a trade</a> <a class="more" style="text-decoration:none" href="#/gm/trades/pack">Package finder</a> <a class="more" style="text-decoration:none" href="#/gm/trades/find">Find a player</a> <a class="more" style="text-decoration:none" href="#/gm/trades/block">Your block${on ? ` (${on})` : ""}</a></p><p class="small muted" style="margin:8px 0 0">Put a player on your block and teams call about him. Under Find a player you see who the other teams are shopping, by position, and what it would take. In the Package finder you put several players and picks together and see what would come back.</p></div>${calls || `<div class="card"><p class="small" style="margin:0">${sum && S.draft.clock ? "No calls right now. More come as your early picks get close." : "Nobody is calling right now."}</p></div>`}`, wire: () => { if (sum) wireSummer(c); } };
   }
   const contractText = (p) => (p.aav == null ? "" : `${money(p.aav)}${p.exp ? ` through ${p.ext ? p.ext[2] : p.exp}` : ""}`);
   function blockPage(c, head) {
@@ -3969,6 +4191,48 @@
     });
     return { html: head + html, wire: () => { const go = (o) => { Object.assign(f, { n: FIND.n }, o); const y = window.scrollY; renderGM(); window.scrollTo(0, y); }; app.querySelectorAll("[data-fw]").forEach((b) => { b.onclick = () => go({ who: b.dataset.fw }); }); app.querySelectorAll("[data-fp2]").forEach((b) => { b.onclick = () => go({ pos: b.dataset.fp2 }); }); app.querySelectorAll("[data-fs]").forEach((b) => { b.onchange = () => go({ [b.dataset.fs]: b.dataset.fs === "sort" ? b.value : +b.value }); }); const m = document.getElementById("fmore"); if (m) m.onclick = () => go({ n: f.n + 30 }); } };
   }
+  /* ---- Package finder: several players, prospects and picks together ---- */
+  const WANT = [["any", "Anything fair"], ["now", "A player who helps now"], ["later", "Only picks and prospects"], ["C", "A center"], ["L", "A left wing"], ["R", "A right wing"], ["D", "A defenceman"], ["G", "A goalie"]];
+  function packPage(c, head, add) {
+    const k = gmv.pk || (gmv.pk = { dir: "give", team: "", codes: [], want: "any", by: "all", html: "", key: "" });
+    if (add && inTrade(c, () => !!assetById(c.t, add))) { if (k.dir !== "give") Object.assign(k, { dir: "give", codes: [] }); if (!k.codes.includes(add) && k.codes.length < 5) k.codes = k.codes.concat(add); k.html = ""; history.replaceState(null, "", "#/gm/trades/pack"); }
+    const give = k.dir === "give", own = give ? c.t : k.team, teams = D.teams.filter((x) => x.team !== c.t).sort((a, b) => cmp(a.name, b.name)), key = () => JSON.stringify([k.dir, own, k.codes, k.want, k.by, c.pos, c.phase, c.A.moves.length, (c.A.sm || []).length, c.mode]);
+    const html = inTrade(c, () => {
+      if (own) k.codes = k.codes.filter((x) => assetById(own, x));
+      const l = own ? teamAssets(own) : [], sel = k.codes.map((x) => l.find((a) => a.kind + a.id === x)), tot = packageValue(sel.map((a) => a.val("bal"))), pay = sel.reduce((t, a) => t + (a.kind === "p" && PBY[+a.id].status !== "prospect" ? PBY[+a.id].aav || 0 : 0), 0);
+      return `<div class="card"><div class="controls" style="margin-top:0"><div class="seg wrap" role="group" aria-label="Direction">${[["give", "What I'd give"], ["get", "What I want"]].map(([v, x]) => `<button data-pkd="${v}" aria-pressed="${k.dir === v}">${x}</button>`).join("")}</div></div>
+        <p class="small">${give ? "Put in any mix of your players, prospects and picks, up to five, and see what each team would send back." : "Choose a team and up to five of its players, prospects and picks, and see what it would take from you."}</p>
+        ${give ? "" : `<p><select class="search wide" id="pkteam" aria-label="Team"><option value="">Choose a team…</option>${teams.map((x) => `<option value="${x.team}" ${x.team === k.team ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></p>`}
+        ${sel.length ? `<div class="chips2">${sel.map((a) => `<button class="chipbtn" data-pkx="${a.kind + a.id}" aria-label="Remove ${esc(a.label)}">${esc(a.label)} <span class="muted">${fmt1(a.val("bal"))}</span> ×</button>`).join(" ")}</div><p class="small" style="margin:6px 0">Together worth <b>${fmt1(tot)}</b> in trade value${pay ? `, with ${money(pay)} in cap hits` : ""}. The best piece counts in full, the others a bit less.</p>` : ""}
+        ${own && k.codes.length < 5 ? `<p><select class="search wide" id="pkadd" aria-label="Add a piece"><option value="">${sel.length ? "Add another piece…" : "Add a player, prospect or pick…"}</option>${pieceOpts(l, k.codes)}</select></p>` : ""}
+        ${give ? `<div class="controls"><select class="search" data-pks="want" aria-label="What you want back">${WANT.map(([v, x]) => `<option value="${v}" ${v === k.want ? "selected" : ""}>Back: ${x.toLowerCase()}</option>`).join("")}</select> <select class="search" data-pks="by" aria-label="Which teams"><option value="all">Every team's best offer</option>${teams.map((x) => `<option value="${x.team}" ${x.team === k.by ? "selected" : ""}>Only ${esc(x.name)}</option>`).join("")}</select></div>` : ""}
+        <p style="margin-bottom:0"><button class="btn" id="pkgo" ${sel.length ? "" : "disabled"}>${give ? "See what comes back" : "See what it would take"}</button></p></div><div id="pkres">${k.key === key() ? k.html : ""}</div>`;
+    });
+    const find = () => inTrade(c, () => {
+      MYDIR = [c.t, c.mode];
+      try {
+        const cd = (l) => l.map((a) => a.kind + a.id), yes = (T, l) => (give ? !dealCheck(c, T, cd(l), k.codes).no.length : !dealCheck(c, own, k.codes, cd(l)).no.length), r = findPackages(k.codes, own, give ? k.by : c.t, yes, give ? k.want : "any");
+        if (!r.X) return "";
+        const l = (r.list || []).map((x) => { const add = cd(x.assets), T = give ? x.T : own, gv = give ? (r.dump ? k.codes.concat(add) : k.codes) : r.dump ? [] : add, gt = give ? (r.dump ? [] : add) : r.dump ? k.codes.concat(add) : k.codes; return { x, T, gv, gt, k: dealCheck(c, T, gt, gv) }; }).filter((z) => !z.k.no.length), over = (z) => z.k.room < -1e-6 && z.k.room < z.k.was;
+        l.sort((a, b) => (over(a) ? 1 : 0) - (over(b) ? 1 : 0));
+        if (!l.length) {
+          const pk = k.codes.filter((x) => x[0] === "k"), why = pk.length > 3 ? "Teams rarely take more than three picks in one trade, so take one out." : r.dump ? "Together these are worth less than nothing in trade value, and no team with the room would take them even with a sweetener." : give ? `${k.want !== "any" ? "Try “anything fair”, or a" : "A"}dd a piece or take one out: a package of three pieces or fewer has to come out even for both teams.` : "Nothing you have adds up to it fairly in three pieces or fewer. Take something out, or build the trade yourself.";
+          return `<div class="card"><p class="small" style="margin:0"><b>No team would do a fair deal for that${give && k.by !== "all" ? " there" : ""}.</b> ${why}</p></div>`;
+        }
+        const V = (cs, m) => packageValue(cs.map((x) => assetVal(x)[m])), li = (a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`;
+        return `<p class="small">${r.dump ? (give ? "Together these cost more than they give. These teams would take them if you add:" : `${esc(tname(own))} would add this for you to take them:`) : give ? `${l.length} team${l.length === 1 ? "" : "s"} would say yes. What each sends:` : `${esc(tname(own))} would say yes to any one of these:`}</p>${l.map((z) => `<div class="card pkr">${give ? `<div class="small muted">${esc(tname(z.T))} (${MODES[autoMode(z.T)].label})</div>` : ""}<ul class="alist" style="margin:4px 0 6px">${z.x.assets.map(li).join("")}</ul><div class="small">Your grade ${badge(letterOf(gradeR(V(z.gt, c.mode), V(z.gv, c.mode))))} · cap room after ${over(z) ? `<b class="loss">${money(z.k.room)}</b>` : money(z.k.room)} · <a href="#/gmtrade?a=${c.t}&b=${z.T}&ma=${c.mode}&ga=${z.gv.join(".")}&gb=${z.gt.join(".")}">Open this trade</a></div></div>`).join("")}`;
+      } finally { MYDIR = null; }
+    });
+    return { html: head + html, wire: () => {
+      const go = (o) => { Object.assign(k, o); const y = window.scrollY; renderGM(); window.scrollTo(0, y); }, el = (id) => document.getElementById(id);
+      app.querySelectorAll("[data-pkd]").forEach((b) => { b.onclick = () => { if (b.dataset.pkd !== k.dir) go({ dir: b.dataset.pkd, codes: [] }); }; });
+      if (el("pkteam")) el("pkteam").onchange = () => go({ team: el("pkteam").value, codes: [] });
+      if (el("pkadd")) el("pkadd").onchange = () => { if (el("pkadd").value) go({ codes: k.codes.concat(el("pkadd").value) }); };
+      app.querySelectorAll("[data-pkx]").forEach((b) => { b.onclick = () => go({ codes: k.codes.filter((x) => x !== b.dataset.pkx) }); });
+      app.querySelectorAll("[data-pks]").forEach((b) => { b.onchange = () => go({ [b.dataset.pks]: b.value }); });
+      if (el("pkgo")) el("pkgo").onclick = () => { el("pkres").innerHTML = `<p class="small muted">Calling around the league…</p>`; setTimeout(() => { k.html = within(gmData(c.A), find); k.key = key(); if (el("pkres")) el("pkres").innerHTML = k.html; }, 30); };
+    } };
+  }
   function tradesDone(c, head) {
     const { A, t, pos } = c, all = allMoves(c), mine = all.map((m, k) => ({ m, k })).filter((x) => x.m.type === "trade" && (x.m.a === t || x.m.b === t)), theirs = all.map((m, k) => ({ m, k })).filter((x) => x.m.type === "trade" && x.m.a !== t && x.m.b !== t);
     const ba = (k) => `<details class="tableview" data-ba="${k}"><summary>Lines before and after</summary><div class="ba"></div></details>`, big = theirs.slice().sort((x, y) => (y.m.size || 0) - (x.m.size || 0)).slice(0, 8), showAll = gmv.tr === "all", lst = (showAll ? theirs : big).slice().sort((x, y) => (y.m.day || 0) - (x.m.day || 0)), sm = (A.sm || []).filter((m) => m.type === "trade" && m.gr);
@@ -3983,7 +4247,8 @@
   // everyone in your system who could join the team now, best first, with what it takes
   function kidsOf(c) {
     const { W, t } = c, fresh = c.pos === 0 && !MID(), r = (p) => (p.rp != null && p.status !== "prospect" ? rpOf(p) : kidRp(p));
-    return PL.players.filter((p) => (W.teamOf[p.id] || p.team) === t && !onTeam(W, p) && (p.status === "prospect" || p.status === "other" || (W.down || {})[p.id]) && !hurtNow(c, p)).map((p) => {
+    return PL.players.filter((p) => (W.teamOf[p.id] || p.team) === t && (!onTeam(W, p) || (D.rv >= 5 && isFarm(W, p))) && (p.status === "prospect" || p.status === "other" || (W.down || {})[p.id]) && !hurtNow(c, p)).map((p) => {
+      if (p.farm && p.aav != null && !(W.down || {})[p.id]) { const b = buried(c, p); return { p, r: r(p), cost: b.off, m: { type: "up", p: p.id, aav: b.off }, how: `${money(p.aav)}, in the minors` }; }
       const dn = (W.down || {})[p.id]; if (dn) return { p, r: r(p), cost: -dn.aav, m: { type: "up", p: p.id, aav: -dn.aav }, how: "in the minors" };
       if (p.status === "other" && (p.aav || 0) > 2.5) return { p, r: r(p), cost: p.aav, no: "hurt or away" };
       const under = p.aav != null && p.exp && p.exp > YR(), e = elcNow(p), no = p.age < 20 && !(under && p.status === "other") && !fresh ? "in junior, college or Europe until the fall" : p.age < 18 ? "too young" : "";
@@ -4001,22 +4266,32 @@
     if (u < q) { const T = c.z && c.z.T, pt = (a) => (T && T[a] ? 2 * T[a].w + T[a].otl : 0), to = D.teams.map((x) => x.team).filter((a) => a !== c.t && teamCap(a).space - (c.W.capDelta[a] || 0) >= b.hit).sort((x, y) => pt(x) - pt(y))[0]; if (to) return { m: { type: "trade", a: c.t, b: to, ga: ["p" + p.id], gb: [], ret: {}, waiv: 1 }, msg: `${tname(to)} claimed ${p.name} off waivers.` }; }
     return { m: { type: "down", p: p.id, aav: -Math.round(b.off * 1000) / 1000 }, msg: `${p.name} is in the minors: ${money(b.off)} comes off your cap.${q ? " Nobody claimed him." : ""}` };
   }
-  // contract talks with a player whose deal ends this summer: what he'd sign for now, or why he won't
-  function extTalk(c, p) {
-    const { A, W, t } = c; if (!p || c.phase !== "season" || (W.teamOf[p.id] || p.team) !== t || p.status !== "roster" || W.signed[p.id] || p.exp !== YR() + 1) return null;
-    if (p.ext) return p.exg ? { done: 1, aav: p.ext[0], y: p.ext[1] } : null;
-    const y1 = YR() + 1, cap = capIn(y1), minN = minIn(y1), u = (k) => hash32(`${k}|${A.seed}|${p.id}`) / 4294967296, k = (PL.meta.contracts || {}).k_share || 0.023, ufa = p.fa === "UFA";
-    const base = Math.min(0.2 * cap, Math.max(minN, (p.next_aav || p.fair || minN) * (D.heat || 1) + carryOf(A, p, c.pos) * k * cap)), open = ufa ? base * (1.03 - 0.15 * Math.min(1.2, Math.max(0, worth3(p) - 1))) : base, test = ufa && u("test") < 0.5 * (1 - (p.ctlw || 0.5));
-    if (ageNext(p) >= 33 && u("quit") < quits(p)) return { no: "He's thinking about retiring and won't decide before the summer." };
-    if (test && u("firm") < 0.6) return { no: "He won't sign now: he wants to hear what other teams offer this summer." };
-    if (!test && u("wait") < (ufa ? 0.12 : 0.08)) return { no: "His agent says they'll talk after the season, not before." };
-    const aav = Math.max(minN, Math.min(0.2 * cap, Math.ceil(open * (1.01 + 0.07 * u("prem")) * (test ? 1.15 : 1) * 20 - 1e-6) / 20)), y = termFor(aav, ageNext(p), { minN });
-    return { aav, y, test, L: dealLetter(dealOf(p, aav, y, 1).r) };
+  // talks on screen: his stand, his ask, and (once opened) a box to make an offer in
+  function talkHtml(c, p, x, S) {
+    if (!x) return "";
+    if (x.done) return `<div class="small"><b class="win">${S ? "Re-signed" : "Extended"}: ${money(x.aav)} × ${x.y}</b> ${badge(dealLetter(x.r != null ? x.r : dealOf(p, x.aav, x.y, 1, S ? endAdj(c.A, p) : 0).r))}</div>`;
+    if (x.no) return `<div class="small">${x.no}</div>`;
+    const open = gmv.tk === p.id, tk = x.tk, y = open && tk.last ? tk.last[1] : x.want, a = x.ask(y), v = tk.last && tk.last[1] === y ? tk.last[0] : Math.max(x.minN, Math.round(a * 0.95 * 20) / 20);
+    return `<div class="small">${x.say}</div>${tk.off ? `<div class="small"><b class="loss">Talks are off${S ? (isUfa(p) ? ": he'll go to market" : " for now. You still have his rights") : " until the next stop"}.</b> ${tk.say || ""}</div>` : `<div class="small">Asks <b>${money(x.ask(x.want))} × ${x.want}</b> ${badge(x.L(x.ask(x.want), x.want))}</div>${tk.say ? `<div class="small"><b>${tk.say}</b></div>` : ""}${open ? `<div class="tkbox" data-tkb="${p.id}"><div class="fabid"><input class="retsel" type="number" inputmode="decimal" step="0.05" min="${x.minN}" value="${v.toFixed(2)}" data-tka="${p.id}" aria-label="Your offer in $M a season for ${esc(p.name)}"><select class="retsel" data-tky="${p.id}" aria-label="Years">${[...Array(x.maxY).keys()].map((k) => `<option value="${k + 1}" ${k + 1 === y ? "selected" : ""}>${k + 1} yr${k ? "s" : ""}</option>`).join("")}</select><button class="btn sm" data-tko="${p.id}">Offer</button></div><div class="small" data-tks="${p.id}"></div></div>` : ""}`}`;
   }
-  const extLine = (c, p) => { const x = extTalk(c, p); return !x ? "" : x.done ? `<span class="small">Extended: ${money(x.aav)} × ${x.y} from next season</span>` : x.no ? `<span class="small muted">${x.no}</span>` : `<button class="linkbtn" data-ext="${p.id}">Extend: ${money(x.aav)} × ${x.y}</button> ${badge(x.L)}${x.test ? ` <span class="small muted">He'd rather test the market, so he asks for more.</span>` : ""}`; };
+  const talkBtns = (p, x) => (!x || x.done || x.no || x.tk.off ? "" : `<button class="linkbtn" data-tkt="${p.id}">Accept: ${money(x.ask(x.want))} × ${x.want}</button><button class="linkbtn" data-tkn="${p.id}">${gmv.tk === p.id ? "Close" : "Negotiate"}</button>`);
+  function wireTalks(c, S) {                       // S: a function giving the summer, or nothing during the season
+    const { g, A } = c, ctx = ctxOf(A), on = (sel, f) => app.querySelectorAll(sel).forEach((el) => f(el)), get = (id) => { const p = PBY[id]; return [p, talkOf(c, p, S ? S() : null)]; }, y0 = () => window.scrollY, back = (y) => window.scrollTo(0, y);
+    const sign = (p, aav, y) => { const dd = dealOf(p, aav, y, 1, seasonAdj(A, p, S ? stopDays().length + 1 : c.pos)), r = Math.round(dd.r * 1000) / 1000, v = Math.round(dd.v * 10) / 10; if (S) { A.deal = { ...(A.deal || {}), [p.id]: { aav, y, r, v, d: A.mkt ? A.mkt.day : -1 } }; A.resign[p.id] = "keep"; } else A.moves.push({ type: "ext", p: p.id, aav, y, r, v, t: c.t, at: c.pos }); if (A.talk) delete A.talk[p.id]; };
+    const say = (id) => ctx(() => { const [p, x] = get(id), el = app.querySelector(`[data-tks="${id}"]`); if (!el || !x || !x.ask) return; const v = +app.querySelector(`[data-tka="${id}"]`).value, y = +app.querySelector(`[data-tky="${id}"]`).value; el.innerHTML = `${v >= x.minN - 1e-9 ? `Your offer grades ${badge(x.L(v, y))}. ` : ""}For ${y} year${y === 1 ? "" : "s"} he asks ${money(x.ask(y))}; fair pay is about ${money(x.fair(y))}.`; });
+    on("[data-tkn]", (b) => { b.onclick = () => { const id = +b.dataset.tkn, y = y0(); gmv.tk = gmv.tk === id ? null : id; renderGM(); back(y); }; });
+    on("[data-tks]", (b) => say(+b.dataset.tks)); on("[data-tka]", (b) => { b.oninput = () => say(+b.dataset.tka); }); on("[data-tky]", (b) => { b.onchange = () => say(+b.dataset.tky); });
+    on("[data-tkt]", (b) => { b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to sign"; return; } const y = y0(); let msg = ""; ctx(() => { const [p, x] = get(+b.dataset.tkt); if (!x || !x.ask) return; const a = x.ask(x.want); sign(p, a, x.want); msg = `${p.name} signed: ${money(a)} × ${x.want}, starting next season.`; }); gmSave(g); renderGM(); back(y); if (msg) alertBox(msg); }; });
+    on("[data-tko]", (b) => { b.onclick = () => { const id = +b.dataset.tko, v = Math.round(+app.querySelector(`[data-tka="${id}"]`).value * 1000) / 1000, n = +app.querySelector(`[data-tky="${id}"]`).value, y = y0(); let msg = "";
+      ctx(() => { const [p, x] = get(id); if (!x || !x.ask || x.tk.off) return; if (!(v >= x.minN - 1e-9) || v > 0.2 * x.cap + 1e-9) { msg = `An offer has to be between ${money(x.minN)} and ${money(0.2 * x.cap)}.`; return; } if (talkOffer(c, p, x, v, n)) { sign(p, v, n); msg = `${p.name} said yes: ${money(v)} × ${n}, starting next season.`; } });
+      gmSave(g); renderGM(); back(y); if (msg) alertBox(msg); }; });
+    on("[data-untk]", (b) => { b.onclick = () => { const y = y0(), id = b.dataset.untk; if (A.deal) delete A.deal[id]; delete A.resign[id]; gmSave(g); renderGM(); back(y); }; });
+  }
+  const extTalk = (c, p) => talkOf(c, p, null);
+  const extLine = (c, p) => { const x = extTalk(c, p); return x ? `<div class="card" id="talks"><h2 style="margin-top:0">Contract talks</h2><div class="fa" style="border:0;padding:0"><div class="faname"><div class="small">His deal ends this summer, when he's ${p.fa === "RFA" ? "a restricted" : "an unrestricted"} free agent.</div>${talkHtml(c, p, x, null)}</div><div class="fabid wrap">${talkBtns(p, x)}</div></div></div>` : ""; };
   function extCard(c) {
     const l = PL.players.filter((p) => (c.W.teamOf[p.id] || p.team) === c.t && extTalk(c, p)).sort((a, b) => b.value - a.value); if (!l.length) return "";
-    return `<div class="card" id="exts"><h2 style="margin-top:0">Contracts that end this summer</h2><p class="small">You can extend a player now, at today's price. The grade is his price against fair pay. Some won't talk until the summer. A better season makes him dearer.</p>${l.map((p) => `<div class="fa"><div class="faname"><b>${gmp(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(p.age)} · ${money(p.aav)} now · ${p.fa || "UFA"} · value ${fmt1(worth3(p))} a season</span></div><div class="fabid">${extLine(c, p)}</div></div>`).join("")}</div>`;
+    return `<div class="card" id="exts"><h2 style="margin-top:0">Contracts that end this summer</h2><p class="small">You can extend a player now. Accept what he asks, or negotiate: his real price is a little under it. You get three tries at each stop. Grades compare his price with fair pay.</p>${l.map((p) => { const x = extTalk(c, p); return `<div class="fa mk"><div class="faname"><b>${gmp(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(p.age)} · ${money(p.aav)} now · ${p.fa || "UFA"} · value ${fmt1(worth3(p))} a season</span>${talkHtml(c, p, x, null)}</div><div class="fabid wrap">${talkBtns(p, x)}</div></div>`; }).join("")}</div>`;
   }
 
   // unsigned players during the season: each has a price in mind; you see the range it's in
@@ -4048,8 +4323,8 @@
   const SHEET = [1.575969, 2.387832, 4.775666, 7.163498, 9.551332, 11.939166].map((v) => v / 104), SHEET_PICKS = [[], [3], [2], [1, 3], [1, 2, 3], [1, 1, 2, 3]], SHEET_DAYS = 4;
   const sheetAav = (aav, y) => aav * y / Math.min(5, y), tierOf = (S, aav, y) => { const v = sheetAav(aav, y) / S.capN, k = SHEET.findIndex((x) => v <= x + 1e-9); return k < 0 ? 6 : k; };
   // the picks it would take, or null if you don't have them
-  function compOf(c, S, k) {
-    const own = (y, r) => { const key = `${y}-${r}-${c.t}`, o = S.W.pickOwner[key] || (D.picks.find((z) => pickKey(z) === key) || {}).owner; return o === c.t ? "k" + key : null; }, out = [], firsts = (SHEET_PICKS[k] || []).filter((r) => r === 1).length;
+  function compOf(c, S, k, a = c.t) {
+    const own = (y, r) => { const key = `${y}-${r}-${a}`, o = S.W.pickOwner[key] || (D.picks.find((z) => pickKey(z) === key) || {}).owner; return o === a ? "k" + key : null; }, out = [], firsts = (SHEET_PICKS[k] || []).filter((r) => r === 1).length;
     for (const r of [2, 3]) if (SHEET_PICKS[k].includes(r)) { const x = own(S.y1 + 1, r); if (!x) return null; out.push(x); }
     if (firsts === 1) { const x = own(S.y1 + 1, 1); if (!x) return null; out.unshift(x); }
     if (firsts === 2) { const l = [1, 2, 3].map((n) => own(S.y1 + n, 1) || (n === 3 ? null : null)).filter(Boolean); if (l.length < 2) return null; out.unshift(...l.slice(0, 2)); }
@@ -4068,9 +4343,41 @@
     const keep = p.s.slice(1, 1 + y).reduce((t, v, n) => t + Math.pow(0.9, n) * (v || 0), 0) + dealOf(p, aav, y, 1).v, take = comp ? within(summerBundle(c.A), () => packageValue(comp.map((x) => assetVal(x).bal))) : 0, over = Math.log(Math.max(1, aav / S.stayAsk(p))) / Math.log(1.5), x = 3.7 - 3.3 * over - 1.2 * (take - keep) / (Math.abs(keep) + Math.abs(take) + 8) - (after < 0 ? 1 : 0), odds = after < -2 ? 0 : 1 / (1 + Math.exp(-x));
     return { a, k, comp, after, odds, keep, take };
   }
+  /* Other teams' offer sheets to your own restricted free agents, over the first days of free agency. Rare, as in real
+     life, but likelier when he's a star or you're short of cap room. The team needs the room, a place for him and its
+     own picks; it pays 15 to 50% over his price, enough to make you think. */
+  function sheetsIn(g, S, M) {
+    if (!g.rq || g.osIn || M.done || M.day < 1 || M.day > SHEET_DAYS) return;
+    const T = mktTeams(S, M), left = S.capN - T[S.t].cap, u = (k, p) => hash32(`${k}|${M.seed}|${M.day}|${p.id}`) / 4294967296;
+    for (const r of T[S.t].ros.filter((z) => z.qo).sort((a, b) => worth3(b.p) - worth3(a.p))) {
+      const p = r.p, v = worth3(p), base = S.stayAsk(p); if (v < 0.9 || (g.osd || {})[p.id]) continue;
+      if (u("os", p) >= ((0.16 + (v >= 2.5 ? 0.06 : 0) + (left + r.hit < base * 1.15 ? 0.14 : 0)) * (stanceOf(g, p, S.t, false, true).k === "home" ? 0.5 : 1)) / SHEET_DAYS) continue;
+      const aav = Math.round(Math.max(S.minN, Math.min(0.2 * S.capN, base * (1.15 + 0.35 * u("osa", p)))) * 20) / 20, y = Math.max(2, Math.min(6, termFor(aav, ageNext(p), S) + (u("osy", p) < 0.4 ? -1 : 0))), k = tierOf(S, aav, y); if (k >= 6) continue;
+      const l = Object.keys(T).filter((a) => a !== S.t).map((a) => ({ a, i: interest(S, M, T[a], p) })).filter((x) => x.i && x.i.room >= aav).map((x) => ({ ...x, comp: compOf({ t: S.t }, S, k, x.a) })).filter((x) => x.comp).sort((x, z) => (z.i.open ? 1 : 0) - (x.i.open ? 1 : 0) || hash32(`osb|${M.seed}|${p.id}|${x.a}`) - hash32(`osb|${M.seed}|${p.id}|${z.a}`));
+      if (!l.length) continue;
+      g.osIn = { p: p.id, t: l[0].a, aav, y, comp: l[0].comp, d: M.day }; return;
+    }
+  }
+  function sheetWorth(c, S, o) {                   // what each answer is worth to you
+    const p = PBY[o.p], d = dealOf(p, o.aav, o.y, 1, endAdj(c.A, p)), ctl = Math.max(o.y, Math.ceil(27.5 - ageNext(p))), keep = p.s.slice(1).reduce((t, v, n) => t + Math.pow(0.9, n) * (v || 0) * (n < ctl ? 1 : p.ctlw || 0.5), 0) + d.v, take = within(summerBundle(c.A), () => packageValue(o.comp.map((x) => assetVal(x)[c.mode])));
+    return { p, keep, take, Lk: dealLetter(d.r), rt: gradeR(take, keep) };
+  }
+  function osinCard(c, S, M) {
+    const o = c.A.osIn; if (!o || !PBY[o.p]) return "";
+    const x = sheetWorth(c, S, o), me = mktTeams(S, M)[c.t], r = me.ros.find((z) => z.p.id === o.p), left = S.capN - me.cap + (r ? r.hit : 0) - o.aav, nice = o.comp.map((k) => { const [y, n] = k.slice(1).split("-"); return `${y} ${roundName(+n)}`; }), bids = Object.values(M.my).reduce((a, b) => a + b.aav, 0);
+    return `<div class="card warn" id="osin"><h2 style="margin-top:0">Offer sheet for ${nameOf(x.p)}</h2><p class="small">${esc(tname(o.t))} signed him to <b>${money(o.aav)} × ${o.y}</b>. Match it and he stays at that price, or let him go and take ${o.comp.length ? `their <b>${nice.join(" and ")}</b>` : "nothing: it's too small an offer to cost them a pick"}. You have to answer before the next day.</p>
+      <p class="small">Matching leaves you <b class="${left - bids < 0 ? "loss" : ""}">${left - bids < 0 ? `${money(bids - left)} over the cap` : `${money(left - bids)} of cap room`}</b>${left - bids < 0 ? ", to be cleared before the season" : ""}${bids ? " after your standing offers" : ""}.</p>
+      <p class="btnrow"><button class="btn" data-osin="1">Match: keep him at ${money(o.aav)}</button> ${badge(x.Lk)} <button class="more" data-osin="0">${o.comp.length ? "Take the picks" : "Let him go"}</button> ${badge(letterOf(x.rt))}</p></div>`;
+  }
+  function answerSheet(c, S, match) {
+    const A = c.A, o = A.osIn; if (!o) return ""; const x = sheetWorth(c, S, o), pc = (k) => ({ c: k, n: codeName(k), v: Math.round(nowVal(k) * 10) / 10 });
+    const m = { type: "sheet", in: 1, p: o.p, a: c.t, b: o.t, t: o.t, aav: o.aav, y: o.y, comp: o.comp, ga: ["p" + o.p], gb: o.comp, ok: match ? 0 : 1, d: A.mkt.day, gr: { r: x.rt, mode: c.mode, with: o.t, get: o.comp.map(pc), give: [{ c: "p" + o.p, n: x.p.name, v: Math.round(x.keep * 10) / 10 }] } };
+    A.sm = (A.sm || []).concat(m); A.osd = { ...(A.osd || {}), [o.p]: 1 }; A.osIn = null;
+    return match ? `You matched. ${x.p.name} is yours for ${money(o.aav)} × ${o.y}.` : `${x.p.name} goes to ${tname(o.t)}${o.comp.length ? ", and their picks are yours" : ""}.`;
+  }
   const compText = (S, comp) => (comp.length ? comp.map((x) => { const [y, r] = x.slice(1).split("-"); return `${y} ${roundName(+r)}`; }).join(", ") : "no picks");
   function sheetPage(c, S, M, C) {
-    const left = S.capN - mktTeams(S, M)[c.t].cap - Object.values(M.my).reduce((a, b) => a + b.aav, 0), did = (c.A.sm || []).filter((m) => m.type === "sheet"), l = faSorted(PL.players.filter((p) => sheetable(c, S, M, p)), c.z, (p) => sheetAsk(S, p), worth3), top = SHEET[5] * S.capN, shown = mktView.all ? l : l.slice(0, 25);
+    const left = S.capN - mktTeams(S, M)[c.t].cap - Object.values(M.my).reduce((a, b) => a + b.aav, 0), did = (c.A.sm || []).filter((m) => m.type === "sheet" && !m.in), l = faSorted(PL.players.filter((p) => sheetable(c, S, M, p)), c.z, (p) => sheetAsk(S, p), worth3), top = SHEET[5] * S.capN, shown = mktView.all ? l : l.slice(0, 25);
     const row = (p) => { const a = S.W.teamOf[p.id] || p.team, ask = sheetAsk(S, p), y = Math.min(6, Math.max(1, termFor(ask, ageNext(p), S))); return `<div class="fa mk"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · <a href="#/gm/t/${a}">${a}</a> · value ${fmt1(p.s[1] || 0)}</span><div class="small">Would sign with you for <b>${money(ask)}</b> a season or more. ${esc(tname(a))} have offered about ${money(S.stayAsk(p))}.</div><div class="small" data-sv="${p.id}"></div></div><div class="fabid"><input class="retsel" type="number" inputmode="decimal" step="0.1" min="${ask}" value="${ask.toFixed(2)}" data-sa="${p.id}" aria-label="Cap hit in $M for ${esc(p.name)}"><select class="retsel" data-sy="${p.id}" aria-label="Years">${[1, 2, 3, 4, 5, 6, 7].map((k) => `<option value="${k}" ${k === y ? "selected" : ""}>${k} yr${k === 1 ? "" : "s"}</option>`).join("")}</select><button class="btn sm" data-sheet="${p.id}">Sign him</button></div></div>`; };
     return `<div class="card"><h2 style="margin-top:0">Offer sheets</h2><p class="small">Other teams' restricted free agents who haven't signed yet. If one signs your offer, his team can match it and keep him; if it doesn't, he's yours and they get your own draft picks. Most offers get matched, as in real life: the higher you go, the less likely they are to. Open until ${MKT_DAYS[SHEET_DAYS - 1]}. Room left: <b>${money(left)}</b>.</p>
       <details class="tableview"><summary>What an offer costs in picks</summary><ul class="alist small">${SHEET.map((v, i) => `<li>${i ? `Over ${money(SHEET[i - 1] * S.capN)} to ${money(v * S.capN)}` : `Up to ${money(v * S.capN)}`}: ${["nothing", "a third", "a second", "a first and a third", "a first, a second and a third", "two firsts, a second and a third"][i]}</li>`).join("")}<li>Above ${money(top)} it's four firsts, more drafts than this game tracks, so that's the most you can offer.</li></ul></details>
@@ -4095,9 +4402,9 @@
     if (c.phase === "summer" && c.A.mkt) {                              // the market is open (or just closed)
       const S = summerOf(c.A, c.run), M = c.A.mkt, C = campOf(S, M);
       const sub = path[1] || "", bar = `<h1>Free agents</h1><div class="controls"><div class="seg wrap">${[["", "Free agents"], ["rfa", "Offer sheets"], ["class", `Summer ${S.y1 + 1}`]].map(([k, l]) => `<a href="#/gm/fa${k ? "/" + k : ""}" class="${k === sub ? "on" : ""}">${l}</a>`).join("")}</div></div>`;
-      if (sub === "rfa") return { html: bar + sheetPage(c, S, M, C), wire: () => { wireSummer(c); wireFaBar(); wireSheets(c, S, M); } };
+      if (sub === "rfa") return { html: bar + osinCard(c, S, M) + sheetPage(c, S, M, C), wire: () => { wireSummer(c); wireFaBar(); wireSheets(c, S, M); } };
       if (sub === "class") { const h = nextView(c, (x) => classTable(x, `Contracts that end in the summer of ${YR() + 1}, so you can plan ahead.`)); return { html: bar + h, wire: wireClass }; }
-      return { html: `${bar}${marketCard(c, S, M, C)}${capPanel(c, S, M, C)}${M.done ? nextCard(c, S, M, C) : ""}`, wire: () => { wireSummer(c); wireFaBar(); } };
+      return { html: `${bar}${osinCard(c, S, M)}${S.quals.size && !M.done ? contractsCard(c, S, M, C) : ""}${marketCard(c, S, M, C)}${capPanel(c, S, M, C)}${M.done ? nextCard(c, S, M, C) : ""}`, wire: () => { wireSummer(c); wireFaBar(); } };
     }
     const cls = c.phase !== "season" || path[1] === "class", tabs = c.phase === "season" ? `<div class="controls"><div class="seg wrap"><a href="#/gm/fa" class="${cls ? "" : "on"}">Unsigned now</a><a href="#/gm/fa/class" class="${cls ? "on" : ""}">Next summer's class</a></div></div>` : "";
     if (cls) return { html: `<h1>Free agents</h1>${tabs}${classTable(c, c.phase === "season" ? "Contracts that end this summer. Restricted free agents (RFA) usually stay: their team keeps their rights." : `Free agency opens June 30, once your draft and contracts are done. These contracts are up; some will re-sign with their teams before then. <a href="#/gm">Go to the next step</a>`)}`, wire: wireClass };
@@ -4169,35 +4476,38 @@
     const id = +path[1], p = PBY[id], back = `<a class="back" href="javascript:history.back()">← Back</a>`;
     if (!p) return { html: `${back}<p>He's no longer in the league in your game.</p>` };
     const { W, t, A } = c, a = W.teamOf[id] || p.team, q = c.z && c.z.S[id], sg = W.signed[id], r = W.retained[id], aav = sg ? sg.aav : p.aav, left = seasonsAfter(p), mine = a === t, live = c.phase === "season";
-    const hs = (p.hs || []).map((h) => (p.grp === "G" ? `<tr><td class="l">${seasonLabel(h[0])}</td><td class="l">${h[1] || "–"}</td><td class="num">${h[2]}</td><td class="num">${h[3]} wins</td><td class="num">${(h[4] / 1000).toFixed(3).replace(/^0/, "")}</td></tr>` : `<tr><td class="l">${seasonLabel(h[0])}</td><td class="l">${h[1] || "–"}</td><td class="num">${h[2]}</td><td class="num">${h[3]}</td><td class="num">${h[4]}</td><td class="num"><b>${h[3] + h[4]}</b></td></tr>`)).join("");
+    const own = (p.hs || []).map((h) => { const g = p.grp === "G", x = g ? [h[2], h[3], h[6], h[7], null, null, h[8]] : h.slice(2, 6); if (g) x.sv = (h[4] / 1000).toFixed(3).replace(/^0/, ""); return { y: h[0], t: h[1] || "", rs: x, po: (g ? h[5] : h[6]) || null }; });
+    if (q && q.gp && !(p.hs || []).some((h) => h[0] === YR())) { const o = poOn(c) ? poStats(c)[id] : null, g = p.grp === "G", ln = (z) => (g ? [z.gp, z.w, z.l, z.otl || 0, z.ga, z.sa, z.so] : [z.gp, z.g, z.a, z.pm]); own.push({ y: YR(), t: `${a || ""}${c.over ? "" : ", so far"}`, rs: ln(q), po: o && o.gp ? ln(o) : null }); }
     const yrs = [0, 1, 2, 3, 4], vmax = Math.max(1, ...yrs.map((n) => p.s[n] || 0));
     return { html: `${back}<h1>${esc(p.name)}</h1><p class="lede">${posOf(p)}${p.hand ? `, ${handText(p)}` : ""} · age ${Math.floor(p.age)} · ${a && team(a) ? `<a href="#/gm/t/${a}">${esc(tname(a))}</a>` : "unsigned"}${p.status === "prospect" ? " (prospect)" : p.farm ? " (minors)" : ""}${p.draft && p.draft[0] ? ` · drafted ${p.draft[0]}, #${p.draft[2]}${p.draft[3] ? ` by ${p.draft[3]}` : ""}` : ""}${p.made ? " · made-up player" : ""}</p>
       <div class="stats tight">${q && q.gp ? (p.grp === "G" ? stat("This season", `${q.w}-${q.l}-${q.otl}`, `${svOf(q)} save %, ${(q.ga / q.gp).toFixed(2)} GAA, ${q.so} shutouts`) : stat("This season", `${q.g + q.a} pts`, `${q.g} G, ${q.a} A in ${q.gp} games, ${signed(q.pm)}`)) : ""}${stat("Trade value", fmt1(p.value), pickEquiv(p.value).replace("About the same as", "like"))}${p.rp != null ? stat("On the ice", sgn(rpLive(p)), trend(c, p) ? `goals per 82 games, ${trend(c, p)} this season` : "goals per 82 games") : p.status === "prospect" ? stat("If he played now", sgn(kidRp(p)), "goals per 82 games") : ""}${poOn(c) && poStats(c)[id] ? (() => { const z = poStats(c)[id]; return p.grp === "G" ? stat("Playoffs", `${z.w}-${z.l}`, `${svOf(z)} save %, ${(z.ga / z.gp).toFixed(2)} GAA`) : stat("Playoffs", `${z.g + z.a} pts`, `${z.g} G, ${z.a} A in ${z.gp} games`); })() : ""}${stat("Contract", aav != null ? money(aav * (r ? 1 - r.pct / 100 : 1)) : "–", sg ? `signed through ${YR() + sg.y}` : p.exp ? `through ${p.exp}${p.ext ? `, then ${money(p.ext[0])} through ${p.ext[2]}` : ""}${p.fa && !p.ext ? `, then ${p.fa}` : ""}` : p.status === "prospect" ? "not signed yet" : "length unknown")}</div>
       ${playerActs(c, p, a, mine, sg)}
       ${injOn(A) && c.pos > 0 ? (() => { const d = c.over ? spanOf().last + 1 : stopDay(c.pos), l = hurtOf(A, p).filter((x) => x[0] < d), h = hurtNow(c, p); return `<div class="card small"><b>${h ? `Hurt: ${h[2]}, ${backText(h)}.` : "Healthy."}</b>${l.length ? ` Injuries this season: ${l.map((x) => `${x[2]}, ${dayText(gmDate(x[0]))}${x[1] <= d ? ` to ${dayText(gmDate(x[1]))}` : " on"}`).join("; ")}.` : " No injuries this season."}</div>`; })() : ""}
       <div class="card"><h2 style="margin-top:0">Projection</h2>${yrs.map((n) => `<div class="nrow p5"><div>${seasonLabel(YR() + n)}${n === 0 && MID() ? " (rest)" : ""}</div><span class="nbar"><i style="width:${Math.round(100 * (p.s[n] || 0) / vmax)}%"></i></span><div class="num">${fmt1(p.s[n] || 0)}</div></div>`).join("")}<p class="small muted" style="margin-bottom:0">Point shares above a call-up. Each summer in your game his age and the season he's had move this.</p>${p.dv != null && (p.fm || p.da != null) ? `<p class="small" style="margin-bottom:0"><b>Last summer:</b> ${p.da != null ? `${sgn(p.da)} a season from age, ` : ""}${sgn(p.dv)} from how he's developing${p.fm ? ` (${formText(p)})` : ""}.</p>` : ""}</div>
-      ${hs ? `<div class="card"><h2 style="margin-top:0">In your game</h2><div class="tablewrap"><table data-noenh><thead><tr><th class="l">Season</th><th class="l">Team</th><th>GP</th>${p.grp === "G" ? `<th></th><th>Sv%</th>` : `<th>G</th><th>A</th><th>Pts</th>`}</tr></thead><tbody>${hs}</tbody></table></div></div>` : ""}
-` , wire: () => { if (c.phase === "summer") wireSummer(c); } };
+      <div id="career" data-id="${id}"></div>
+` , wire: () => { putCareer(p, own); if (c.phase === "summer") wireSummer(c); } };
   }
   // everything you can do about a player, on his page
   function playerActs(c, p, a, mine, sg) {
-    const { t, A, g, W } = c, id = p.id, code = "p" + id, on = (g.blk || []).includes(id), btn = (h) => (h ? `<p class="btnrow">${h}</p>` : ""), asks = (sell, title) => `<div class="card"><h2 style="margin-top:0">${title}</h2><div data-asknow="${code}" ${sell ? 'data-sell="1"' : ""}><p class="small muted">Calling around…</p></div></div>`;
+    const { t, A, g, W } = c, id = p.id, code = "p" + id, on = (g.blk || []).includes(id), btn = (h) => (h ? `<p class="btnrow">${h}</p>` : ""), asks = (sell, title) => `<div class="card"><h2 style="margin-top:0">${title}</h2><div data-asknow="${code}" ${sell ? 'data-sell="1"' : ""}><p class="small muted">Calling around…</p></div>${sell ? `<p class="small" style="margin-bottom:0"><a href="#/gm/trades/pack/${code}">Add more pieces and see what packages come back</a></p>` : ""}</div>`;
     if (c.phase === "playoffs") return "";
     if (c.phase === "season") {
       if (!a || !team(a)) return btn(p.status === "fa" && !sg ? `<a class="btn" href="#/gm/fa">Make an offer</a>` : "");
       const bl = inTrade(c, () => blockOf(c).get(id));
       if (!mine) return `${bl ? `<p class="small"><b>On their trade block:</b> ${bl.w}.</p>` : ""}${btn(`<a class="btn" href="#/gmtrade?a=${t}&b=${a}&gb=${code}">Build a trade for him</a>`)}${asks(0, "What you'd have to give up")}`;
-      const here = onTeam(W, p), h = hurtNow(c, p), kid = !here && kidsOf(c).find((x) => x.p.id === id), x = extLine(c, p), left = seasonsAfter(p), b = p.aav != null && p.exp && here ? buried(c, p) : null;
-      return `${x ? `<p class="btnrow">${x}</p>` : ""}${btn(`<a class="btn" href="#/gmtrade?a=${t}&ga=${code}">Build a trade</a> ${h ? "" : on ? `<button class="more" data-unblk="${id}">Take off the trade block</button>` : `<button class="more" data-blk="${id}">Put on the trade block</button>`} ${kid && !kid.no ? `<button class="more" data-up="${id}">Call up (${money(kid.cost)})</button>` : ""}${here && !p.farm && b ? `<button class="more" data-down="${id}">Send down</button>` : ""}`)}${here && !p.farm && b ? `<p class="small muted">Sending him down takes ${money(b.off)} off your cap${claimOdds(c, p) ? `, but he has to pass waivers: about a ${Math.round(claimOdds(c, p) * 100)}% chance another team claims him for nothing` : claimOdds(c, p) === 0 && b.hit <= 4.5 ? "; he doesn't need waivers" : ""}.${left ? ` Buyouts open in the summer: his would cost ${money(buyoutOf(p, b.hit, left).hit)} a season for ${buyoutOf(p, b.hit, left).yrs} years.` : ""}</p>` : ""}${asks(1, "What you could get")}`;
+      const here = onTeam(W, p), h = hurtNow(c, p), kid = (!here || isFarm(W, p)) && kidsOf(c).find((x) => x.p.id === id), x = extLine(c, p), left = seasonsAfter(p), b = p.aav != null && p.exp && here ? buried(c, p) : null;
+      const rt = rightsOf(A, p);
+      return `${x}${rt ? `<div class="card small">${rt.say}${!rt.ok ? ` <button class="linkbtn" data-sgn="${id}">Sign him, stays in the minors</button>` : (A.sgn || {})[id] ? ` <button class="linkbtn" data-sgn="${id}">Undo</button>` : ""}</div>` : ""}${btn(`<a class="btn" href="#/gmtrade?a=${t}&ga=${code}">Build a trade</a> ${h ? "" : on ? `<button class="more" data-unblk="${id}">Take off the trade block</button>` : `<button class="more" data-blk="${id}">Put on the trade block</button>`} ${kid && !kid.no ? `<button class="more" data-up="${id}">Call up (${money(kid.cost)})</button>` : ""}${here && !isFarm(W, p) && b ? `<button class="more" data-down="${id}">Send down to the minors</button>` : ""}`)}${here && !isFarm(W, p) && b ? `<p class="small muted">Sending him down takes ${money(b.off)} off your cap${claimOdds(c, p) ? `, but he has to pass waivers: about a ${Math.round(claimOdds(c, p) * 100)}% chance another team claims him for nothing` : claimOdds(c, p) === 0 && b.hit <= 4.5 ? "; he doesn't need waivers" : ""}.${left ? ` Buyouts open in the summer: his would cost ${money(buyoutOf(p, b.hit, left).hit)} a season for ${buyoutOf(p, b.hit, left).yrs} years.` : ""}</p>` : ""}${asks(1, "What you could get")}`;
     }
     // summer: where he stands for next season
     const S = summerOf(A, c.run), M = A.mkt || noMkt(), T = mktTeams(S, M), at = Object.keys(T).find((z) => T[z].ros.some((r) => r.p.id === id)), r = at && T[at].ros.find((z) => z.p.id === id), free = M.ids.includes(id) && !M.log.some((z) => z.p === id) && !at, exp = S.mineExp.includes(p), sys = (S.sys[t] || []).some((z) => z.id === id), y = r ? (M.log.find((z) => z.p === id) || {}).y || r.y || capYears(p, S) : 0;
-    const line = r ? `<p class="small"><b>Next season:</b> ${at === t ? "on your team" : `with ${esc(tname(at))}`}, ${money(r.hit)}${y ? ` × ${y}` : ""}.</p>` : free ? `<p class="small"><b>Next season:</b> a free agent.</p>` : exp ? `<p class="small"><b>Next season:</b> his contract with you is up. ${S.test.has(id) ? "He wants to hear other offers first." : M.ids.length ? "" : `<a href="#/gm">Decide on the Home page.</a>`}</p>` : "";
+    const line = r ? `<p class="small"><b>Next season:</b> ${at === t ? "on your team" : `with ${esc(tname(at))}`}, ${money(r.hit)}${y ? ` × ${y}` : ""}.</p>` : free ? `<p class="small"><b>Next season:</b> a free agent.</p>` : exp ? `<p class="small"><b>Next season:</b> his contract with you is up. ${S.test.has(id) ? "He wants to hear other offers first." : M.ids.length ? "" : `<a href="#/gm">Decide on the Home page.</a>`}</p>` : "", tk = exp ? talkOf(c, p, S) : null, talks = tk ? `<div class="card"><h2 style="margin-top:0">Contract talks</h2><div class="fa" style="border:0;padding:0"><div class="faname">${talkHtml(c, p, tk, S)}</div><div class="fabid wrap">${talkBtns(p, tk)}</div></div></div>` : "";
     if (free) return `${line}${btn(`<a class="btn" href="#/gm/fa">See free agents</a>`)}`;
-    if (at === t) return `${line}<div class="btnrow" style="margin:10px 0">${contractActs(c, S, M, r)}</div><p class="small muted">${buyRule(M)}</p>${asks(1, "What you could get")}`;
-    if (sys) return `${btn(`<button class="btn" data-elc="${id}" data-v="1">Sign him for next season's team</button> <a class="more" style="text-decoration:none" href="#/gmtrade?a=${t}&ga=${code}">Build a trade</a>`)}${asks(1, "What you could get")}`;
+    if (at === t) return `${line}${tk && !tk.done ? talks : ""}<div class="btnrow" style="margin:10px 0">${contractActs(c, S, M, r)}</div><p class="small muted">${buyRule(M)}</p>${asks(1, "What you could get")}`;
+    const rt = sys || S.due.some((z) => z.id === id) ? rightsOf(A, p) : null;
+    if (sys) return `${rt ? `<div class="card small">${rt.say}${!rt.ok ? ` <button class="linkbtn" data-sgn="${id}">Sign him, stays in the minors</button>` : (A.sgn || {})[id] ? ` <button class="linkbtn" data-sgn="${id}">Undo</button>` : ""}</div>` : ""}${btn(`<button class="btn" data-elc="${id}" data-v="1">Put him on next season's team</button> <a class="more" style="text-decoration:none" href="#/gmtrade?a=${t}&ga=${code}">Build a trade</a>`)}${asks(1, "What you could get")}`;
     if (at || (a && team(a) && !exp && p.status === "prospect")) return `${line}${btn(`<a class="btn" href="#/gmtrade?a=${t}&b=${at || a}&gb=${code}">Build a trade for him</a>${sheetable(c, S, M, p) ? ` <a class="more" style="text-decoration:none" href="#/gm/fa/rfa">Make an offer sheet</a>` : ""}`)}${asks(0, "What you'd have to give up")}`;
-    return line;
+    return line + talks;
   }
 
   /* ---- Moves and grades ---- */
@@ -4227,7 +4537,7 @@
   function wireGame(c) {
     const { g, A, P } = c, on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; }, sure = (id, q, f) => { const el = document.getElementById(id); if (el) el.onclick = () => { if (el.dataset.sure) f(); else { el.dataset.sure = 1; el.textContent = q; } }; };
     const early = (X) => X.moves.filter((m) => (m.at || 0) === 0), dropRuns = (p) => { if (FZ) { Object.keys(FZ.runs).forEach((k) => { if (p == null || k.startsWith(p)) delete FZ.runs[k]; }); fzRuns(); } };
-    const wipeSummer = (X) => { Object.assign(X, { resign: {}, mkt: null, played28: null, shed: [], dr: {}, sm: [], dpk: {}, fx: {}, pg: {}, shop: {}, elc: {} }); const b0 = gmData(X); if (b0) b0.PL.players.forEach((q) => { if (q.exg) { delete q.ext; delete q.exg; } }); delete X.dauto; delete X.dgo; delete X.prep; delete X.soff; delete X.rev; delete X.board; if (X.ln) X.ln = X.ln[0] ? { 0: X.ln[0] } : {}; };
+    const wipeSummer = (X) => { Object.assign(X, { resign: {}, mkt: null, played28: null, shed: [], dr: {}, sm: [], dpk: {}, fx: {}, pg: {}, shop: {}, elc: {}, deal: {}, talk: {}, rq: 0, osIn: null, osd: {}, sgn: {} }); if (X.tf) X.tf = 0; const b0 = gmData(X); if (b0) b0.PL.players.forEach((q) => { if (q.exg) { delete q.ext; delete q.exg; } }); delete X.dauto; delete X.dgo; delete X.prep; delete X.soff; delete X.rev; delete X.board; if (X.ln) X.ln = X.ln[0] ? { 0: X.ln[0] } : {}; };
     const wipe = () => { Object.assign(g, { pos: 0, seed: null, more: [], hist: [], led: [], snaps: [], gen: 3, off: g.off[0] ? { 0: g.off[0] } : {} }); wipeSummer(g); if (FZ) FZ.bs = {}; dropRuns(); }, go = () => { gmSave(g); location.hash = "#/gm"; renderGM(); window.scrollTo(0, 0); };
     sure("again", "Tap again: this season's results will be lost", () => {
       if (A.root) { A.moves = early(A); Object.assign(A, { pos: 0, seed: null, off: A.off[0] ? { 0: A.off[0] } : {} }); wipeSummer(A); dropRuns(A.pre); } else { g.moves = early(g); wipe(); }
@@ -4302,7 +4612,7 @@
     const luck = sn.pts - sn.avg, html = `<div class="card" id="stage"><h2 style="margin-top:0">Summer ${S.y1}</h2>
         <ol class="steps">${["Draft", "Your contracts", "Free agency", "Next season"].map((l, i) => `<li class="${i < step ? "done" : i === step ? "on" : ""}">${l}</li>`).join("")}</ol>
         <p class="small" style="margin-bottom:0"><b>${gmLabel()}:</b> ${sn.pts} points, projected ${sn.xp}. ${ROUND_TXT[sn.r]}. ${Math.abs(luck) >= 6 ? `${luck > 0 ? "A bit of luck helped" : "Luck was against you"}: the same team averages ${sn.avg}. ` : ""}${sn.mgl != null ? `Your players missed ${sn.mgl} games hurt, ${ordinal(sn.mgr)} most in the league${Math.abs(sn.ipt) >= 1 ? `, worth about ${Math.abs(sn.ipt)} point${Math.abs(sn.ipt) === 1 ? "" : "s"} ${sn.ipt < 0 ? "less" : "more"} than an average team's injuries` : ""}. ` : ""}Season grade ${badge(gradeOfScore(seasonScore(sn)))} · <a href="#/gm/review">Full review</a> · <a href="#/gm/league/playoffs">Bracket and lottery</a></p></div>
-      ${ownerCard(c)}${callsCard(c, S)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done ? contractsCard(c, S, M, C) : "") : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
+      ${ownerCard(c)}${M ? osinCard(c, S, M) : ""}${callsCard(c, S)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : dueCard(c, S, M) + contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done || S.quals.size ? contractsCard(c, S, M, C) : "") + dueCard(c, S, M) : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
     return { html, wire: () => wireSummer(c) };
   }
   function callsCard(c, S) {                        // other teams' calls at this point of the summer
@@ -4320,7 +4630,7 @@
   // what you can do with one contract in the summer
   function contractActs(c, S, M, r) {
     const { A, t, g } = c, win = !M.ids.length || M.day === 0 || M.day === 7, inNew = new Set(M.log.map((z) => z.p).concat(Object.keys(A.resign).filter((k) => A.resign[k] === "keep").map(Number))), y = capYears(r.p, S), b = buyoutOf(r.p, r.hit, y), can = win && y >= 1 && !inNew.has(r.p.id) && !r.rook && ageNext(r.p) < 36, blk = (g.blk || []).includes(r.p.id);
-    return `<a class="linkbtn" style="text-decoration:none" href="#/gmtrade?a=${t}&ga=p${r.p.id}">Trade</a><button class="linkbtn" data-${blk ? "unblk" : "blk"}="${r.p.id}">${blk ? "Off the block" : "Trade block"}</button>${can ? `<button class="linkbtn" data-buy="${r.p.id}" title="Two thirds of what's left (one third under 26), spread over twice the years">Buy out: ${money(b.hit)} × ${b.yrs}</button>` : ""}${((A.shed || []).length < 3 || (M.done && S.capN < mktTeams(S, M)[t].cap)) && !inNew.has(r.p.id) && !r.moved ? `<button class="linkbtn" data-shed="${r.p.id}" title="To the team with the most room, for nothing back">Give away</button>` : ""}`;
+    return `<a class="linkbtn" style="text-decoration:none" href="#/gmtrade?a=${t}&ga=p${r.p.id}">Trade</a><button class="linkbtn" data-${blk ? "unblk" : "blk"}="${r.p.id}">${blk ? "Off the block" : "Trade block"}</button>${can ? `<button class="linkbtn" data-buy="${r.p.id}" title="Two thirds of what's left (one third under 26), spread over twice the years">Buy out: ${money(b.hit)} × ${b.yrs}</button>` : ""}${((A.shed || []).length < 3 || (M.done && S.capN < mktTeams(S, M)[t].cap)) && !inNew.has(r.p.id) && !r.moved ? `<button class="linkbtn" data-shed="${r.p.id}" >Give away for nothing</button>` : ""}`;
   }
   const buyRule = (M) => (!M.ids.length || M.day === 0 ? "You can buy players out until June 30, and again on August 1." : M.day === 7 ? "The second buyout window is open today." : M.day < 7 ? "Buyouts closed on June 30; a second window opens on August 1." : "Buyouts are closed until next June.");
   function capMoves(c, S, M, C) {                  // on the cap page in the summer
@@ -4332,7 +4642,7 @@
     const win = !M || M.day === 0 || M.day === 7, yrsOf = (p) => Math.max(0, (p.exp || 0) - S.y1) + (p.ext ? p.ext[1] : 0), nv = (p) => p.value - (p.s[0] || 0) - ((p.cs || [])[0] || 0);
     const list = x.ros.filter((r) => r.hit >= 1 && !r.rook).sort((a, b) => nv(a.p) - nv(b.p)).slice(0, gmv.cap === "all" ? 40 : 8), shed = (A.shed || []).filter((z) => PBY[z.p]);
     const row = (r) => `<div class="fa"><div class="faname"><b>${gmp(r.p)}</b> <span class="muted small">${posOf(r.p)}, ${Math.floor(ageNext(r.p))} · ${money(r.hit)}${yrsOf(r.p) ? ` × ${yrsOf(r.p)}` : ""} · value ${fmt1(nv(r.p))}</span></div><div class="fabid wrap">${contractActs(c, S, M || noMkt(), r)}</div></div>`;
-    const did = (A.sm || []).map((m, i) => `<li>${m.type === "buyout" ? `Bought out ${esc((PBY[m.p] || {}).name || "")}: ${money(m.hit)} against the cap for ${m.yrs} years` : m.type === "sheet" ? (m.ok ? `Signed ${esc((PBY[m.p] || {}).name || "")} away from ${esc(tname(m.a))}: ${money(m.aav)} × ${m.y}, for ${m.comp.length ? m.gr.give.map((z) => esc(z.n)).join(", ") : "no picks"}` : `${esc(tname(m.a))} matched your offer sheet to ${esc((PBY[m.p] || {}).name || "")}`) : `${badge(letterOf(m.gr.r))} Traded ${m.gr.give.map((z) => esc(z.n)).join(", ") || "nothing"} to ${esc(tname(m.gr.with))} for ${m.gr.get.map((z) => esc(z.n)).join(", ") || "nothing"}`}${i === A.sm.length - 1 && m.type !== "sheet" && m.d === (M ? M.day : -1) && !(m.clock && m.clock !== (S.draft.clock || {}).no) ? ` <button class="linkbtn" data-unsm="1">undo</button>` : ""}</li>`).concat(shed.map((z) => `<li>Gave ${esc(PBY[z.p].name)} to ${esc(tname(z.to))}${M && M.done ? "" : ` <button class="linkbtn" data-unshed="${z.p}">undo</button>`}</li>`));
+    const did = (A.sm || []).map((m, i) => `<li>${m.type === "buyout" ? `Bought out ${esc((PBY[m.p] || {}).name || "")}: ${money(m.hit)} against the cap for ${m.yrs} years` : m.type === "sheet" && m.in ? (m.ok ? `${esc((PBY[m.p] || {}).name || "")} left for ${esc(tname(m.t))} on an offer sheet, for ${m.gr.get.map((z) => esc(z.n)).join(", ") || "no picks"}` : `Matched ${esc(tname(m.t))}'s offer sheet to ${esc((PBY[m.p] || {}).name || "")}: ${money(m.aav)} × ${m.y}`) : m.type === "sheet" ? (m.ok ? `Signed ${esc((PBY[m.p] || {}).name || "")} away from ${esc(tname(m.a))}: ${money(m.aav)} × ${m.y}, for ${m.comp.length ? m.gr.give.map((z) => esc(z.n)).join(", ") : "no picks"}` : `${esc(tname(m.a))} matched your offer sheet to ${esc((PBY[m.p] || {}).name || "")}`) : `${badge(letterOf(m.gr.r))} Traded ${m.gr.give.map((z) => esc(z.n)).join(", ") || "nothing"} to ${esc(tname(m.gr.with))} for ${m.gr.get.map((z) => esc(z.n)).join(", ") || "nothing"}`}${i === A.sm.length - 1 && m.type !== "sheet" && m.d === (M ? M.day : -1) && !(m.clock && m.clock !== (S.draft.clock || {}).no) ? ` <button class="linkbtn" data-unsm="1">undo</button>` : ""}</li>`).concat(shed.map((z) => `<li>Gave ${esc(PBY[z.p].name)} to ${esc(tname(z.to))} for nothing <button class="linkbtn" data-unshed="${z.p}">undo</button></li>`));
     const np = nextParts(S, C), open = left < 0 || bids > left || gmv.cap;
     return `<div class="card" id="cap"><h2 style="margin-top:0">Your ${nx} team so far</h2>
       <div class="stats tight">${stat("Cap room", money(left), `${money(x.cap)} of ${money(S.capN)}${bids ? `; ${money(left - bids)} after your offers` : ""}`)}${stat("Lineup strength", ordinal(C.rank), "of 32, by projections")}${stat("Signed", `${n("F")} F, ${n("D")} D, ${n("G")} G`, holes.length ? `short ${holes.join(", ")}` : "a full team")}</div>
@@ -4340,14 +4650,21 @@
       <p class="btnrow"><a class="more" style="text-decoration:none" href="#/gm/team">See the lines</a> <a class="more" style="text-decoration:none" href="#/gm/team/cap">Cap and buyouts</a> <a class="more" style="text-decoration:none" href="#/gm/team/future">Prospects to sign</a></p>
       ${S.rooks.length ? `<p class="small"><b>Ready from your system:</b> ${S.rooks.filter((r) => x.ros.some((z) => z.p.id === r.p.id)).map((r) => `${nameOf(r.p)} (${posOf(r.p)}, ${money(r.hit)})`).join(", ") || "none"}.</p>` : ""}
       ${did.length ? `<ul class="alist small">${did.join("")}</ul>` : ""}
-      ${M && M.done && left >= 0 && !gmv.cap ? `<p><a class="more" style="text-decoration:none;display:inline-block" href="#/gmtrade">Build a trade</a></p>` : `<details class="tableview" ${open ? "open" : ""} id="capd"><summary>Trade, buy out or give away players</summary><p class="small"><a class="btn" href="#/gmtrade">Build a trade</a></p><p class="small">Least valuable contracts first. ${win ? "" : `Buyouts closed on June 30; a second window opens August 1. `}A buyout counts against your cap for twice the years left; 36 and older aren't offered, since deals signed at 35 or later save nothing. You can give away up to three.</p>${list.map(row).join("")}${x.ros.length > 8 ? `<p><button class="more" data-gv="cap:${gmv.cap === "all" ? "" : "all"}">${gmv.cap === "all" ? "Show fewer" : "Show every contract"}</button></p>` : ""}</details>`}</div>`;
+      ${M && M.done && left >= 0 && !gmv.cap ? `<p><a class="more" style="text-decoration:none;display:inline-block" href="#/gmtrade">Build a trade</a></p>` : `<details class="tableview" ${open ? "open" : ""} id="capd"><summary>Trade, buy out or give away players</summary><p class="small"><a class="btn" href="#/gmtrade">Build a trade</a></p><p class="small">Least valuable contracts first. ${win ? "" : `Buyouts closed on June 30; a second window opens August 1. `}A buyout counts against your cap for twice the years left; 36 and older aren't offered, since deals signed at 35 or later save nothing. “Give away for nothing” sends a player to the team with the most cap room and you get nothing back (three at most, and you can undo it until next season starts).</p>${list.map(row).join("")}${x.ros.length > 8 ? `<p><button class="more" data-gv="cap:${gmv.cap === "all" ? "" : "all"}">${gmv.cap === "all" ? "Show fewer" : "Show every contract"}</button></p>` : ""}</details>`}</div>`;
   }
   function contractsCard(c, S, M, C) {
-    const { A, t } = c, traded = new Set((A.sm || []).flatMap((m) => (m.type === "trade" ? (m.a === t ? m.ga : m.gb) : []))), undecided = S.mineExp.filter((p) => !A.resign[p.id] && !S.test.has(p.id)).length, gr = (p) => { const aav = S.stayAsk(p), y = termFor(aav, ageNext(p), S), x = dealOf(p, aav, y, 1); return { aav, y, l: dealLetter(x.r) }; };
-    return `<div class="card"><h2 style="margin-top:0">Your expiring contracts</h2>
+    const { A, t } = c, traded = new Set((A.sm || []).flatMap((m) => (m.type === "trade" ? (m.a === t ? m.ga : m.gb) : []))), sheet = {}; (A.sm || []).forEach((m) => { if (m.type === "sheet" && m.in) sheet[m.p] = m; });
+    const list = S.mineExp.slice().sort((a, b) => (b.s[1] || 0) - (a.s[1] || 0)), X = {}; list.forEach((p) => { X[p.id] = talkOf(c, p, S); });
+    const open = (p) => !A.resign[p.id] && !S.test.has(p.id) && !traded.has("p" + p.id) && isUfa(p), undecided = list.filter(open).length, qo = (p) => (S.T[t].ros.find((r) => r.p.id === p.id && r.qo) || {}).hit;
+    const row = (p) => {
+      const x = X[p.id], q = S.quals.has(p.id) && !sheet[p.id] && !traded.has("p" + p.id), st = traded.has("p" + p.id) ? "Traded" : sheet[p.id] ? (sheet[p.id].ok ? `Left for ${esc(tname(sheet[p.id].t))} on an offer sheet` : `Matched ${esc(tname(sheet[p.id].t))}: ${money(sheet[p.id].aav)} × ${sheet[p.id].y}`) : M && !x ? (S.test.has(p.id) ? "Tested the market" : q ? "" : "Let go") : "";
+      const undo = x && x.done && (!M || x.d === M.day) ? `<button class="linkbtn" data-untk="${p.id}">undo</button>` : "", let0 = !M && !(x && x.done) && (!isUfa(p) || A.resign[p.id] === "let") && !st ? `<button class="linkbtn ${A.resign[p.id] === "let" ? "on" : ""}" data-rs="${p.id}" data-v="let">${A.resign[p.id] === "let" ? "Letting him go (undo)" : "Let him go"}</button>` : "";
+      return `<div class="fa mk"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${isUfa(p) ? "UFA" : "RFA"} · value ${fmt1(p.s[1] || 0)} next season</span>${st ? `<div class="small">${st}</div>` : A.resign[p.id] === "let" && !M ? "" : talkHtml(c, p, x, S)}${q && !(x && x.done) ? `<div class="small muted">If you don't agree: yours for one year at ${money(qo(p))}${M && M.day >= SHEET_DAYS ? "" : ", but other teams can send him an offer sheet"}.</div>` : ""}</div><div class="fabid wrap">${st || A.resign[p.id] === "let" ? "" : talkBtns(p, x)}${let0}${undo}</div></div>`;
+    };
+    return `<div class="card" id="contracts"><h2 style="margin-top:0">Your expiring contracts</h2>
       ${S.done.some((x) => x.a === t) ? `<p class="small"><b>Retiring:</b> ${S.done.filter((x) => x.a === t).map((x) => nameOf(x.p)).join(", ")}.</p>` : ""}
-      ${S.mineExp.length ? `<p class="small">${M ? "Free agency has opened, so these are final." : "Anyone you don't re-sign goes to market, where you can still bid on him. The grade is his price against fair pay."}</p>${S.mineExp.slice().sort((a, b) => (b.s[1] || 0) - (a.s[1] || 0)).map((p) => { const x = gr(p); return `<div class="fa"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${esc(p.fa || "UFA")} · value ${fmt1(p.s[1] || 0)} next season</span><div class="small">${S.test.has(p.id) ? "Wants to hear other offers first: you can bid when free agency opens" : `Re-signs for <b>${money(x.aav)} × ${x.y}</b> ${badge(x.l)}`}</div></div><div class="fabid">${S.test.has(p.id) ? `<span class="small">${M ? "Tested the market" : "Going to market"}</span>` : M || traded.has("p" + p.id) ? `<span class="small">${traded.has("p" + p.id) ? "Traded" : A.resign[p.id] === "keep" ? "Re-signed" : "Let go"}</span>` : `<div class="seg"><button data-rs="${p.id}" data-v="keep" aria-pressed="${A.resign[p.id] === "keep"}">Re-sign</button><button data-rs="${p.id}" data-v="let" aria-pressed="${A.resign[p.id] === "let"}">Let go</button></div>`}</div></div>`; }).join("")}` : `<p class="small muted">No contracts end this summer.</p>`}
-      ${M ? "" : `<p style="margin-bottom:0"><button class="btn" id="openfa">Open free agency</button>${undecided ? ` <span class="small muted">${undecided} undecided will count as let go</span>` : ""}</p>`}</div>`;
+      ${list.length ? `<p class="small">${M ? (S.quals.size && !M.done ? "Free agency is open. You can still sign your restricted free agents." : "Free agency has opened, so these are final.") : "Accept what a player asks, or negotiate: his real price is a little under it, and you get three tries. Unrestricted free agents (UFA) you don't sign go to market, where you can still bid. Restricted ones (RFA) stay yours unless you let them go."}</p>${list.map(row).join("")}` : `<p class="small muted">No contracts end this summer.</p>`}
+      ${M ? "" : `<p style="margin-bottom:0"><button class="btn" id="openfa">Open free agency</button>${undecided ? ` <span class="small muted">${undecided} unsigned UFA${undecided === 1 ? "" : "s"} will go to market</span>` : ""}</p>`}</div>`;
   }
   let CH = {};                                      // winning scores by player for the market on screen
   const aavAt = (S, M, p, y, q) => Math.max(S.minN, Math.ceil(aavToBeat(S, M, p, S.t, y, CH[p.id][Math.min(CH[p.id].length - 1, Math.floor(q * CH[p.id].length))]) * 20 - 1e-6) / 20);
@@ -4378,7 +4695,7 @@
     return `<div class="card" id="market"><h2 style="margin-top:0">Free agency: ${M.done ? "closed" : MKT_DAYS[M.day]}</h2>
       ${M.day === 0 ? `<p class="small">${M.ids.length} players reached the market. Make your offers, then go to the next day: the other teams answer, and a player signs when nobody tops his best offer.</p>` : today.length ? `<p class="small"><b>${today.length} signing${today.length === 1 ? "" : "s"}${M.done ? " since the last day" : " today"}</b>${today.length > 6 ? ", the biggest:" : ":"}</p>${log(today.slice(0, 6))}` : `<p class="small">${M.done ? "The market has closed." : "No signings today."}</p>`}
       ${M.done && list.length ? `<p class="small">Players still out there will come to camp on a one-year deal.</p>` : ""}
-      ${me.length ? `<p class="small"><b>You signed:</b> ${me.map((x) => { const d = dealOf(PBY[x.p], x.aav, x.y, 1); return `${nameOf(PBY[x.p])} (${money(x.aav)} × ${x.y}) ${badge(dealLetter(d.r))}${x.late ? ` <button class="linkbtn" data-unlate="${x.p}">undo</button>` : ""}`; }).join(", ")}</p>` : ""}
+      ${me.length ? `<p class="small"><b>You signed:</b> ${me.map((x) => { const d = dealOf(PBY[x.p], x.aav, x.y, 1, endAdj(A, PBY[x.p])); return `${nameOf(PBY[x.p])} (${money(x.aav)} × ${x.y}) ${badge(dealLetter(d.r))}${x.late ? ` <button class="linkbtn" data-unlate="${x.p}">undo</button>` : ""}`; }).join(", ")}</p>` : ""}
       ${M.done ? "" : `<p class="btnrow"><button class="btn" id="mktnext">Go to ${MKT_DAYS[M.day + 1]}</button> <button class="more" id="mktend">Finish the summer</button> <a class="more" style="text-decoration:none" href="#cap" id="tocap">Clear cap room</a></p><p class="small">Room left: <b>${money(left - bids)}</b>${bids ? ` after your standing offers (${money(bids)})` : ""}.</p>`}
       ${faBar()}<p class="small muted">${shown.length} ${mktView.grp === "all" ? "free agents" : "at that position"}, all of them listed.</p>
       ${list.length ? list.map(row).join("") : `<p class="small muted">Nobody left${mktView.grp === "all" ? "" : " at that position"}.</p>`}
@@ -4444,6 +4761,7 @@
     all("[data-shed]", (b) => { b.onclick = () => {
       const id = +b.dataset.shed, r = ctx(() => { const s = S(), T = mktTeams(s, A.mkt || noMkt()), x = T[s.t].ros.find((z) => z.p.id === id); if (!x) return {}; const v = x.p.value - (x.p.s[0] || 0) - ((x.p.cs || [])[0] || 0); if (v < -3) return { why: `Nobody will take ${x.p.name}'s contract for nothing. Add a pick or prospect in a trade, or buy him out.` }; return { to: Object.keys(T).filter((a) => a !== s.t && s.capN - T[a].cap >= x.hit).sort((a, z) => T[a].cap - T[z].cap)[0] }; });
       if (!r.to) { alertBox(r.why || "No team has the room to take that contract."); return; }
+      if (b.dataset.sure !== r.to) { b.dataset.sure = r.to; b.textContent = `Tap again: ${ctx(() => lastName(PBY[id]))} goes to ${tname(r.to)} and you get nothing back`; return; }
       sv((x) => { x.shed = (x.shed || []).concat({ p: id, to: r.to }); });
     }; });
     all("[data-unshed]", (b) => { b.onclick = () => sv((x) => { x.shed = x.shed.filter((z) => z.p !== +b.dataset.unshed); }); });
@@ -4461,13 +4779,16 @@
     }; });
     all("[data-unsm]", (b) => { b.onclick = () => sv((x) => { const m = x.sm.pop(); if (m && m.oid) Object.values(x.soff || {}).forEach((b2) => b2.list.forEach((o) => { if (o.id === m.oid) o.st = "open"; })); if (m && m.type === "buyout" && x.mkt) { x.mkt.ids = x.mkt.ids.filter((id) => id !== m.p); delete x.mkt.best[m.p]; } }); });
     // free agency
-    on("openfa", () => { ctx(() => { A.mkt = mktOpen(A, S()); }); gmSave(g); location.hash = "#/gm/fa"; });
-    on("mktnext", () => { sv((x) => { mktDay(x, S(), x.mkt); if (x.mkt.done) { x.mkt.of = {}; x.mkt.n = {}; } }); to("market"); });
-    on("mktend", () => { sv((x) => { const s = S(); while (!x.mkt.done) mktDay(x, s, x.mkt); x.mkt.of = {}; x.mkt.n = {}; }); to("market"); });
+    on("openfa", () => { ctx(() => { const s0 = S(); A.mkt = mktOpen(A, s0); A.rq = 1; }); gmSave(g); location.hash = "#/gm/fa"; });
+    const wait = () => { if (!A.osIn) return false; alertBox("Answer the offer sheet first."); to("osin"); return true; };
+    on("mktnext", () => { if (wait()) return; sv((x) => { mktDay(x, S(), x.mkt); if (x.mkt.done) { x.mkt.of = {}; x.mkt.n = {}; } }); to(A.osIn ? "osin" : "market"); });
+    on("mktend", () => { if (wait()) return; sv((x) => { const s = S(); while (!x.mkt.done && !x.osIn) mktDay(x, s, x.mkt); if (x.mkt.done) { x.mkt.of = {}; x.mkt.n = {}; } }); to(A.osIn ? "osin" : "market"); });
+    all("[data-osin]", (b) => { b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = b.dataset.osin === "1" ? "Tap again to match" : "Tap again to take the picks"; return; } let msg = ""; sv((x) => { msg = answerSheet(c, S(), b.dataset.osin === "1"); }); to("market"); alertBox(msg); }; });
+    wireTalks(c, S);
     on("tocap", (e) => { e.preventDefault(); gmv.cap = gmv.cap || "open"; renderGM(); to("cap"); });
     all("[data-late]", (b) => { b.onclick = () => { sv((x) => { const s = S(), p = PBY[+b.dataset.late]; x.mkt.log.push({ p: p.id, t: s.t, aav: lateAsk(s, x.mkt, p), y: 1, d: x.mkt.day, late: 1 }); }); }; });
     all("[data-unlate]", (b) => { b.onclick = () => sv((x) => { x.mkt.log = x.mkt.log.filter((z) => z.p !== +b.dataset.unlate); }); });
-    on("redo", () => sv((x) => { const n = x.sm ? x.sm.filter((m) => m.d < 0) : []; x.mkt = null; x.shed = []; x.sm = n; }));
+    on("redo", () => sv((x) => { const n = x.sm ? x.sm.filter((m) => m.d < 0) : []; x.mkt = null; x.shed = []; x.sm = n; x.rq = 0; x.osIn = null; x.osd = {}; Object.entries(x.deal || {}).forEach(([id, d]) => { if (d.d >= 0) { delete x.deal[id]; delete x.resign[id]; } }); }));
     on("mktall", () => { mktView.all = true; const y = window.scrollY; renderGM(); window.scrollTo(0, y); });
     all("[data-fopen]", (b) => { b.onclick = () => { gmv.fo = +b.dataset.fopen; const y = window.scrollY; renderGM(); window.scrollTo(0, y); }; });
     all("[data-elc]", (b) => { b.onclick = () => { const id = +b.dataset.elc, y = window.scrollY; sv((x) => { const e = { ...(x.elc || {}) }, v = +b.dataset.v; if (e[id] && e[id] !== v) delete e[id]; else e[id] = v; x.elc = e; }); window.scrollTo(0, y); }; });
@@ -4714,7 +5035,7 @@
       <p><b>Estimated goals from faceoffs</b> puts draws on the goal scale. Schuckers, Pasquali and Curro (<a href="https://www.statsportsconsulting.com/wp-content/uploads/FaceoffAnalysis12-12.pdf" target="_blank" rel="noopener">2012</a>) followed the 20 seconds after 211,372 NHL faceoffs and found that it takes about 102 more wins than losses to gain one goal at even strength, and about 41 when either team is on the power play (76.5 over all draws). So a player's estimate is his wins minus losses at even strength divided by 101.6, plus his wins minus losses on special teams divided by 40.9. It's small: the best centres gain a few goals a season, and a team that won 60% of its draws instead of 50% would gain about 12. It treats every win the same, so it misses where on the ice the draw was and whether it was won cleanly.</p>
       <p><b>Hits, blocks, takeaways and giveaways</b> are judged by each rink's scorers, and some rinks count more generously than others, so compare teammates more confidently than players on different teams. Giveaways pile up for players who have the puck a lot. <b>Shootouts</b> decide standings points but come down to a handful of attempts, so one season's record says little about skill; career numbers are shown too.</p>
       <h2>7. GM mode</h2>
-      <p><b>Starting a game.</b> Start from today's real standings and rosters, or from opening night of 2026–27. The opening-night league is rebuilt from the NHL's own records: that day's rosters, contracts and picks, with players rated on what was known before the season. Either way the game runs on a copy of the data saved in your browser, along with every result, so it doesn't change when the site updates. You can keep up to eight games. A game keeps the rules it started with, so games from before December 16, 2026 don't have the changes during the season described below.</p>
+      <p><b>Starting a game.</b> Start from today's real standings and rosters, or from opening night of 2026–27. The opening-night league is rebuilt from the NHL's own records: that day's rosters, contracts and picks, with players rated on what was known before the season. Either way the game runs on a copy of the data saved in your browser, along with every result, so it doesn't change when the site updates. You can keep up to eight games. A game keeps the rules it started with, so in games begun before a change to the rules, how players move, the 23-man limit and lost rights to prospects start with their next season.</p>
       <p><b>Everything stays inside the game.</b> While you play, the rest of the site is hidden and every link opens a page of your game. Menu takes you to your saved games and back to the site, whose other tabs are always the real NHL.</p>
       <p><b>The other teams' trades.</b> The games go in date order, pausing about once a month and on deadline day, and the other 31 teams trade with each other along the way. <b>How many and when</b> comes from the 11 weeks before the last five trade deadlines (2022–2026, from Wikipedia's transaction lists): about 46 trades a season that involve a player with 25 or more NHL games, 40% of them on deadline day and about three quarters in the final week. <b>What kind:</b> 77% of those sent a regular one way for picks, prospects or spare parts, and 23% swapped regulars, so the simulated league does the same. Over 120 test seasons it averaged 46 trades, a quarter of them swaps, with ages, positions and the share of deals with retained salary close to the real ones.</p>
       <p><b>Who buys and sells</b> depends on each team's playoff odds on that date in your season: above 60% buys, below 25% sells, in between can do either. Sellers mostly move players whose contracts end this summer. Buyers look for someone better than the player whose job he'd take. Every trade has to grade as fair or better for both teams with the site's own values and team types, be close to even in standard value, and follow the cap, the 50% and three-contract retention limits, and the rule against retaining on the same contract again within 75 days (no one is traded twice). A team doesn't trade a player it drafted who has played 700 or more NHL games, and gives up at most two first-round picks a season, both in one deal only for a top-of-the-lineup player. A cornerstone under 25 is never sold for picks or a veteran, only now and then swapped for another young player. The trades change both teams' strength for the games that are left, the playoffs, next season's rosters and cap, and who picks in the draft.</p>
@@ -4724,18 +5045,20 @@
       <p><b>Scores and statistics.</b> Each game's winner comes from the two teams' strength. The score is then drawn from both teams' expected goals, given who won, and goals and assists go to players by their own scoring rates (this season's, blended with 25 games of career), ice time, linemates and power-play role. In test seasons the league came out close to the real one: 3.2 goals a team a game, about 20 forty-goal scorers, goalies between .880 and .905. Goals by a player with less than a season of NHL history count for less until he's done it longer. Without injuries, games played and the top totals run a little high. Statistics never change results.</p>
       <p><b>Injuries</b> are your choice when you start a game. With them on, a regular has a 1.8% chance of getting hurt in each game and misses about three games in a typical case, sometimes a few weeks, now and then the season. Those numbers were fit to 2,877 real seasons by established regulars since 2010–11, who missed 12–13% of their games, and they come out where the league really is, at about three men a game missing from each lineup. Players 33 and older, and ones who missed time last season, get hurt more; goalies less often but for longer. The injuries are fixed when your game starts, so a trade can't change them. Teams know who is hurt now, not who will be. When a man goes down the next best one plays, so depth is worth something, and a projection, which already allows for normal missed time, counts for a little more while he's healthy. Over 14 test seasons injuries usually moved a team's finish by a point or two either way; the worst case cost about six. A player out for the season and the playoffs comes off the cap in full. The NHL's smaller relief for long injuries that end before the season does isn't included. Nobody calls about an injured player.</p>
       <p><b>Lines.</b> This season's lines start from who really plays together; later, coaches go by ability and position. Each unit can be the coach's, the best by rating (worked out again after every trade and injury) or your own, and you can switch at every stop, power play and penalty kill included. Left and right wing, centre, and left and right defence come from the NHL's listed position and shooting hand, faceoffs taken, and who plays together now; a man off his position fits a little less well. Moving a player up or down changes what he gives by his minutes to the power 0.7 (an assumption: more ice time also means tougher matchups), a scratched player gives nothing, and the power play scores with the talent on it. Playing strictly by rating gains a few goals a season at most, because the coach knows things the ratings don't.</p>
-      <p><b>Getting better and worse during the season.</b> Every player moves as the games go by: young ones up on average, older ones down, with a spread of 1.3 goals per 82 games by the end (1.6 for goalies). Your lines count too. Each trio and pair has its own chemistry, which you can read from its results after eight games together; it moves your goal difference while they're together, and part of it stays with the players. Players under 24 gain from a bigger role than they're used to and lose sitting out. 70% of what a player gains or loses beyond the normal drift for his age carries into next season and into what he asks for. These sizes are assumptions, chosen to keep the spread between teams where it is in real seasons.</p>
-      <p><b>Call-ups and extensions.</b> You can bring up anyone in your system who's old enough, on an entry-level deal if he isn't signed. Sending a player down takes the league minimum plus $375,000 off your cap, and one past his first seasons can be claimed on waivers. During the season you can extend players whose contracts end that summer, at what the market pays players like him plus 1% to 8%. Some won't talk: they want to hear other offers, or wait until the season is over.</p>
+      <p><b>Getting better and worse during the season.</b> Players move by what they do. At every stop a player's points since the last one are set against what his scoring rate, ice time, linemates and opponents promised; for goalies it's goals allowed against what their team should have given up. Score more than expected and your rating rises. How much of a move that explains is what it explains in real seasons: about 60% for forwards, 45% for defencemen and 65% for goalies. The rest is play the box score doesn't show. The size is measured, too: over a season a regular typically moves by 1.2 to 1.6 goals per 82 games and a depth player by about 0.5, as far as real players' outlooks moved over 10,069 seasons, scaled to the season's 193 days. Age adds its own lean: about +0.9 under 21, nothing at 25 or 26, −0.3 at 29 to 31 and −1.0 from 35. Your lines count as well. Each trio and pair has its own chemistry, which you can read from its results after eight games together; it moves your goal difference while they're together, and part of it stays with the players. Players under 24 gain from a bigger role than they're used to and lose sitting out. The season a player has had then drives how he develops over the summer. The line effects are assumptions, chosen to keep the spread between teams where it is in real seasons.</p>
+      <p><b>Call-ups and the 23-man limit.</b> You can bring up anyone in your system who's old enough, on an entry-level deal if he isn't signed. Sending a player down takes the league minimum plus $375,000 off your cap, and one past his first seasons can be claimed on waivers. Until the trade deadline you can have 23 healthy players on the team; men who are hurt or in the minors don't count. After the deadline there's no limit, but only five call-ups, as in the NHL. If a team's real roster is already bigger when you start, it keeps that number for the first season. The other teams aren't held to it.</p>
+      <p><b>Contract talks.</b> Every player whose deal is ending has a stand of his own. Some won't sign until they've heard what other teams offer, some lean towards leaving but have a price (12% to 25% over the market), some want to stay and take 4% to 10% less (likelier if you drafted him, he's 32 or older, or the team is good), and most want a fair price. How many want out follows how often real players of that value leave; how those split is an assumption. He opens 5% to 12% above what he'd really take. A fair offer brings him down, a low one costs you patience, and after three tries he stops talking until the next stop, or goes to market in the summer. Unrestricted players take a little less for more years, up to one or two past what they want. Restricted and young ones are cheaper on short deals and dearer on long ones. Restricted players you don't sign stay yours for a year at a short deal's price.</p>
+      <p><b>Prospects' rights.</b> The list of your prospects shows the last summer you can sign each one. Players drafted at 18 from 2026 on can be signed for four years, older ones for three, under the new labour deal; before that it was two years for players from Canadian juniors and four for most others. College players can be signed until the August after they leave school, and there's no deadline for those in Russia or Switzerland. A prospect you sign can stay in the minors, off your cap. One you don't sign in time joins another team. The site works the dates out from each player's birthday, draft and league, so a few may be a year off.</p>
       <p><b>What you need</b> compares each part of your lineup with the same part on the other 31 teams, by expected goals per 82 games. The suggested players would beat the man they'd replace, aren't their team's stars, and mostly play for teams out of the race.</p>
       <p><b>Free agency</b> is an auction. Each team has its own private idea of what a player is worth: around the going rate for his projected value, more if he'd take a top job on its roster, less if it only needs a spare, and never past its cap room. Teams outbid each other until one is left, so the price lands where the second-highest bidder stops. With one bidder, a player takes his ask; with none, the ask falls about 10% at each step. The going rate is set so prices land where 168 real summer deals since 2023 did (skaters 27 and older, value taken on the day they signed): depth players and regulars at about the site's fair cap hit, stars about 15% under it. Your own unrestricted free agents re-sign at that same market price, restricted ones at the fair price. Players still unsigned in September will take a one-year deal. <b>The chances shown</b> play out the rest of the summer 200 times for that player, using what you can see (teams' offers) and not how high they'd go. In a test of 765 offers made on June 30, the ones marked low won 42% of the time, medium 60% and high 83%. A team stands by an offer it has made as long as it has the room. About 6 in 10 of the players who sign do it on July 1. Contract lengths follow 184 such deals, by cap hit and age. Players whose contract length the site hasn't found yet are taken to be signed through 2027–28.</p>
       <p><b>Every season after this one</b> starts from your summer. Everyone is a year older, contracts move on a year, and summer signings, re-signings and cap moves count. The schedule is an 84-game one in the league's format (four games against each division rival, three against the rest of the conference, two against the other). A team's strength is its best 13 forwards, 7 defencemen and 2 goalies. The other teams trade as in the first season. You can play as many seasons as you like, and go back to the last summer if you change your mind. Thirty of the players nobody signs each summer stay available during the season.</p>
       <p><b>How players develop.</b> A projection is an average, so each summer every player's outlook moves, and the season he's just had decides most of it. Measured on 6,549 real seasons, scoring above or below expectation goes with a change in outlook at 0.78 for forwards, 0.66 for defencemen and 0.82 for goalies (save percentage); the rest is chance. Age does the rest: the projections already rise for young players and fall for older ones. The size of the moves comes from 10,069 real player-seasons since 2010: a regular's projection typically moves 0.7 to 1 point share a season from one year to the next, as often up as down, and less for depth players. From 33 on, a player whose contract is up may retire: often if he's near a call-up's level, rarely if he's still a star.</p>
       <p><b>The draft.</b> Each summer has a board of 256 prospects. Once Central Scouting's January list is out, the first draft uses the real 2027 class in the order of the site's draft board; later classes have made-up names. A prospect is worth what players taken at his rank went on to give, and how he turns out follows the spread of real results: in the 2005–15 drafts, ten-season totals varied by about half the average for top-three picks, twice the average in the second round and four times late. Most of that is settled by age 23. The other teams draft close to the board with some taste of their own, so players fall: on average a pick is about five spots from its rank. Prospects join the team on an entry-level deal once they project as NHL regulars, and you can sign others earlier or keep a ready one down. At the draft you can ask what any of your picks would bring and what another team's pick would cost.</p>
       <p><b>Summer trades and buyouts.</b> You can trade at any point in the summer, with next season's rosters, cap hits and picks; the other team has to have the cap room. Other teams call you too: before the draft, when you're on the clock in the first two rounds, after the draft and on every day of free agency. They use the same trade engine and values as during the season. At the draft, a team picking a little behind you may offer its pick and a later one or a prospect to move up, and one just ahead of you may offer to move down. Nobody offers you a top-three pick, because real teams almost never trade one once the order is set. A buyout counts against the cap for twice the years left, at a third of the cap hit (a sixth under 26), as in the CBA, and can be done until June 30 and again on August 1. The My team pages show next season's club as it stands, so anyone traded, bought out or unsigned is gone from it.</p>
-      <p><b>Offer sheets.</b> From June 30 to July 3 you can sign another team's restricted free agent who hasn't signed yet. The price in picks follows the league's 2026 scale, which grows with the cap, and the picks have to be your own. He wants 5% to 25% more than his team has offered. His team matches about 19 times in 20 at 10% over its own price, three in five at 50% over and one in eight at double, less if the picks are worth more than the player, and never if it can't fit him. Real ones are rare: since 2005, twelve players have signed one and four changed teams.</p>
+      <p><b>Offer sheets.</b> From June 30 to July 3 you can sign another team's restricted free agent who hasn't signed yet. The price in picks follows the league's 2026 scale, which grows with the cap, and the picks have to be your own. He wants 5% to 25% more than his team has offered. His team matches about 19 times in 20 at 10% over its own price, three in five at 50% over and one in eight at double, less if the picks are worth more than the player, and never if it can't fit him. Real ones are rare: since 2005, twelve players have signed one and four changed teams. Other teams can do the same to your restricted free agents over those days, if they have the room, a place for him and their own picks. They pay 15% to 50% over his price, and you match or take the picks. In test games it happened about one summer in four, more often when you had a star to sign or little cap room.</p>
       <p><b>Awards.</b> The Hart, Norris, Vezina and Calder go by formulas tested on the real winners from 2010–11 to 2025–26: they pick the actual winner 9, 11, 13 and 10 times out of 16. The Art Ross, Rocket Richard and Conn Smythe go by the numbers. <b>Owner goals</b>, if you turn them on, are three a season, set from where the team stands when it starts, plus one for the long run. Trust starts at 60; each goal adds or takes off its points, and a Stanley Cup adds 15. At zero you're fired.</p>
       <p><b>Grades.</b> Trades are graded like everywhere on the site, with your team's direction that day. Contracts compare the cap hit with the fair one over the deal; draft picks compare the prospect's rank with the slot. After a season, each is graded again: what every piece has given since, plus what it's worth now. A player counts for the team that got him until he leaves it. The review's overall grade is 40% results against projection and playoff rounds, 20% trades, 15% contracts, 15% the value of everything you own, and 10% drafting.</p>
-      <p><b>Money in later seasons.</b> The cap and the league minimum grow 5% a year after 2029–30. When the league as a whole leaves cap room unused, asking prices rise the next summer, and teams with a lot of room bid up to 20% more, though never past one and a half times a player's fair price. In test games teams together spent 89% to 95% of the cap. Some of your own unrestricted free agents want to hear other offers before they re-sign; the better the player, the rarer that is.</p>
+      <p><b>Money in later seasons.</b> The cap and the league minimum grow 5% a year after 2029–30. When the league as a whole leaves cap room unused, asking prices rise the next summer, and teams with a lot of room bid up to 20% more, though never past one and a half times a player's fair price. In test games teams together spent 89% to 95% of the cap. The better a player is, the rarer it is that he wants to test the market.</p>
       <h2>8. Who owns each pick</h2>
       <p>Traded picks are moved to their current owner using public trade records as of ${new Date(D.ownership_as_of + "T12:00:00Z").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}. Conditional picks are settled inside each simulated season. Conditions modeled:</p>
       <ul>${D.conditions.map((c) => `<li class="small">${esc(c)}</li>`).join("")}</ul>
@@ -4866,7 +5189,7 @@
     fetch("data/teams.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
     fetch("data/draft.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
   ]).then(([d, pl, tr, ln, ts, dr]) => {
-    DR = dr; D = d; D.stops = STOPS; D.rv = 4;
+    DR = dr; D = d; D.stops = STOPS; D.rv = 5;
     if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club]); PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));

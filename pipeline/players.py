@@ -29,6 +29,7 @@ import pathlib
 
 import numpy as np
 
+import careers
 import playermodel as pm
 import sq_backtest as sqb
 from contracts import min_for, elc_max   # league minimum and entry-level maximum by season
@@ -1434,6 +1435,7 @@ def main():
             alt.append("D")
         if alt:
             r["alt"] = "".join(alt)
+    print("signing deadlines:", sorted(careers.add_rights(out, players, draft, CUR).items()))
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

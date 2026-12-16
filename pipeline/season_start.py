@@ -230,6 +230,10 @@ def finish(src, out, raw, today, there, was, late, op, teams):
             p["alt"] = p.get("alt", "") + "C"                    # no faceoffs yet: he's taken them since
         if p["pos"] == "C" and now and now.get("alt") and not p.get("alt"):
             p["alt"] = now["alt"]
+        for k in ("rt", "rc"):                                           # signing deadlines, as they are today
+            p.pop(k, None)
+            if p["status"] == "prospect" and now and k in now:
+                p[k] = now[k]
         if p["grp"] != "G" and gp[LAST] >= 20:
             p["mins"] = round(sum(secs(x.get("avgToi")) * (x.get("gamesPlayed") or 0) for x in rows[LAST]) / gp[LAST], 1)
     tm = T.get("teams", {})

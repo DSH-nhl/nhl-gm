@@ -31,6 +31,8 @@ jobs:
         run: python pipeline/lines.py || echo "lines step failed; keeping yesterday's lines"
       - name: Compute player values
         run: python pipeline/players.py
+      - name: Career tables
+        run: python pipeline/careers.py || echo "career tables failed; keeping the last file"
       - name: Compute pick values
         run: python pipeline/picks.py
       - name: Commit changes
