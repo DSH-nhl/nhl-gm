@@ -3,7 +3,7 @@
 **Read this first in every new chat or session about this project, and update it at the end of every work session**
 (decisions, new numbers, what changed, what's next). It is the project's memory: nothing important should live only in a chat.
 
-Last updated: 2026-12-16 (night, after the GM mode overhaul from David's two long feedback messages).
+Last updated: 2026-12-17 (evening accuracy check: NHL stats API change fixed, 32 contracts hand-checked).
 
 ## 1. Owner and how to work with him
 
@@ -30,12 +30,13 @@ Last updated: 2026-12-16 (night, after the GM mode overhaul from David's two lon
 - The Claude sandbox can't reach NHL/Wikipedia hosts; **all external data is fetched in GitHub Actions**. Use `gh` REST only (GraphQL, Pages and secrets APIs are blocked).
 - Dispatch: `gh api -X POST repos/DSH-nhl/nhl-gm/actions/workflows/<file>/dispatches -f ref=main`. Logs: `gh api repos/DSH-nhl/nhl-gm/actions/jobs/<JOB>/logs`.
 - Push pattern: `git checkout -q docs/data/ data/derived/pick_curve.json data/derived/pick_timing.json; git add …; git commit; git pull -q --rebase origin main; git -c push.negotiate=true push -q origin main` (generated data is rebuilt by the update workflow, so don't commit local copies).
+- **NHL stats API (api.nhle.com/stats/rest) since 2026-12-17 only accepts the exact query NHL.com's own stats pages send:** `isAggregate=false&isGame=false&sort=<compact JSON, a field the report has: playerId / teamId>&start=..&limit=100&cayenneExp=gameTypeId=2 and seasonId<=S and seasonId>=S`. The old `seasonId=S and gameTypeId=2` gets 400 "Unsupported request (SEASON)"; other orders get CANONICAL_ORDER / PARAM / SORT errors. Fixed in `stats_all`; both update runs that day failed until then. If it breaks again, use probe.yml group `stats400` and read the error word.
 - **NHL stats API gives at most 100 rows a request, even with limit=-1, and unsorted pages can repeat or skip players.** Always use `stats_all()` in pipeline/fetch_history.py (sorted by id, repeats dropped, checked against the total).
 - Workflows (all share concurrency group `data-commit`): update.yml (twice daily: fetch, fetch_stats.py, players.py, picks.py, lines), history.yml (monthly history refresh + draft re-draft test), contracts.yml (Wednesdays: Wikipedia contracts, free agents), validate.yml (accuracy check, Mondays + on demand), season_start.yml (on demand only: rebuilds the opening-night league in `docs/data/start/`; run it again if pipeline/players.py or the contract data change a lot), defense.yml (Tuesdays: xG/RAPM, backtests, sq weights), probe.yml (one-off API probes).
 - **Never write the PuckPedia or Elite Prospects API keys anywhere** (only GitHub secrets PUCKPEDIA_API_KEY / EP_API_KEY). He won't pay for PuckPedia or Elite Prospects; EP's free tier denies stats. Probing the HockeyTech feeds behind CHL/USHL sites with keys taken from those sites was blocked by a safety check: don't do it unless David explicitly asks again.
 - Contract figures must come from pages actually read (team/NHL.com announcements, TSN, Sportsnet, ESPN, The Athletic, Daily Faceoff, CapWages, PuckPedia public pages). Chatbot answers (e.g. Gemini) can be wrong.
 - Scheduled tasks (Claude): "NHL site accuracy check (Mon + Thu)" trig_01HJFCW4DsF5mYrQ96MYD1Um, 7:23 pm ET Mon and Thu: validate, fix, hand-check 38 contracts per run (~75/week) into data/contract_overrides.json, re-check unsigned free agents. "Update NHL real trades" trig_01XpMBM7cVhMWpBYHzGfSFfM, Sundays 8:36 pm ET: add new trades to data/trades.json and pick ownership in pipeline/ownership.py.
-- Accuracy check (pipeline/validate.py, 17 checks since 2026-12-15 night: the new one fails if any contract breaks the CBA's timing rules) last passed 17/17 on 2026-12-16 (17:17 UTC, after the GM mode overhaul), comparing all 907 players with games this season (before that day it was only comparing 100 skaters plus goalies, because of the API's 100-row limit).
+- Accuracy check (pipeline/validate.py, 17 checks since 2026-12-15 night: the new one fails if any contract breaks the CBA's timing rules) last passed 17/17 on 2026-12-18 00:39 UTC (Thursday check, after the stats API fix), comparing all 907 players with games this season (before that day it was only comparing 100 skaters plus goalies, because of the API's 100-row limit).
 
 ## 4. Models (pipeline/)
 
@@ -133,6 +134,8 @@ Last updated: 2026-12-16 (night, after the GM mode overhaul from David's two lon
 
 ## 6. Known limits / data coverage
 
+- Dec 17 check: NHL rosters by source: cap pages 727, hand-checked 44, estimates 18, none 5 (Myatovic, Khusnutdinov, Sogaard, Kaliyev, Pyyhtia), articles 4, releases 4. data/contract_overrides.json now holds 58 hand-checked contracts, 1 retired (Quick), and a new `signed_elsewhere` section (Reimer: NYR deal while in the AHL; Dadonov: KHL) that also keeps players off the unsigned list. Left for the next run (sources disagree or only a non-listed source): Lucas Pettersson, Eric Pohlkamp ($1.05M only from San Jose Hockey Now), Kasper Halttunen, Bill Zonnon ($1.06M only CapWages, above the $1.025M ELC max), Thomas Milic (DFO $841,700 vs PuckPedia $916,667), Drew Fortescue. Rule used for slid entry-level deals: the team's/TSN's stated cap hit when one exists, else the cap sites' 2026-27 cap hit; differences go in `note`.
+- Unsigned list notes (Dec 17): Tynan and Rooney are on AHL contracts, Fabbri and Kunin on AHL tryouts, Forbort's AHL tryout ended; Johansson's OTT deal was terminated Dec 1 (going home to Sweden, no club yet); Lyubushkin became a UFA Dec 8 after WPG terminated his deal. All still listed as unsigned, which is correct for NHL purposes.
 - Roster cap hits (Dec 16, all cap pages read): 767 of 804 from a source (730 team cap pages, 25 hand-checked, 12 announcements and articles), 34 estimated (call-ups on entry-level deals; Minten's and Barkey's pages were unclear), 3 unknown (Khusnutdinov, Kaliyev, Pyyhtia). Payrolls now look right: 26 of 32 teams at or under the cap, the rest over by a little because of injured players and call-ups.
 - Point shares favour offensive defencemen (Bouchard high); Barkov low after a lost season; no injury data (lineups come from recent games); NHL never published shift charts for some games.
 - GM mode: no-trade clauses aren't checked (no free data); with injuries off, games played and top scoring totals run a little high; drafted players are made up (real 2027 names can come with the January list); games saved before 2026-12-16 keep their old contracts until "Start over".
@@ -158,6 +161,8 @@ Last updated: 2026-12-16 (night, after the GM mode overhaul from David's two lon
 - 2026-12-16 (night): David played it and sent about 25 points. Forced trades were removed rather than softened because he called them unrealistic. Progress during the season applies to new games only, so saved games don't change under him. Offer sheets were made hard to win after a first version let almost any overpay work. He asked whether he should just keep testing: yes, but for feel; Claude plays through every change itself first.
 
 - 2026-12-16 (afternoon): David's Utah game showed that opening-night games never had a trade; found by replaying his setup, not by guessing. He said the size of the moves is fine but the cause must be performance and age, so moves are now tied to points against expectation, with sizes taken from real seasons. New rules wait for his next season rather than rewriting the one he's in. Published 20:44 UTC; accuracy check 17 of 17.
+
+- 2026-12-17: the NHL changed its stats API; fixed to the form NHL.com's pages use rather than switching sources. Players signed somewhere the NHL data can't see go in `signed_elsewhere`, not `retired`, so the file stays truthful.
 
 ## 8. Next steps
 

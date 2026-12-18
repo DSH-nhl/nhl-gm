@@ -1,5 +1,5 @@
 {
- "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. checked = date the source was read.",
+ "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list.",
  "contracts": {
   "8482740": {
    "name": "Wyatt Johnston",
@@ -620,6 +620,22 @@
   "8471734": {
    "name": "Jonathan Quick",
    "source": "https://www.nbcsports.com/nhl/news/rangers-goaltender-jonathan-quick-40-says-he-is-retiring-from-the-nhl",
+   "checked": "2026-12-17"
+  }
+ },
+ "signed_elsewhere": {
+  "8473503": {
+   "name": "James Reimer",
+   "where": "New York Rangers (one-year NHL contract, assigned to AHL Hartford)",
+   "signed": "2026-10-25",
+   "source": "https://dailyfaceoff.com/news/new-york-rangers-sign-james-reimer-one-year-contract-nhl-news-hartford-ahl",
+   "checked": "2026-12-17"
+  },
+  "8474149": {
+   "name": "Evgenii Dadonov",
+   "where": "Ak Bars Kazan, KHL (three years)",
+   "signed": "2026-11-17",
+   "source": "https://www.tsn.ca/nhl/article/nhl-vet-dadonov-signs-three-year-deal-with-khls-ak-bars/",
    "checked": "2026-12-17"
   }
  }

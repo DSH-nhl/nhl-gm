@@ -1211,7 +1211,10 @@ def main():
     # unsigned free agents (checked against Wikipedia for retirements and
     # deals overseas by the weekly contracts job)
     ovf = ROOT / "data" / "contract_overrides.json"
-    RETIRED = json.loads(ovf.read_text()).get("retired", {}) if ovf.exists() else {}
+    _ov = json.loads(ovf.read_text()) if ovf.exists() else {}
+    # retired, or signed somewhere the NHL's data doesn't show yet (an NHL deal
+    # while in the AHL, a deal overseas before he has played there)
+    RETIRED = {**_ov.get("retired", {}), **_ov.get("signed_elsewhere", {})}
     fa_file = DERIVED / "free_agents.json"
     fa_info = json.loads(fa_file.read_text())["players"] if fa_file.exists() else {}
     from contracts import fa_candidates
