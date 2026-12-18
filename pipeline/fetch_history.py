@@ -56,8 +56,11 @@ def stats_all(report, season):
     players and skips others. So: sorted by id, page by page, repeats dropped,
     and checked against the total it reports."""
     key = "teamId" if report.startswith("team/") else "playerId"
-    sort = urllib.parse.quote(json.dumps([{"property": key, "direction": "ASC"}]))
-    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId=2")
+    # Since 2026-12-17 the API only accepts the exact form NHL.com's own stats
+    # pages send: compact sort JSON and "gameTypeId=2 and seasonId<=S and
+    # seasonId>=S" in that order ("seasonId=S" gets 400 "Unsupported request").
+    sort = urllib.parse.quote(json.dumps([{"property": key, "direction": "ASC"}], separators=(",", ":")))
+    exp = urllib.parse.quote(f"gameTypeId=2 and seasonId<={season} and seasonId>={season}")
     found, start, total = {}, 0, 1
     while start < total:
         d = get(f"{STATS}/{report}?isAggregate=false&isGame=false&sort={sort}&start={start}&limit=100&cayenneExp={exp}") or {}

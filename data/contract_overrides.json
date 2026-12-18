@@ -252,6 +252,363 @@
    "signed": "2021-10-01",
    "source": "https://www.nhl.com/canucks/news/canucks-re-sign-quinn-hughes-and-elias-pettersson-to-multi-year-contra-326548888",
    "checked": "2026-12-14"
+  },
+  "8483489": {
+   "name": "Fraser Minten",
+   "aav": 0.879,
+   "years": 3,
+   "start": 2024,
+   "signed": "2022-10-13",
+   "elc": true,
+   "source": "https://puckpedia.com/player/fraser-minten",
+   "checked": "2026-12-17",
+   "ext": {
+    "aav": 7.2,
+    "years": 7,
+    "start": 2027,
+    "signed": "2026-09-08",
+    "source": "https://www.nhl.com/bruins/news/topic/game-day-coverage/bruins-sign-fraser-minten-to-seven-year-contract-extension"
+   },
+   "note": "Entry-level deal signed with TOR, slid twice. 2026-27 cap hit $879,166 (PuckPedia; CapWages table agrees but its text says $816,667)."
+  },
+  "8484142": {
+   "name": "Denver Barkey",
+   "aav": 0.925833,
+   "years": 3,
+   "start": 2025,
+   "signed": "2024-03-03",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/8707",
+   "checked": "2026-12-17",
+   "note": "Slid 2024-25; PuckPedia: $925,833 cap hit 2026-27 through 2027-28. Flyers release gives no AAV; PuckPedia dates it Mar 4."
+  },
+  "8484242": {
+   "name": "Brayden Yager",
+   "aav": 0.940833,
+   "years": 3,
+   "start": 2025,
+   "signed": "2024-07-25",
+   "elc": true,
+   "source": "https://puckpedia.com/player/brayden-yager/contracts",
+   "checked": "2026-12-17",
+   "note": "Signed with PIT. Daily Faceoff's $1.45M AAV includes signing/performance bonuses; PuckPedia cap hit $940,833."
+  },
+  "8475913": {
+   "name": "Mark Stone",
+   "aav": 9.5,
+   "years": 8,
+   "start": 2019,
+   "signed": "2019-03-08",
+   "source": "https://www.nhl.com/goldenknights/news/vgk-sign-forward-mark-stone-to-eight-year-contract-extension-305594716",
+   "checked": "2026-12-17",
+   "ext": {
+    "aav": 9.0,
+    "years": 2,
+    "start": 2027,
+    "signed": "2026-09-12",
+    "source": "https://www.nhl.com/news/golden-knights-sign-mark-stone-to-two-year-contract-extension"
+   },
+   "note": "NHL.com announcement dated 2019-03-08; PuckPedia says signed 2019-02-25."
+  },
+  "8484996": {
+   "name": "Ilya Nabokov",
+   "aav": 0.975,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-05-30",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/9689",
+   "checked": "2026-12-17"
+  },
+  "8484779": {
+   "name": "Jett Luchanko",
+   "aav": 0.941667,
+   "years": 3,
+   "start": 2026,
+   "signed": "2024-07-06",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/9239",
+   "checked": "2026-12-17",
+   "note": "Slid 2024-25 and 2025-26; PuckPedia: $941,667 cap hit 2026-27 through 2028-29."
+  },
+  "8486189": {
+   "name": "Vitali Pinchuk",
+   "aav": 1.025,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-04-27",
+   "elc": true,
+   "source": "https://puckpedia.com/player/i/21277",
+   "checked": "2026-12-17",
+   "note": "Term from NHL.com (nhl.com/news/predators-sign-vitali-pinchuk-to-one-year-entry-level-contract); cap hit $922,500 salary + $102,500 signing bonus (PuckPedia, Daily Faceoff)."
+  },
+  "8485412": {
+   "name": "Lynden Lakovic",
+   "aav": 0.975,
+   "years": 3,
+   "start": 2026,
+   "signed": "2025-07-05",
+   "elc": true,
+   "source": "https://www.nhl.com/capitals/news/capitals-sign-lynden-lakovic",
+   "checked": "2026-12-17",
+   "note": "Slid 2025-26. Capitals: AAV $975,000; PuckPedia shows $974,167 for the remaining seasons."
+  },
+  "8484238": {
+   "name": "Anton Wahlberg",
+   "aav": 0.893333,
+   "years": 3,
+   "start": 2025,
+   "signed": "2023-07-14",
+   "elc": true,
+   "source": "https://puckpedia.com/player/i/19536",
+   "checked": "2026-12-17",
+   "note": "Signed with BUF; traded to ANA 2026-06-26. PuckPedia: $893,333 cap hit 2026-27 through 2027-28."
+  },
+  "8484839": {
+   "name": "Harrison Brunicke",
+   "aav": 0.929166,
+   "years": 3,
+   "start": 2026,
+   "signed": "2024-07-18",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/9294",
+   "checked": "2026-12-17",
+   "note": "Slid twice; PuckPedia: $929,166 cap hit 2026-27 through 2028-29."
+  },
+  "8482761": {
+   "name": "Carl Lindbom",
+   "aav": 0.9,
+   "years": 3,
+   "start": 2026,
+   "signed": "2026-06-28",
+   "source": "https://www.nhl.com/goldenknights/news/golden-knights-sign-carl-lindbom-to-three-year-contract-extension",
+   "checked": "2026-12-17",
+   "note": "TSN agrees ($2.7M over 3 years)."
+  },
+  "8484148": {
+   "name": "Oliver Bonk",
+   "aav": 0.95,
+   "years": 3,
+   "start": 2025,
+   "signed": "2023-08-21",
+   "elc": true,
+   "source": "https://www.nhl.com/flyers/news/transaction-analysis-explaining-bonk-s-entry-level-deal-345659582",
+   "checked": "2026-12-17",
+   "note": "Flyers: $950,000 cap hit once it takes effect (slid 2023-24, 2024-25). Cap sites show lower post-slide figures: PuckPedia $901,666-$909,166, CapWages $918,333, Spotrac $886,666."
+  },
+  "8483429": {
+   "name": "Seamus Casey",
+   "aav": 0.95,
+   "years": 3,
+   "start": 2024,
+   "signed": "2024-05-06",
+   "elc": true,
+   "source": "https://puckpedia.com/player/seamus-casey/contracts",
+   "checked": "2026-12-17",
+   "note": "CapWages agrees ($950,000); its $1.35M 'AAV' includes bonuses."
+  },
+  "8483668": {
+   "name": "Nikke Kokko",
+   "aav": 0.95,
+   "years": 3,
+   "start": 2024,
+   "signed": "2023-05-08",
+   "elc": true,
+   "source": "https://tsn.ca/seattle-kraken-sign-goaltender-niklas-kokko-to-three-year-entry-level-contract-1.1958230",
+   "checked": "2026-12-17",
+   "note": "TSN: AAV $950,000. Slid 2023-24. CapWages shows a $891,667 cap hit after the slide."
+  },
+  "8484150": {
+   "name": "Hunter Brzustewicz",
+   "aav": 0.95,
+   "years": 3,
+   "start": 2024,
+   "signed": "2024-03-14",
+   "elc": true,
+   "source": "https://www.tsn.ca/nhl/calgary-flames-sign-defenceman-hunter-brzustewicz-to-three-year-entry-level-contract-1.2089849",
+   "checked": "2026-12-17"
+  },
+  "8483510": {
+   "name": "Elias Salomonsson",
+   "aav": 0.95,
+   "years": 3,
+   "start": 2024,
+   "signed": "2022-07-15",
+   "elc": true,
+   "source": "https://nhl.com/jets/news/jets-sign-defenceman-elias-salomonsson-to-a-three-year-elc-335006918",
+   "checked": "2026-12-17",
+   "note": "Jets: AAV $950,000. Slid twice. Post-slide 2026-27 figures differ: PuckPedia $865,000, Spotrac $815,000."
+  },
+  "8484770": {
+   "name": "Sam O'Reilly",
+   "aav": 0.936056,
+   "years": 3,
+   "start": 2026,
+   "signed": "2024-10-21",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/9438",
+   "checked": "2026-12-17",
+   "note": "Signed with EDM; slid 2024-25 and 2025-26. PuckPedia: $936,056 cap hit 2026-27 through 2028-29."
+  },
+  "8483679": {
+   "name": "Anton Johansson",
+   "aav": 0.87,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-03-13",
+   "elc": true,
+   "source": "https://puckpedia.com/player/anton-johansson",
+   "checked": "2026-12-17",
+   "note": "Term and start from NHL.com (nhl.com/news/red-wings-sign-defenseman-anton-johansson-to-three-year-entry-level-contract)."
+  },
+  "8483787": {
+   "name": "Cole Knuble",
+   "aav": 0.98,
+   "years": 2,
+   "start": 2026,
+   "signed": "2026-03-17",
+   "elc": true,
+   "source": "https://puckpedia.com/signing/10269",
+   "checked": "2026-12-17",
+   "note": "Term and start from the Flyers (nhl.com/flyers/news/flyers-sign-cole-knuble-to-entry-level-contract). PuckPedia dates it Mar 18 and shows a $1.05M AAV incl. bonuses."
+  },
+  "8484392": {
+   "name": "Felix Unger Sörum",
+   "aav": 0.903334,
+   "years": 3,
+   "start": 2025,
+   "signed": "2023-07-15",
+   "elc": true,
+   "source": "https://puckpedia.com/player/Felix-Unger-Sorum",
+   "checked": "2026-12-17",
+   "note": "Slid twice; $903,334 cap hit 2026-27 and 2027-28 ($803,334 in 2025-26)."
+  },
+  "8483453": {
+   "name": "Gavin Hayes",
+   "aav": 0.865,
+   "years": 3,
+   "start": 2024,
+   "signed": "2023-04-03",
+   "elc": true,
+   "source": "https://puckpedia.com/signing/8050",
+   "checked": "2026-12-17",
+   "note": "Slid 2023-24. TSN confirms three-year entry-level deal."
+  },
+  "8484168": {
+   "name": "Oscar Fisker Mølgaard",
+   "aav": 0.914166,
+   "years": 3,
+   "start": 2025,
+   "signed": "2024-06-14",
+   "elc": true,
+   "source": "https://puckpedia.com/signing/8897",
+   "checked": "2026-12-17",
+   "note": "Slid 2024-25. $914,166 cap hit 2026-27 through 2027-28 ($891,666 in 2025-26)."
+  },
+  "8484854": {
+   "name": "Alfons Freij",
+   "aav": 0.975,
+   "years": 3,
+   "start": 2026,
+   "signed": "2025-06-14",
+   "elc": true,
+   "source": "https://www.nhl.com/jets/news/jets-sign-freij-to-a-three-year-entry-level-contract",
+   "checked": "2026-12-17",
+   "note": "Jets: AAV $975,000. Slid 2025-26. PuckPedia shows $965,000 for 2026-27 through 2028-29."
+  },
+  "8486169": {
+   "name": "Jake Livanavage",
+   "aav": 0.975,
+   "years": 2,
+   "start": 2025,
+   "signed": "2026-04-10",
+   "elc": true,
+   "source": "https://www.nhl.com/penguins/news/penguins-sign-defenseman-jake-livanavage-to-a-two-year-entry-level-contract",
+   "checked": "2026-12-17",
+   "note": "Began in 2025-26 (burned a year). Cap hit $975,000 from PuckPedia (its $1.1M AAV includes a $250K bonus)."
+  },
+  "8485080": {
+   "name": "Petr Sikora",
+   "aav": 0.995,
+   "years": 3,
+   "start": 2026,
+   "signed": "2026-05-07",
+   "elc": true,
+   "source": "https://www.nhl.com/capitals/news/capitals-sign-petr-sikora",
+   "checked": "2026-12-17"
+  },
+  "8484234": {
+   "name": "Aydar Suniev",
+   "aav": 0.923333,
+   "years": 3,
+   "start": 2024,
+   "signed": "2025-04-02",
+   "elc": true,
+   "source": "https://www.nhl.com/flames/news/flames-sign-aydar-suniev",
+   "checked": "2026-12-17",
+   "note": "College signing that burned 2024-25 (CapWages: 2024-25 to 2026-27)."
+  },
+  "8483472": {
+   "name": "Maveric Lamoureux",
+   "aav": 0.886667,
+   "years": 3,
+   "start": 2024,
+   "signed": "2022-08-17",
+   "elc": true,
+   "source": "https://capwages.com/players/maveric-lamoureux",
+   "checked": "2026-12-17",
+   "note": "Slid 2022-23 and 2023-24 (start inferred from expiry after 2026-27). PuckPedia agrees: $886,666, expires end of 2026-27."
+  },
+  "8478450": {
+   "name": "Parker Wotherspoon",
+   "aav": 1.0,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://www.puckpedia.com/signing/9835",
+   "checked": "2026-12-17",
+   "note": "Signed with PIT. Traded to VGK 2026-06-30 with PIT retaining 50% (nhl.com/goldenknights/news/golden-knights-acquire-parker-wotherspoon-from-penguins-for-kaedan-korczak), so Vegas carries ~$0.5M."
+  },
+  "8483433": {
+   "name": "Jack Devine",
+   "aav": 0.9725,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-04-12",
+   "elc": true,
+   "source": "https://puckpedia.com/player/jack-devine/contracts",
+   "checked": "2026-12-17",
+   "note": "Term and start from the Panthers' release. $972,500 in 2026-27 and 2027-28 per PuckPedia and CapWages ($950,000 in 2025-26)."
+  },
+  "8482783": {
+   "name": "Aleksei Kolosov",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-05-15",
+   "source": "https://www.nhl.com/flyers/news/flyers-re-sign-goaltender-aleksei-kolosov-to-one-year-contract-extension",
+   "checked": "2026-12-17"
+  },
+  "8483833": {
+   "name": "Atley Calvert",
+   "aav": 0.93,
+   "years": 2,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "elc": true,
+   "source": "https://www.dailyfaceoff.com/news/pittsburgh-penguins-sign-atley-calvert-two-year-entry-level-contract-elc-nhl-ahl-echl-wilkes-barre-scranton",
+   "checked": "2026-12-17",
+   "note": "Term from the Penguins' release; PuckPedia agrees ($930,000 in 2026-27 and 2027-28)."
+  },
+  "8478542": {
+   "name": "Evan Rodrigues",
+   "aav": 3.075,
+   "years": 4,
+   "start": 2023,
+   "signed": "2023-07-02",
+   "source": "https://www.nhl.com/devils/news/rodrigues-boqvist-steeves-release-6-30-26",
+   "checked": "2026-12-17",
+   "note": "Devils: one year left at a $3,075,000 cap hit. Signed with FLA as a $3.0M cap hit; PuckPedia shows $3.0M for 2023-26 and $3.075M for 2026-27."
   }
  },
  "retired": {
@@ -259,6 +616,11 @@
    "name": "Anze Kopitar",
    "source": "https://www.tsn.ca/nhl/article/kings-to-retire-kopitars-no-11-immortalize-him-with-statue/",
    "checked": "2026-12-14"
+  },
+  "8471734": {
+   "name": "Jonathan Quick",
+   "source": "https://www.nbcsports.com/nhl/news/rangers-goaltender-jonathan-quick-40-says-he-is-retiring-from-the-nhl",
+   "checked": "2026-12-17"
   }
  }
 }
