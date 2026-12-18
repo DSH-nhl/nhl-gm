@@ -6244,12 +6244,12 @@
     "id": 2026020560,
     "date": "2026-12-18",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "OTT",
     "away": "CHI",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 1,
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020577,
@@ -18898,12 +18898,12 @@
     "id": 2026020560,
     "date": "2026-12-18",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "OTT",
     "away": "CHI",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 1,
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020577,
