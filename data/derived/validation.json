@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-18T00:39Z",
+ "generated_utc": "2026-12-18T00:43Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -22,7 +22,7 @@
    "detail": "all 32 teams match"
   },
   {
-   "check": "Player stats match the NHL (909 players compared, within two games)",
+   "check": "Player stats match the NHL (908 players compared, within two games)",
    "ok": true,
    "hard": true,
    "detail": "all match"
@@ -31,7 +31,7 @@
    "check": "The player-stats check covered the whole league",
    "ok": true,
    "hard": true,
-   "detail": "909 compared, the NHL lists 909 with games"
+   "detail": "908 compared, the NHL lists 909 with games"
   },
   {
    "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (874 players)",
@@ -55,7 +55,7 @@
    "check": "Unsigned free agents are still unsigned",
    "ok": true,
    "hard": false,
-   "detail": "21 listed"
+   "detail": "19 listed"
   },
   {
    "check": "Every pick has exactly one owner (shares add to 1)",
