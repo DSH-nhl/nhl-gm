@@ -69,6 +69,21 @@ def main():
         get(f"{w}/draft/picks/2015/all", cap=1500)
         get("https://api.nhle.com/stats/rest/en/skater/summary?limit=2&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=2000)
         get("https://api.nhle.com/stats/rest/en/goalie/summary?limit=1&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=1500)
+    if "stats400" in groups:
+        s = "https://api.nhle.com/stats/rest/en/skater/summary"
+        e = urllib.parse.quote("seasonId=20262027 and gameTypeId=2")
+        srt = urllib.parse.quote(json.dumps([{"property": "playerId", "direction": "ASC"}]))
+        for q in (f"cayenneExp={e}&limit=2",
+                  f"isAggregate=false&isGame=false&sort={srt}&start=0&limit=2&cayenneExp={e}",
+                  f"isAggregate=false&isGame=false&start=0&limit=2&cayenneExp={e}",
+                  f"sort={srt}&start=0&limit=2&cayenneExp={e}",
+                  f"sort=playerId&start=0&limit=2&cayenneExp={e}",
+                  f"isAggregate=false&isGame=false&sort={srt}&start=100&limit=2&cayenneExp={e}",
+                  f"isAggregate=false&isGame=false&sort={srt}&start=0&limit=100&cayenneExp={e}",
+                  f"cayenneExp={urllib.parse.quote('seasonId=20252026 and gameTypeId=2')}&limit=2"):
+            get(f"{s}?{q}", cap=400)
+        get("https://api.nhle.com/stats/rest/en/goalie/summary?limit=1&cayenneExp=" + e, cap=300)
+        get("https://api.nhle.com/stats/rest/en/team/summary?limit=1&cayenneExp=" + e, cap=300)
     if "nhl2" in groups:
         get("https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2026020513", cap=1500)
         get("https://api-web.nhle.com/v1/gamecenter/2026020513/boxscore", cap=1200)
