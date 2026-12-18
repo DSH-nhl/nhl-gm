@@ -70,21 +70,23 @@ def main():
         get("https://api.nhle.com/stats/rest/en/skater/summary?limit=2&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=2000)
         get("https://api.nhle.com/stats/rest/en/goalie/summary?limit=1&cayenneExp=seasonId=20262027%20and%20gameTypeId=2", cap=1500)
     if "stats400" in groups:
-        s = "https://api.nhle.com/stats/rest/en/skater/summary"
         Q = urllib.parse.quote
-        for exp in ("seasonId<=20262027 and seasonId>=20262027 and gameTypeId=2",
-                    "gameTypeId=2 and seasonId<=20262027 and seasonId>=20262027",
-                    "seasonId>=20262027 and gameTypeId=2",
-                    "gameTypeId=2",
-                    "seasonId=\"20262027\" and gameTypeId=2",
-                    "season=20262027 and gameTypeId=2"):
-            get(f"{s}?isAggregate=false&isGame=false&start=0&limit=2&cayenneExp={Q(exp)}", cap=300)
-        get(f"{s}?limit=2&seasonId=20262027&gameTypeId=2", cap=300)
-        get(f"{s}?limit=2&season=20262027&gameType=2", cap=300)
-        get("https://api.nhle.com/stats/rest/en/season?limit=2", cap=600)
-        get("https://api.nhle.com/stats/rest/en/componentSeason", cap=600)
-        get("https://api-web.nhle.com/v1/skater-stats-leaders/20262027/2?categories=points&limit=2", cap=400)
-        get("https://api-web.nhle.com/v1/club-stats/TOR/20262027/2", cap=400)
+        e = Q("gameTypeId=2 and seasonId<=20262027 and seasonId>=20262027")
+        f = Q("gamesPlayed>=1")
+        s1 = Q(json.dumps([{"property": "playerId", "direction": "ASC"}], separators=(",", ":")))
+        s2 = Q(json.dumps([{"property": "points", "direction": "DESC"}, {"property": "goals", "direction": "DESC"}, {"property": "assists", "direction": "DESC"}, {"property": "playerId", "direction": "ASC"}], separators=(",", ":")))
+        for rep in ("skater/summary",):
+            base = f"https://api.nhle.com/stats/rest/en/{rep}"
+            for q in (f"isAggregate=false&isGame=false&sort={s1}&start=0&limit=2&cayenneExp={e}",
+                      f"isAggregate=false&isGame=false&sort={s1}&start=0&limit=2&factCayenneExp={f}&cayenneExp={e}",
+                      f"isAggregate=false&isGame=false&sort={s2}&start=0&limit=2&factCayenneExp={f}&cayenneExp={e}",
+                      f"isAggregate=false&isGame=false&sort={s2}&start=0&limit=2&cayenneExp={e}",
+                      f"isAggregate=false&isGame=false&start=0&limit=2&factCayenneExp={f}&cayenneExp={e}",
+                      f"start=0&limit=2&cayenneExp={e}",
+                      f"isAggregate=false&isGame=false&sort={s1}&start=100&limit=100&factCayenneExp={f}&cayenneExp={e}"):
+                get(f"{base}?{q}", cap=250)
+        for rep in ("goalie/summary", "team/summary", "skater/realtime", "skater/faceoffwins", "skater/timeonice"):
+            get(f"https://api.nhle.com/stats/rest/en/{rep}?isAggregate=false&isGame=false&sort={s2 if rep.startswith('skater') else s1}&start=0&limit=2&factCayenneExp={f}&cayenneExp={e}", cap=150)
     if "nhl2" in groups:
         get("https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2026020513", cap=1500)
         get("https://api-web.nhle.com/v1/gamecenter/2026020513/boxscore", cap=1200)
