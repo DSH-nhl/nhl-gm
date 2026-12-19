@@ -87,6 +87,16 @@ def main():
                 get(f"{base}?{q}", cap=250)
         for rep in ("goalie/summary", "team/summary", "skater/realtime", "skater/faceoffwins", "skater/timeonice"):
             get(f"https://api.nhle.com/stats/rest/en/{rep}?isAggregate=false&isGame=false&sort={s2 if rep.startswith('skater') else s1}&start=0&limit=2&factCayenneExp={f}&cayenneExp={e}", cap=150)
+    if "shifts" in groups:
+        # shift charts after the stats API change (2026-12-17): which query form still returns shifts?
+        Q = urllib.parse.quote
+        for gid in (2026020100, 2026020160, 2026020481):
+            for q in (f"cayenneExp=gameId={gid}",
+                      f"cayenneExp={Q(f'gameId={gid}')}",
+                      "cayenneExp=" + Q(f"gameId={gid} and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )") + "&exclude=eventDetails",
+                      "cayenneExp=" + Q(f"gameId={gid} and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )"),
+                      f"isAggregate=false&isGame=false&start=0&limit=100&cayenneExp={Q(f'gameId={gid}')}"):
+                get(f"https://api.nhle.com/stats/rest/en/shiftcharts?{q}", cap=220)
     if "nhl2" in groups:
         get("https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2026020513", cap=1500)
         get("https://api-web.nhle.com/v1/gamecenter/2026020513/boxscore", cap=1200)
