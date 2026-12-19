@@ -169,7 +169,7 @@ Last updated: 2026-12-19 (computer teams' 23-man limit, kept salary in the packa
 
 - 2026-12-17: the NHL changed its stats API; fixed to the form NHL.com's pages use rather than switching sources. Players signed somewhere the NHL data can't see go in `signed_elsewhere`, not `retired`, so the file stays truthful.
 
-- 2026-12-19: David decided PuckPedia isn't needed for now. Computer teams now keep to the 23-man limit and you can keep salary in the package finder (his asks); line ranks spelled out after he asked whether "14" was clear. He asked Claude to keep roaming the site for looks and wording, not only fix reports, so a script now checks every page at phone and desktop width.
+- 2026-12-19: David decided PuckPedia isn't needed for now. Computer teams now keep to the 23-man limit and you can keep salary in the package finder (his asks); line ranks spelled out after he asked whether "14" was clear. He asked Claude to keep roaming the site for looks and wording, not only fix reports, so a script now checks every page at phone and desktop width. Published 17:13 UTC; accuracy check 17 of 17.
 
 ## 8. Next steps
 
