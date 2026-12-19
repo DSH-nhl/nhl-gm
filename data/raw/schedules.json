@@ -1394,11 +1394,11 @@
     "id": 2026020567,
     "date": "2026-12-19",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NJD",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -14996,11 +14996,11 @@
     "id": 2026020567,
     "date": "2026-12-19",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NJD",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 0,
     "last_period": null
    },
    {
