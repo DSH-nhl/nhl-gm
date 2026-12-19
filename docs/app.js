@@ -5148,8 +5148,8 @@
     const C = sigCtx(), gl = C.pop.G.filter((x) => x.gaa != null), hasX = gl.filter((x) => x.xga && x.xga[2] >= 150).length >= 20;
     const gq = (x) => (hasX ? (x.xga && x.xga[2] >= 150 ? x.xga[0] - x.xga[1] : null) : x.sv), glx = gl.filter((x) => gq(x) != null);
     const gaaR = new Map(glx.slice().sort((a, b) => a.gaa - b.gaa).map((x, i) => [x.id, i + 1])), qR = new Map(glx.slice().sort((a, b) => gq(b) - gq(a)).map((x, i) => [x.id, i + 1]));
-    const gOver = glx.filter((x) => gaaR.get(x.id) <= 15 && qR.get(x.id) - gaaR.get(x.id) >= 10).sort((a, b) => (qR.get(b.id) - gaaR.get(b.id)) - (qR.get(a.id) - gaaR.get(a.id))).slice(0, 6);
-    const gUnder = glx.filter((x) => qR.get(x.id) <= 15 && gaaR.get(x.id) - qR.get(x.id) >= 10).sort((a, b) => (gaaR.get(b.id) - qR.get(b.id)) - (gaaR.get(a.id) - qR.get(a.id))).slice(0, 6);
+    const gOver = glx.filter((x) => gaaR.get(x.id) <= 25 && qR.get(x.id) - gaaR.get(x.id) >= 8).sort((a, b) => (qR.get(b.id) - gaaR.get(b.id)) - (qR.get(a.id) - gaaR.get(a.id))).slice(0, 6);
+    const gUnder = glx.filter((x) => qR.get(x.id) <= 30 && gaaR.get(x.id) - qR.get(x.id) >= 8).sort((a, b) => (gaaR.get(b.id) - qR.get(b.id)) - (gaaR.get(a.id) - qR.get(a.id))).slice(0, 6);
     const qTxt = (x) => (hasX ? `${gq(x) >= 0 ? "+" : "−"}${Math.abs(gq(x)).toFixed(1)}` : sv3x(x.sv));
     const gTable = (l, dir) => (l.length ? `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Goalie</th><th title="Goals against average this season, and its rank">GAA</th><th title="${hasX ? "Goals saved above what an average goalie would allow on the same shots, and its rank" : "Save % this season, and its rank"}">${hasX ? "Saved above expected" : "Save %"}</th></tr></thead><tbody>
       ${l.map((x) => `<tr${why(`g${dir}${x.id}`, gWhy(x, dir))}><td class="l">${link(x.id)}</td><td class="num">${x.gaa.toFixed(2)} <span class="muted small">${ordinal(gaaR.get(x.id))}</span></td><td class="num">${qTxt(x)} <span class="muted small">${ordinal(qR.get(x.id))}</span></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">None this season.</p>`);
