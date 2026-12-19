@@ -46,6 +46,7 @@ SHOT_TYPES = ["wrist", "snap", "slap", "backhand", "tip-in", "deflected", "wrap-
 ATTEMPTS = {"shot-on-goal", "missed-shot", "goal"}           # unblocked attempts (blocked shots have the blocker's spot)
 LAMBDAS = (3000.0, 10000.0, 30000.0, 100000.0, 300000.0, 1000000.0)
 NO_SHIFTS = []                                              # finished games whose shift chart isn't available
+_MEM = {}                                                   # those games' play-by-play, kept for this run only (not cached: charts can come later)
 
 
 def get(url, tries=4):
@@ -75,15 +76,14 @@ def fetch_game(gid):
     f = GAMES / season / f"{gid}.json.gz"
     if f.exists():
         return json.loads(gzip.decompress(f.read_bytes()))
+    if gid in _MEM:
+        return _MEM[gid]
     pbp = get(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
     if not pbp or pbp.get("gameState") not in ("OFF", "FINAL"):
         return None
     sh = get(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}")
     shifts = [[s["playerId"], s["teamId"], s["period"], secs(s["startTime"]), secs(s["endTime"])]
               for s in (sh or {}).get("data", []) if s.get("typeCode") == 517 and s.get("startTime") and s.get("endTime")]
-    if not shifts:
-        NO_SHIFTS.append(gid)
-        return None
     plays = []
     for p in pbp.get("plays", []):
         d = p.get("details") or {}
@@ -97,14 +97,21 @@ def fetch_game(gid):
     rec = {"home": pbp["homeTeam"]["id"], "away": pbp["awayTeam"]["id"],
            "goalies": [r["playerId"] for r in pbp.get("rosterSpots", []) if r.get("positionCode") == "G"],
            "plays": plays, "shifts": shifts}
+    if not shifts:
+        # no shift chart (yet): the game still counts for goalies' and teams' expected goals, but not for
+        # who was on the ice, and it isn't cached so the chart is tried again next run
+        if gid not in NO_SHIFTS:
+            NO_SHIFTS.append(gid)
+        _MEM[gid] = rec
+        return rec
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_bytes(gzip.compress(json.dumps(rec, separators=(",", ":")).encode()))
     return rec
 
 
 def season_games(season):
-    """Ids of the season's finished games with shift charts (downloaded to the cache;
-    read back one at a time later so thirteen seasons never sit in memory together)."""
+    """Ids of the season's finished games (downloaded to the cache when they have a shift
+    chart; read back one at a time later so thirteen seasons never sit in memory together)."""
     y = season // 10000
     out = []
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
@@ -262,7 +269,10 @@ def main():
     for s in seasons:
         rows = []
         for gid in games[s]:
-            sh, _ = shots(fetch_game(gid))
+            g = fetch_game(gid)
+            if not g["shifts"]:
+                continue                         # the xG fit and its checks use the same games as always
+            sh, _ = shots(g)
             rows += [as_tuple(r) + (r["seg"] is not None and r["own"] == 5 and r["opp"] == 5,) for r in sh if not r["en"]]
         shots_by[s] = rows
         print(f"  {s}: {len(rows)} shots", flush=True)
@@ -297,10 +307,11 @@ def main():
         scale = sum(r[0] for r in five_all) / max(1e-9, float((1 / (1 + np.exp(-design(five_all) @ b))).sum()))
         del five_all
         out["calibration"][str(s)] = round(scale, 4)
-        stints, onice = [], {}
+        stints, onice, n_sh = [], {}, 0
         gx, tx = {}, {}                      # goalie -> [raw xG faced, goals, unblocked shots]; team -> [xgf5, xga5, raw xgf, raw xga, gf, ga]
         for gid in games[s]:
             g = fetch_game(gid)
+            n_sh += 1 if g["shifts"] else 0
             sh, segs = shots(g)
             home, away = g["home"], g["away"]
             # every unblocked shot with a goalie in net, credited to the goalie (the last one seen
@@ -318,6 +329,8 @@ def main():
                         o = gx.setdefault(gk, [0.0, 0, 0]); o[0] += float(v); o[1] += int(r["goal"]); o[2] += 1
                     for tm, k in ((home if r["home"] else away, 0), (dfn, 1)):
                         o = tx.setdefault(tm, [0.0, 0.0, 0.0, 0.0, 0, 0]); o[2 + k] += float(v); o[4 + k] += int(r["goal"])
+                        if r["own"] == 5 and r["opp"] == 5:
+                            o[k] += float(v) * scale                 # 5-on-5 by the strength on the play, calibrated like the ratings
             xg_seg = {}
             five = [r for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
             if five:
@@ -325,7 +338,6 @@ def main():
                 for r, v in zip(five, px):
                     key = (r["seg"], r["home"])
                     xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
-                    tx[home if r["home"] else away][0] += float(v); tx[away if r["home"] else home][1] += float(v)
             for k, (t0, t1, hs, as_, hg, ag) in enumerate(segs):
                 sec = t1 - t0
                 if sec <= 0 or len(hs) != 5 or len(as_) != 5 or not hg or not ag:
@@ -340,11 +352,11 @@ def main():
                     o = onice.setdefault(p, [0.0, 0.0, 0.0, {}]); o[0] += sec; o[1] += xa; o[2] += xh
                     o[3][away] = o[3].get(away, 0) + sec
         ratings[s] = rapm(stints, LAMBDAS)
-        out["seasons"][str(s)] = {"games": len(games[s]), "players": {}}
+        out["seasons"][str(s)] = {"games": n_sh, "games_all": len(games[s]), "players": {}}
         sc_all = sum(v[1] for v in gx.values()) / max(1e-9, sum(v[0] for v in gx.values()))   # all situations: league xG = league goals
         out["seasons"][str(s)]["goalies"] = {str(k): [round(v[0] * sc_all, 2), v[1], v[2]] for k, v in gx.items()}
         out["seasons"][str(s)]["teams"] = {str(k): [round(v[0], 1), round(v[1], 1), round(v[2] * sc_all, 1), round(v[3] * sc_all, 1), v[4], v[5]] for k, v in tx.items()}
-        print(s, "stints", len(stints), "players", len(onice), flush=True)
+        print(s, "stints", len(stints), "players", len(onice), "games with shifts", n_sh, "of", len(games[s]), flush=True)
         ratings[s]["onice"] = onice
     # Pick the ridge strength whose defensive ratings repeat best from one season
     # to the next AMONG PLAYERS WHO CHANGED TEAMS: for them a rating can't repeat
