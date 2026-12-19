@@ -51,9 +51,22 @@ MAX_AGE = 42                 # no projected value for seasons played older than 
 TIERS = [(1, 3), (4, 10), (11, 20), (21, 32), (33, 64), (65, 100), (101, 150), (151, 300)]
 COHORT = range(2005, 2011)   # drafts with long enough careers observed
 GP_BUCKETS = [(0, 0), (1, 29), (30, 81)]
-# Goalies are valued by goals saved above a call-up goalie (playermodel.py,
-# goalies.py), not point shares; this multiplier stays at 1.
-GOALIE_CREDIT = 1.0
+# How much a goalie's projected point shares count next to a skater's.
+# Measured (2026-12-19) with the same no-peeking setup as sq_backtest.py: for
+# each season from 2008-09 to 2025-26, both models refit on earlier seasons,
+# next season's projections summed by the games each player really played for
+# each team (554 team-seasons), team goal differential per 82 regressed on the
+# skaters' sum and the goalies' sum. Per projected point share, goalies predict
+# 0.23 as much goal differential as skaters (90% interval -0.08 to 0.55,
+# resampling whole seasons); goalies new to the team, the case a trade creates
+# and one the skaters' own point shares can't already contain, 0.34-0.38.
+# Leave-one-season-out, weighting goalies 0.2-0.3 predicts best (R2 .307 at 1,
+# .321 at 0.3). Part of the reason: point shares hand most of a goalie's saves
+# to the skaters in front of him (pointshares.py: the goalie keeps 2/7), so the
+# skaters' projections already carry them. Used for on-ice value and roster
+# strength; the market price of a goalie (fair cap hit) is still what teams
+# pay for his unscaled projection.
+GOALIE_CREDIT = 0.3
 
 
 def tier_of(p):
@@ -267,8 +280,15 @@ UNKNOWN_TERM = 2        # seasons assumed left on a contract that couldn't be fo
 
 
 def proj_from(r, n):
-    """Projected value per season over the three seasons starting n seasons from now."""
-    return float(np.mean((r["s"] + [0] * 40)[n + 1:n + 4]))
+    """Projected value per season over the three seasons starting n seasons from now,
+    in the units the market pays for (goalies before GOALIE_CREDIT)."""
+    return mkt(r, float(np.mean((r["s"] + [0] * 40)[n + 1:n + 4])))
+
+
+def mkt(r, v):
+    """A projection in market units: goalie values count GOALIE_CREDIT on the ice,
+    but fair cap hits were fit on what teams pay for the unscaled projection."""
+    return v / GOALIE_CREDIT if r.get("grp") == "G" else v
 
 
 def cap_for(y):
@@ -489,7 +509,7 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         return None
     beta, n_deals, fit_test = fitted
     for r in out:
-        proj = float(np.mean((r["s"] + [0, 0, 0, 0])[1:4]))
+        proj = mkt(r, float(np.mean((r["s"] + [0, 0, 0, 0])[1:4])))
         isg = r["grp"] == "G"
         pct = fair_share(beta, proj, cur, isg)
         r["fair"] = round(pct * cap_for(cur), 2)                 # fair cap hit today ($M)
@@ -500,7 +520,7 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
             # surplus over the rest of the deal, discounted like everything else
             sur = 0.0
             for n in range(r["yl"]):
-                pn = float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4])) if n else proj
+                pn = mkt(r, float(np.mean((r["s"] + [0] * 30)[n + 1:n + 4]))) if n else proj
                 pctn = fair_share(beta, pn, cur + n, isg)
                 sur += (pctn * cap_for(cur + n) - r["aav"]) * DISC ** n * ((1 - played) if n == 0 else 1.0)
             r["surplus"] = round(sur, 1)
@@ -509,12 +529,12 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
                                                 (-0.2, "C"), (-0.4, "D"), (-9e9, "F")) if ratio >= t)
         if r.get("exp") == cur + 1 and not r.get("ext"):
             # expiring this summer: what he should get next, at next season's cap
-            pn = float(np.mean((r["s"] + [0] * 30)[1:4]))
+            pn = mkt(r, float(np.mean((r["s"] + [0] * 30)[1:4])))
             r["next_aav"] = round(fair_share(beta, pn, cur + 1, isg) * cap_for(cur + 1), 2)
     # ---- contracts in trade value ----
     # Market price of value: what each point share above replacement costs,
     # beyond the league minimum, for the typical signed NHL player.
-    projs = sorted(float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out
+    projs = sorted(mkt(r, float(np.mean((r["s"] + [0] * 4)[1:4]))) for r in out
                    if r["status"] == "roster" and r.get("aav") is not None and not r.get("elc") and not r.get("aav_est"))
     p_med = max(projs[len(projs) // 2], 0.5) if projs else 2.0
     k_share = max((fair_share(beta, p_med, cur) - min_for(cur) / cap_for(cur)) / p_med, 0.004)
@@ -934,6 +954,8 @@ def roster_strength(out, players_raw, panel, models):
             age = pm.age_at(p["birth"], LAST_FULL)
             wps, wgp, hr = pm.features(hist, LAST_FULL, age)
             pre = float(pm.predict(models, psmod.group(p["pos"]), wps, wgp, age, hr)[0, 0])
+            if r["grp"] == "G":
+                pre *= GOALIE_CREDIT                 # see GOALIE_CREDIT: weighting goalies 0.3 predicts team results best
         if r["grp"] != "G":
             xo, xd, m = sqb.sq_inputs(M, R, r["id"], LAST_FULL, seasons, deb)
             xo_g, xd_g = xo * m / 60, xd * m / 60
@@ -966,6 +988,9 @@ def write_team_stats(teams, prior=None, prior_info=None):
     st = st.get("standings", st)
     abbr = {norm(t["teamName"]["default"]): t["teamAbbrev"]["default"] for t in st}
     extras = {abbr.get(norm(d["name"])): d for d in load_stats()["teams"].values()}
+    f = DERIVED / "defense.json"
+    xg = json.loads(f.read_text())["seasons"].get(str(CUR), {}).get("teams", {}) if f.exists() else {}
+    luck = points_from_gd(teams)
     out = {}
     for t in teams:
         if t.get("seasonId") != CUR or not (t.get("gamesPlayed") or prior):
@@ -984,8 +1009,29 @@ def write_team_stats(teams, prior=None, prior_info=None):
             out[a].update(team_extras(extras[a]))
         if prior and a in prior:
             out[a]["roster_gd82"] = prior[a]
-    (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out, "roster_model": prior_info}, separators=(",", ":")))
+        x = xg.get(str(t.get("teamId")))
+        if x:
+            out[a]["xg"] = x                     # [xGF 5v5, xGA 5v5, xGF all, xGA all, GF, GA] on unblocked shots (pipeline/defense.py)
+        if luck and gp:
+            out[a]["xpts"] = round(gp * (luck["a"] + luck["b"] * out[a]["gd"] / gp), 1)
+    (ROOT / "docs" / "data" / "teams.json").write_text(json.dumps({"season": CUR, "teams": out, "roster_model": prior_info, "luck": luck}, separators=(",", ":")))
     return len(out)
+
+
+def points_from_gd(teams):
+    """Standings points a team usually gets for its goal differential: points
+    per game = a + b x goal differential per game, fit on every full season
+    since 2005-06 (shootouts, so no ties). The gap between a team's points and
+    this is the usual measure of luck in close games."""
+    rows = [t for t in teams if 20052006 <= t.get("seasonId", 0) <= LAST_FULL and (t.get("gamesPlayed") or 0) >= 48 and t.get("points") is not None]
+    if len(rows) < 100:
+        return None
+    x = np.array([(t["goalsFor"] - t["goalsAgainst"]) / t["gamesPlayed"] for t in rows])
+    y = np.array([t["points"] / t["gamesPlayed"] for t in rows])
+    b, a = np.polyfit(x, y, 1)
+    res = y - (a + b * x)
+    return {"a": round(float(a), 4), "b": round(float(b), 4), "n": len(rows), "sd82": round(float(res.std() * 82), 1),
+            "seasons": [min(t["seasonId"] for t in rows), max(t["seasonId"] for t in rows)]}
 
 
 def add_shot_quality(out, played):
@@ -1003,6 +1049,10 @@ def add_shot_quality(out, played):
     t0 = seasons[-1]
     for r in out:
         if r["grp"] == "G":
+            for key, sn in (("xga", CUR), ("xgal", LAST_FULL)):
+                v = (D["seasons"].get(str(sn), {}).get("goalies") or {}).get(str(r["id"]))
+                if v:
+                    r[key] = v                   # [expected goals against (all situations), goals allowed, unblocked shots]
             continue
         xo, xd, m82 = sqb.sq_inputs(M, R, r["id"], t0, seasons, deb, partial={CUR: played} if t0 == CUR else None)
         raw = sum((D["seasons"][str(x)]["players"].get(str(r["id"])) or [0])[0] for x in seasons[-3:])
@@ -1382,7 +1432,7 @@ def main():
             rec.update({"g": st["goals"], "a": st["assists"], "pts": st["points"], "pm": st["plusMinus"],
                         "pim": st["pim"], "sog": st["shots"], "ppp": st["powerPlayPoints"],
                         "toi": round(st["toi"] / gp, 1) if gp else None,
-                        "cg": car["goals"], "ca": car["assists"], "cp": car["points"]})
+                        "cg": car["goals"], "ca": car["assists"], "cp": car["points"], "csog": car["shots"]})
             rec.update(skater_extras(X["skaters"].get(str(pid))))
         out.append(rec)
 
@@ -1394,7 +1444,7 @@ def main():
     print("team stats for", write_team_stats(teams, prior, prior_info), "teams", prior_info)
     contract_model = add_contracts(out, players, f, signing_values(
         players, panel, models, gmodel, mgpp, sq_blend,
-        float(np.mean(sorted((float(np.mean((r["s"] + [0] * 4)[1:4])) for r in out if r["grp"] == "G" and r["status"] == "roster"), reverse=True)[:16]))))
+        float(np.mean(sorted((proj_from(r, 0) for r in out if r["grp"] == "G" and r["status"] == "roster"), reverse=True)[:16]))))
     if contract_model:
         add_buyouts(out, contract_model["k_share"], f)
     perfect = perfect_team(out)

@@ -6,7 +6,7 @@
   "use strict";
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
-  let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null;
+  let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
   let plState = { grp: "all", team: "all", status: "all", view: "main", q: "", n: 100, sort: "value", dir: -1 };
@@ -25,6 +25,9 @@
   // LW, C/RW, LD, LD/RD...: his listed position and the others he plays (players.py says how they're found)
   const posOf = (p) => (p.pos === "D" ? (p.hand ? ((p.alt || "").includes("D") ? "LD/RD" : p.hand === "L" ? "LD" : "RD") : "D") : [p.pos, ...(p.grp === "F" || p.pos === "C" ? (p.alt || "") : "")].map((x) => POS[x] || x).join("/"));
   const plays = (p, k) => (k === "all" ? true : k === "F" || k === "D" || k === "G" ? (p.grp || (p.pos === "D" || p.pos === "G" ? p.pos : "F")) === k : k === "LD" || k === "RD" ? p.pos === "D" && (!p.hand || p.hand === k[0] || (p.alt || "").includes("D")) : p.pos !== "D" && p.pos !== "G" && (p.pos === k[0] || (p.alt || "").includes(k[0])));
+  // goalies' projected point shares count GOALIE_CREDIT (players.py) next to a skater's, measured on team results;
+  // fair cap hits stay on what the market pays for the unscaled projection. Older data and saved games: 1.
+  const GC = () => (PL && PL.meta && PL.meta.goalie_credit) || 1, crOf = (p) => (p.grp === "G" ? (p.gc != null ? p.gc : GC()) : 1);
   const handText = (p) => (!p.hand ? "" : p.pos === "G" ? `catches ${p.hand === "L" ? "left" : "right"}` : `shoots ${p.hand === "L" ? "left" : "right"}`);
   const POS_KEYS = [["all", "All"], ["F", "F"], ["L", "LW"], ["C", "C"], ["R", "RW"], ["D", "D"], ["LD", "LD"], ["RD", "RD"], ["G", "G"]];
   const chartW = () => Math.max(300, Math.min(1100, app.clientWidth) - 32 - 30);
@@ -831,6 +834,134 @@
     if (!p.gp) return []; const x = p.grp === "G" ? [p.gp, p.w, p.l, p.otl, null, null, p.so != null ? p.so : null] : [p.gp, p.g || 0, p.a || 0, p.pm]; if (p.grp === "G") x.sv = p.sv != null ? p.sv.toFixed(3).replace(/^0/, "") : "–";
     return [{ y: 2026, t: `${p.team}, so far`, rs: x, po: null }];
   }
+
+  /* ---------------- What's going well, and what isn't ----------------
+     Plain-English notes built only from a player's numbers and the site's projections. Each note has a side
+     (1 good, -1 bad, 0 luck) and a strength, and pages show the few that stand out most. Used on player pages and
+     behind the Insights lists. */
+  let SIG = null;
+  function sigCtx() {                                   // league context, built once per data set
+    if (SIG && SIG.pl === PL) return SIG;
+    const tg = teamGames(), q = Math.max(10, Math.ceil(tg * 0.3));
+    const regs = (g) => PL.players.filter((x) => x.grp === g && x.gp >= q && x.status !== "prospect");
+    const pop = { F: regs("F"), D: regs("D"), G: regs("G") }, sum = (l, k) => l.reduce((a, x) => a + (x[k] || 0), 0);
+    const sh = { F: sum(pop.F, "g") / Math.max(1, sum(pop.F, "sog")), D: sum(pop.D, "g") / Math.max(1, sum(pop.D, "sog")) };
+    const ppShare = { F: sum(pop.F, "ppp") / Math.max(1, sum(pop.F, "pts")), D: sum(pop.D, "ppp") / Math.max(1, sum(pop.D, "pts")) };
+    const gw = sum(pop.G, "gp"), lgSv = pop.G.reduce((a, x) => a + (x.sv || 0) * x.gp, 0) / Math.max(1, gw);
+    const gxl = PL.players.filter((x) => x.grp === "G" && x.xga && x.xga[2] >= 150), xps = gxl.reduce((a, x) => a + x.xga[0], 0) / Math.max(1, gxl.reduce((a, x) => a + x.xga[2], 0));
+    const two = { F: PL.players.filter((x) => x.grp === "F" && x.p82 != null && x.rp != null && x.status === "roster"), D: PL.players.filter((x) => x.grp === "D" && x.p82 != null && x.rp != null && x.status === "roster") };
+    const rk = (l, k) => { const m = new Map(); l.slice().sort((a, b) => b[k] - a[k]).forEach((x, i) => m.set(x.id, i + 1)); return m; };
+    SIG = { pl: PL, tg, q, pop, sh, ppShare, lgSv, xps, two, p82r: { F: rk(two.F, "p82"), D: rk(two.D, "p82") }, rpr: { F: rk(two.F, "rp"), D: rk(two.D, "rp") } };
+    return SIG;
+  }
+  const sv3x = (v) => v.toFixed(3).replace(/^0/, "");
+  // goals he's scored against what his shots usually bring (career rate before this season, pulled toward the league's
+  // rate as if he'd taken 300 more shots at it): [goals expected, his usual %] or null
+  function shotLuck(p) {
+    if (p.grp === "G" || p.csog == null || !(p.sog >= 30)) return null;
+    const C = sigCtx(), priorS = Math.max(0, p.csog - p.sog), priorG = Math.max(0, (p.cg || 0) - (p.g || 0)), usual = (priorG + C.sh[p.grp] * 300) / (priorS + 300);
+    return [p.sog * usual, usual];
+  }
+  function signalsOf(p) {
+    const C = sigCtx(), out = [], add = (side, st, k, t) => out.push({ side, s: st, k, t });
+    const G = p.grp === "G", grpN = { F: "forwards", D: "defensemen", G: "goalies" }[p.grp], one = { F: "forward", D: "defenseman", G: "goalie" }[p.grp];
+    const tm = D.teams.find((x) => x.team === p.team), tgp = tm ? tm.gp : C.tg, n0 = (v) => Math.round(v), sgn2 = (v) => (v > 0 ? "+" : "") + v.toFixed(2);
+    const aN = (n) => { const v = Math.round(n); return v === 8 || v === 11 || v === 18 || (v >= 80 && v <= 89) || (v >= 800 && v <= 899) ? "an" : "a"; }, gl = (v) => `${Math.abs(v) < 0.05 ? "0.0" : Math.abs(v).toFixed(1)} goal${Math.abs(v) >= 0.95 && Math.abs(v) < 1.05 ? "" : "s"}`;
+    const live = p.status !== "other" && p.status !== "fa", nhl = PL.players.filter((x) => x.status !== "other" && x.status !== "fa").length;
+    // value and contract
+    if (live && p.rank && p.rank <= 40) add(1, 3 - p.rank / 40, "value", `One of the most valuable players in the league: ${ordinal(p.rank)} of ${nhl.toLocaleString()} in trade value (${fmt1(p.value)}).`);
+    else if (live && p.value > 0) { const r = PL.players.filter((x) => x.grp === p.grp && x.status !== "other" && x.status !== "fa" && x.value > p.value).length + 1; if (r <= (G ? 5 : p.grp === "D" ? 12 : 25)) add(1, 2.2, "value", `The ${r === 1 ? "" : ordinal(r) + " "}most valuable ${one} in the NHL (trade value ${fmt1(p.value)}).`); }
+    if (p.value < 0 && p.status === "roster") add(-1, 2.6, "value", `His contract costs more than his play is worth: trade value ${fmt1(p.value)} (${fmt1(p.pvalue)} for his play, ${fmt1(p.cval)} for the contract).`);
+    if (p.cgrade && !p.elc && p.aav != null && p.fair != null && p.yl && p.exp) {
+      const thru = `${p.exp - 1}–${String(p.exp).slice(2)}`;
+      if (p.cgrade === "A+" || p.cgrade === "A") add(1, p.cgrade === "A+" ? 2 : 1.6, "contract", `A good contract: ${money(p.aav)} a season through ${thru}, while his projected play would cost about ${money(p.fair)} on the open market.`);
+      else if (p.cgrade === "D" || p.cgrade === "F") add(-1, p.cgrade === "F" ? 2 : 1.6, "contract", `Paid ${money(p.aav)} a season through ${thru}; his projected play would cost about ${money(p.fair)} on the open market.`);
+    }
+    // where he's headed (projected value a season, point shares above a call-up)
+    const s1 = p.s[1] || 0, s3 = p.s[3] || 0, fut = p.s.slice(1, 8), pk = fut.length ? Math.max(...fut) : 0, pkAt = fut.indexOf(pk) + 1;
+    if (p.age <= 24 && s1 > 0.3 && pk > s1 * 1.1 && pkAt > 1) add(1, 1.4, "age", `Still improving: at ${Math.floor(p.age)}, his projected value rises from ${fmt1(s1)} next season to about ${fmt1(pk)} in ${seasonLabel(2026 + pkAt)}.`);
+    if (p.age >= 31 && s1 > 0.3 && s3 < s1 * 0.8) add(-1, 1.3, "age", `At ${Math.floor(p.age)}, the projections expect him to slip: a value of ${fmt1(s1)} next season, ${s3 < 0.05 ? "and little or nothing after that" : `${fmt1(s3)} two seasons later`}.`);
+    if (live && p.status === "roster" && tgp >= 15 && p.gp < tgp * (G ? 0.3 : 0.7) && p.cgp >= 82) add(-1, 1 + (1 - p.gp / tgp), "gp", `Has played ${p.gp} of his team's ${tgp} games this season.`);
+    if (!G) {
+      if (p.gp >= C.q) {
+        const pace = (x) => (x.pts || 0) / x.gp * 82, mine = pace(p), l = C.pop[p.grp], r = l.filter((x) => pace(x) > mine).length + 1;
+        const lastPts = p.p82 != null && p.gp_last >= 20 ? p.p82 * (p.gp + p.gp_last) / 82 - (p.pts || 0) : null, lastPace = lastPts != null ? lastPts / p.gp_last * 82 : null;
+        if (r <= Math.max(5, l.length * 0.08)) add(1, 2.5 - r / l.length * 5, "pts", `Scoring at ${aN(mine)} ${n0(mine)}-point pace over 82 games (${p.g} goals, ${p.a} assists in ${p.gp}), ${ordinal(r)} among ${grpN} who play regularly.`);
+        if (lastPace != null && lastPace >= (p.grp === "D" ? 25 : 35) && mine < lastPace * 0.72) add(-1, 1.5 + (1 - mine / lastPace), "pts", `Scoring is down: ${aN(mine)} ${n0(mine)}-point pace over 82 games, against ${n0(lastPace)} last season.`);
+        else if (lastPace != null && mine >= (p.grp === "D" ? 30 : 45) && mine > lastPace * 1.3) add(1, 1.3 + Math.min(1, mine / lastPace - 1.3), "pts", `Scoring is up: ${aN(mine)} ${n0(mine)}-point pace over 82 games, against ${n0(lastPace)} last season.`);
+        if (p.pts >= 15 && p.ppp / p.pts >= 0.45) add(-1, 1.1 + (p.ppp / p.pts - 0.45) * 2, "pp", `${p.ppp} of his ${p.pts} points have come on the power play (for ${grpN} who play regularly it's about ${pct(C.ppShare[p.grp])}), so he scores much less at even strength.`);
+        else if (p.pts >= 20 && p.ppp / p.pts <= 0.12) add(1, 0.9, "pp", `Nearly all his scoring comes at even strength: ${p.pts - p.ppp} of his ${p.pts} points.`);
+        if (p.toi != null) {
+          const lt = l.filter((x) => x.toi != null), rt = lt.filter((x) => x.toi > p.toi).length + 1;
+          if (rt <= lt.length * 0.08) add(1, 1.2, "toi", `Trusted with big minutes: ${mmss(p.toi)} a game, ${ordinal(rt)} among ${grpN}.`);
+          if (p.pkt >= 1.6) { const r2 = lt.filter((x) => (x.pkt || 0) > p.pkt).length + 1; if (r2 <= lt.length * 0.08) add(1, 0.9, "pk", `Kills penalties: ${mmss(p.pkt)} a game short-handed, ${ordinal(r2)} among ${grpN}.`); }
+        }
+      }
+      const lk = shotLuck(p);
+      if (lk) {
+        const [ex, usual] = lk, d = p.g - ex, sh = p.g / p.sog;
+        if (d >= 3.5 && sh >= usual + 0.035) add(0, d, "luck", `He's scored on ${pct(sh, 1)} of his shots this season, against his usual ${pct(usual, 1)}: ${p.g} goals where his ${p.sog} shots would usually bring about ${n0(ex)}. Shooting that hot rarely lasts.`);
+        else if (d <= -3.5 && sh <= usual - 0.03) add(0, -d, "luck", `He's scored on ${pct(sh, 1)} of his shots this season, against his usual ${pct(usual, 1)}: about ${n0(-d)} goals short of what his ${p.sog} shots would usually bring. Those tend to come back.`);
+      }
+      if (p.xmin >= 1500 && p.xoff != null) {
+        const regs = PL.players.filter((x) => x.xmin >= 1500 && x.grp === p.grp && x.xoff != null), n = regs.length, ro = regs.filter((x) => x.xoff > p.xoff).length + 1, rd = regs.filter((x) => x.xdef > p.xdef).length + 1;
+        if (ro <= n * 0.12 && p.xoff > 0) add(1, 2 - ro / n * 6, "xoff", `His team creates more chances with him on the ice: ${sgn2(p.xoff)} expected goals per 60 minutes at 5-on-5, ${ordinal(ro)} of ${n} ${grpN} (after accounting for linemates and opponents).`);
+        else if (ro > n * 0.88 && p.xoff < 0) add(-1, 1.6 - (n - ro) / n * 6, "xoff", `His team creates fewer chances with him on the ice: ${sgn2(p.xoff)} expected goals per 60 minutes at 5-on-5, ${ordinal(ro)} of ${n} ${grpN}.`);
+        if (rd <= n * 0.12 && p.xdef > 0) add(1, 2 - rd / n * 6, "xdef", `Strong without the puck: ${p.xdef.toFixed(2)} fewer expected goals against per 60 minutes at 5-on-5 with him on the ice, ${ordinal(rd)} of ${n} ${grpN}.`);
+        else if (rd > n * 0.88 && p.xdef < 0) add(-1, 1.6 - (n - rd) / n * 6, "xdef", `Chances against go up when he's on the ice: ${Math.abs(p.xdef).toFixed(2)} more expected goals against per 60 minutes at 5-on-5, ${ordinal(rd)} of ${n} ${grpN}.`);
+      }
+      if (C.p82r[p.grp] && C.p82r[p.grp].has(p.id)) {
+        const a = C.p82r[p.grp].get(p.id), v = C.rpr[p.grp].get(p.id), n = C.two[p.grp].length;
+        if (a <= 120 && v - a >= Math.max(70, n * 0.3)) add(-1, 1.5 + (v - a) / n, "box", `His points flatter him: ${ordinal(a)} of ${n} ${grpN} in points per 82 games over this season and last, but ${ordinal(v)} in what his team is expected to gain with him in the lineup.`);
+        if (v <= 120 && a - v >= Math.max(70, n * 0.3)) add(1, 1.5 + (a - v) / n, "box", `Does more than his points show: ${ordinal(a)} of ${n} ${grpN} in points per 82 games over this season and last, but ${ordinal(v)} in what his team is expected to gain with him in the lineup.`);
+      }
+      if (p.fot >= foQual() && p.fop != null) {
+        if (p.fop >= 0.55) add(1, 0.8 + (p.fop - 0.55) * 10, "fo", `Wins faceoffs: ${pct(p.fop, 1)} of ${p.fot}, worth about ${gl(p.fog)} this season.`);
+        else if (p.fop <= 0.45) add(-1, 0.8 + (0.45 - p.fop) * 10, "fo", `Loses more faceoffs than he wins: ${pct(p.fop, 1)} of ${p.fot}, costing about ${gl(p.fog)} this season.`);
+      }
+    } else if (p.gp >= 8) {
+      const rec = `${p.w}-${p.l}-${p.otl}`, wp = (p.w + 0.5 * (p.otl || 0)) / p.gp;
+      if (p.xga && p.xga[2] >= 150) {
+        const d = p.xga[0] - p.xga[1], hard = C.xps > 0 ? p.xga[0] / p.xga[2] / C.xps : 1;
+        if (d >= 4) add(1, 1.8 + d / 10, "gsax", `Has stopped about ${n0(d)} more goals than an average goalie would have on the same shots: ${p.xga[1]} allowed, about ${n0(p.xga[0])} expected from where and how they were shot.`);
+        else if (d <= -4) add(-1, 1.8 - d / 10, "gsax", `Has allowed about ${n0(-d)} more goals than an average goalie would have on the same shots: ${p.xga[1]} allowed, about ${n0(p.xga[0])} expected from where and how they were shot.`);
+        if (hard >= 1.08) add(1, 0.8, "shots", `Faces harder shots than most: ${pct(hard - 1)} more expected goals per shot than the league average, which drags his save % down.`);
+        else if (hard <= 0.92) add(-1, 0.7, "shots", `Gets help from the team in front of him: ${pct(1 - hard)} fewer expected goals per shot than the league average, which lifts his save %.`);
+        if (wp >= 0.62 && d <= 0) add(-1, 1.4, "rec", `His record (${rec}) owes more to the team in front of him than to his saves.`);
+        if (wp <= 0.45 && d >= 4) add(1, 1.2, "rec", `His record (${rec}) undersells him: the saves are there, the goals and defence in front of him aren't.`);
+      } else if (p.sv != null) {
+        const dv = p.sv - C.lgSv;
+        if (dv >= 0.008) add(1, 1.5 + dv * 50, "sv", `A ${sv3x(p.sv)} save % this season, against a league average of ${sv3x(C.lgSv)}.`);
+        else if (dv <= -0.008) add(-1, 1.5 - dv * 50, "sv", `A ${sv3x(p.sv)} save % this season, against a league average of ${sv3x(C.lgSv)}.`);
+      }
+      if (tm && p.gp >= tm.gp * 0.6) add(1, 0.5, "start", `His team's starter: ${p.gp} of ${tm.gp} games.`);
+      if (p.sv != null && p.gt != null && p.gp >= 12) {
+        const ex = C.lgSv + p.gt / 1000, dd = p.sv - ex;
+        if (dd >= 0.012) add(0, dd * 300, "luck", `His ${sv3x(p.sv)} save % is well above the ${sv3x(ex)} his last four seasons point to; some of that will likely fade.`);
+        else if (dd <= -0.012) add(0, -dd * 300, "luck", `His ${sv3x(p.sv)} save % is well below the ${sv3x(ex)} his last four seasons point to; expect it to come back up.`);
+      }
+    }
+    if (G && p.gt != null && p.gsh >= 700) {
+      const l = PL.players.filter((x) => x.grp === "G" && x.gt != null && x.gsh >= 700), r = l.filter((x) => x.gt > p.gt).length + 1;
+      if (r <= 6) add(1, 1.3, "gt", `The model rates his saving among the best: ${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)} goals per 1,000 shots above average, ${ordinal(r)} of ${l.length} goalies with a starter's workload.`);
+      else if (r > l.length - 5) add(-1, 1.2, "gt", `The model rates his saving near the bottom: ${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)} goals per 1,000 shots against average, ${ordinal(r)} of ${l.length} goalies with a starter's workload.`);
+    }
+    return out;
+  }
+  function aboutCard(p) {
+    const L = signalsOf(p), top = (side, n) => L.filter((x) => x.side === side).sort((a, b) => b.s - a.s).slice(0, n);
+    const up = top(1, 3), dn = top(-1, 3), lk = top(0, 1), one = { F: "forward", D: "defenseman", G: "goalie" }[p.grp];
+    if (!up.length && !dn.length && !lk.length) return "";
+    const para = (h, l, none) => `<p><b>${h}</b> ${l.length ? l.map((x) => x.t).join(" ") : `<span class="muted">${none}</span>`}</p>`;
+    return `<h2>What's going well, and what isn't</h2><div class="card small about">${para("Going well.", up, `Nothing stands out above the usual for a ${one}.`)}${para("Not going well.", dn, "Nothing stands out on the downside.")}${lk.length ? para("Luck.", lk, "") : ""}<p class="muted" style="margin:0">Written from his numbers this season and the site's projections, not from scouting. The strongest few of each are shown.</p></div>`;
+  }
+  // a short reason for a player in one of the Insights lists (dir: -1 flattered, 1 underrated, 0 luck)
+  function whyText(p, dir) {
+    const L = signalsOf(p), lead = L.find((x) => x.k === (dir === 0 ? "luck" : p.grp === "G" ? "gsax" : "box") && (dir === 0 || x.side === dir));
+    const rest = L.filter((x) => x !== lead && !["value", "contract", "age", "start", "gt"].includes(x.k) && (dir === 0 ? x.side !== 0 : x.side === dir || (x.side === 0 && x.k === "luck"))).sort((a, b) => b.s - a.s).slice(0, 2);
+    return [lead].concat(rest).filter(Boolean).map((x) => x.t).join(" ") || "Nothing else in his numbers stands out beyond the ranks shown.";
+  }
+
   function renderPlayer(id) {
     setTab("players");
     const p = PBY[id];
@@ -864,7 +995,7 @@
           ${[0, 1, 2, 3, 4, 5].map((i) => `<tr><td class="l">${i === 0 ? "Rest of 2026–27" : seasonLabel(2026 + i)}</td><td class="num">${fmt1(p.s[i] || 0)}</td></tr>`).join("")}
           </tbody></table></div></details>
       </div>
-      ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.</div>` : ""}
+      ${p.grp === "G" && p.gt != null ? `<div class="card small">Goalie value = shots he'll face × saves above a call-up goalie. His projected save % is <b>${p.gt > 0 ? "+" : ""}${p.gt.toFixed(1)}</b> goals per 1,000 shots above league average (a call-up is about −${p.grep.toFixed(1)}), and he projects to face about <b>${p.gsh.toLocaleString()}</b> shots in 2027–28. Save % is pulled toward average because it swings a lot from season to season, and older goalies are projected to slip a little each year.${GC() < 1 ? ` Goalies' projected point shares then count ${GC()} next to a skater's: tested on 18 seasons of team results, a goalie's projection predicts only about that share of what a skater's does (see Method). His fair cap hit is still what teams pay for goalies like him.` : ""}${p.xga && p.xga[2] >= 50 ? ` This season: ${p.xga[1]} goals allowed on ${p.xga[2].toLocaleString()} unblocked shots, about ${Math.round(p.xga[0])} expected from where and how they were shot (${p.xga[0] - p.xga[1] >= 0 ? "+" : "−"}${Math.abs(p.xga[0] - p.xga[1]).toFixed(1)} saved above expected).` : ""}</div>` : ""}
       ${playerRanks(p)}
       <div id="career" data-id="${p.id}"></div>
       ${shotCard(p)}
@@ -874,6 +1005,7 @@
         ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
       </div>
       ${p.status === "fa" ? `<p><a class="btn" href="#/sign?p=${p.id}">Try a contract for him</a> <a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
+      ${aboutCard(p)}
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
     putCareer(p, realNow(p)); window.scrollTo(0, 0);
   }
@@ -1221,7 +1353,9 @@
 
 
   /* ---------------- Trade finder ---------------- */
-  let FS = { q: "", target: null, owner: null, by: "all" };
+  let FS = { q: "", target: null, owner: null, by: "all", want: "mix3" };
+  // what you can ask for in the Trade finder: [key, label, findPackages want, your team type (null: your own)]
+  const FWANT = [["mix3", "Show me every kind of offer", null, null], ["now", "Help now (a win-now return)", "now", "win"], ["young", "Build for later (picks, prospects, players under 24)", "young", "reb"], ["players", "Players only", "players", null], ["later", "Picks and prospects only", "later", null], ["C", "A center", "C", null], ["W", "A winger", "W", null], ["D", "A defenseman", "D", null], ["G", "A goalie", "G", null]];
   function allTargets() {
     const out = [];
     PL.players.forEach((p) => { if (p.team) out.push({ code: "p" + p.id, owner: p.team, label: p.name, sub: `${posOf(p)} · ${fmt1(p.age)} · ${p.team}`, v: p.value }); });
@@ -1233,23 +1367,27 @@
     const l = codes.map((c) => assetById(owner, c)); if (!l.length || l.some((x) => !x)) return null; if (l.length === 1) return { ...l[0], list: l };
     return { kind: "m", id: codes.join("."), label: l.map((x) => x.label).join(" + "), list: l, val: (m) => packageValue(l.map((x) => x.val(m))) };
   }
-  // ok: an extra test on (team, pieces), used inside GM mode. want: what has to come back: "now" (a player for the lineup), "later" (only picks and prospects) or a position
-  function findPackages(code, owner, by, ok, want = "any") {
-    const X = bundleAsset(owner, [].concat(code)), isNow = (a) => a.kind === "p" && PBY[+a.id] && PBY[+a.id].status === "roster", fit = want === "any" || want === "later" ? null : want === "now" ? isNow : (a) => isNow(a) && plays(PBY[+a.id], want);
+  // ok: an extra test on (team, pieces), used inside GM mode. want: what has to come back: "now" (a player for the lineup),
+  // "later" (only picks and prospects), "players" (only roster players), "young" (picks, prospects and roster players
+  // under 24), "mix" (a roster player plus a pick or prospect) or a position. mo: the owner's team type, if not his own.
+  function findPackages(code, owner, by, ok, want = "any", mo) {
+    const X = bundleAsset(owner, [].concat(code)), isNow = (a) => a.kind === "p" && PBY[+a.id] && PBY[+a.id].status === "roster", young = (a) => !isNow(a) || PBY[+a.id].age < 24;
+    const fit = ["any", "later", "players", "young", "mix"].includes(want) ? null : want === "now" ? isNow : (a) => isNow(a) && plays(PBY[+a.id], want);
     if (!X) return [];
-    const mO = autoMode(owner);
+    const mO = mo || autoMode(owner);
     const vxO = X.val(mO);
     const res = [];
     if (X.val("bal") < 0) return capDumps(X, owner, by, mO);
     const teamsToTry = by === "all" ? D.teams.map((t) => t.team).filter((t) => t !== owner) : [by];
     for (const T of teamsToTry) {
       const mT = autoMode(T), vxT = X.val(mT);
-      const pool = ((l) => (fit ? l.filter(fit).slice(0, 16).concat(l.slice(0, 35)).filter((a, i, z) => z.indexOf(a) === i) : l.slice(0, 35)))(teamAssets(T).filter((a) => a.val("bal") >= 0.3 && (want !== "later" || !isNow(a))).sort((a, b) => b.val("bal") - a.val("bal")))
+      const pool = ((l) => (fit ? l.filter(fit).slice(0, 16).concat(l.slice(0, 35)).filter((a, i, z) => z.indexOf(a) === i) : want === "mix" ? l.filter(isNow).slice(0, 18).concat(l.filter((a) => !isNow(a)).slice(0, 18)) : l.slice(0, 35)))(teamAssets(T).filter((a) => a.val("bal") >= 0.3 && (want !== "later" || !isNow(a)) && (want !== "players" || isNow(a)) && (want !== "young" || young(a))).sort((a, b) => b.val("bal") - a.val("bal")))
         .map((a) => ({ a, o: a.val(mO), t: a.val(mT), b: a.val("bal"), f: !fit || fit(a) }));
       const n = pool.length;
       const cands = [];
       const consider = (idx) => {
         if (fit && !idx.some((i) => pool[i].f)) return;
+        if (want === "mix" && !(idx.some((i) => isNow(pool[i].a)) && idx.some((i) => !isNow(pool[i].a)))) return;
         const pkgO = packageValue(idx.map((i) => pool[i].o)), pkgT = packageValue(idx.map((i) => pool[i].t));
         const rO = (pkgO - vxO) / (Math.max(Math.abs(pkgO), Math.abs(vxO)) + 10), rT = (vxT - pkgT) / (Math.max(Math.abs(vxT), Math.abs(pkgT)) + 10);
         if (rO < -0.05 || rT < -0.05) return;
@@ -1314,6 +1452,7 @@
     setTab("finder");
     const q0 = parseQuery(location.hash);
     if (q0.t && q0.o && (q0.t !== FS.target || q0.o !== FS.owner)) { FS.target = q0.t; FS.owner = q0.o; FS.by = q0.by || "all"; }
+    if (q0.w && FWANT.some(([k]) => k === q0.w)) FS.want = q0.w;
     let body = "";
     if (!FS.target) {
       const q = FS.q.toLowerCase();
@@ -1321,7 +1460,10 @@
       body = `<div class="card"><input class="search" style="width:100%" id="fq" type="search" placeholder="Type a player's name, or a team abbreviation for its picks (e.g. CHI)" value="${esc(FS.q)}" aria-label="Find a player or pick">
         <div class="plist">${list.map((x) => `<button class="pitem" data-tgt="${x.code}" data-own="${x.owner}"><span><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></span><span class="num">${fmt1(x.v)}</span></button>`).join("") || `<p class="muted small">${q.length >= 2 ? "Nothing matches." : "Start typing to search."}</p>`}</div></div>`;
     } else {
-      const codes = FS.target.split(".").filter(Boolean), r = findPackages(codes, FS.owner, FS.by), many = codes.length > 1;
+      const codes = FS.target.split(".").filter(Boolean), W = FWANT.find(([k]) => k === FS.want) || FWANT[0], many = codes.length > 1;
+      const runW = (w, mo) => { if (w === "W") { const a = findPackages(codes, FS.owner, FS.by, null, "L", mo), b = findPackages(codes, FS.owner, FS.by, null, "R", mo); if (!a.X || a.dump) return a; const seen = new Set(); return { ...a, list: a.list.concat(b.list).sort((x, y) => x.score - y.score).filter((c) => { const k = c.T + c.assets.map((z) => z.kind + z.id).join("."); if (seen.has(k)) return false; seen.add(k); return true; }) }; } return findPackages(codes, FS.owner, FS.by, null, w, mo); };
+      const groups = W[0] === "mix3" ? [["A player back", "players"], ["Picks and prospects back", "later"], ["A player plus picks or prospects", "mix"]].map(([h, w]) => ({ h, r: runW(w) })) : [{ h: "", r: runW(W[2], W[3]) }];
+      const r = groups[0].r, per = W[0] === "mix3" ? (FS.by === "all" ? 4 : 3) : FS.by === "all" ? 12 : 6;
       const teamsSorted = D.teams.slice().sort((a, b) => cmp(a.name, b.name)).filter((t) => t.team !== FS.owner);
       if (!r.X) body = `<p>That asset isn't available any more.</p>`;
       else body = `
@@ -1331,6 +1473,7 @@
           ${many ? `<div class="chips2">${r.X.list.map((a) => `<button class="chipbtn" data-fdrop="${a.kind + a.id}" aria-label="Remove ${esc(a.label)}">${esc(a.label)} ×</button>`).join(" ")}</div>` : ""}
           ${codes.length < 5 ? `<div style="margin-top:8px"><select class="search wide" id="fadd" aria-label="Add another piece"><option value="">Add another piece to the package…</option>${pieceOpts(teamAssets(FS.owner), codes)}</select></div>` : ""}
           <div class="controls" style="margin:8px 0 0">
+            <select class="search" id="fwant" aria-label="What you want back">${FWANT.map(([k, l]) => `<option value="${k}" ${FS.want === k ? "selected" : ""}>${l}</option>`).join("")}</select>
             <select class="search" id="fby" aria-label="Trade partner"><option value="all">Best offer from each team</option>${teamsSorted.map((t) => `<option value="${t.team}" ${FS.by === t.team ? "selected" : ""}>Offers from ${esc(t.name)}</option>`).join("")}</select>
             <button class="linkbtn" id="fnew">Pick someone else</button>
           </div>
@@ -1343,29 +1486,32 @@
             <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
             <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
             <p style="margin:8px 0 0"><a class="linkbtn" href="${link}">Open in trade builder</a></p></div>`;
-        }).join("") : `<p class="muted">No team with enough cap room would do it for an add-on of two pieces or fewer.</p>`) : r.list.length ? r.list.map((c) => {
-          const gO = grade(packageValue(c.assets.map((a) => a.val(r.mO))), r.X.val(r.mO)), gT = grade(r.X.val(c.mT), packageValue(c.assets.map((a) => a.val(c.mT))));
-          const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${r.mO}&mb=${c.mT}&ga=${FS.target}&gb=${c.assets.map((a) => a.kind + a.id).join(".")}`;
+        }).join("") : `<p class="muted">No team with enough cap room would do it for an add-on of two pieces or fewer.</p>`) : groups.map(({ h, r: g }) => `${h ? `<h3 style="margin:14px 0 4px">${h}</h3>` : ""}${g.list.length ? g.list.slice(0, per).map((c) => {
+          const gO = grade(packageValue(c.assets.map((a) => a.val(g.mO))), g.X.val(g.mO)), gT = grade(g.X.val(c.mT), packageValue(c.assets.map((a) => a.val(c.mT))));
+          const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${g.mO}&mb=${c.mT}&ga=${FS.target}&gb=${c.assets.map((a) => a.kind + a.id).join(".")}`;
           return `<div class="card">
             <div class="small muted">${esc(tname(c.T))} (${MODES[c.mT].label}) sends</div>
             <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
-            <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
+            <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}${g.mO !== autoMode(FS.owner) ? `, as a ${MODES[g.mO].label.toLowerCase()} team` : ""}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
             <p style="margin:8px 0 0"><a class="linkbtn" href="${link}">Open in trade builder</a></p></div>`;
-        }).join("") : `<p class="muted">No fair package found${FS.by === "all" ? "" : " from that team"} with up to three pieces.</p>`}`;
+        }).join("") : `<p class="muted small">No fair package of this kind${FS.by === "all" ? "" : " from that team"} with up to three pieces.</p>`}`).join("")}`;
     }
     app.innerHTML = `
       <h1>Trade finder</h1>
-      <p class="lede">Pick any player, prospect or pick, or put several from one team together, and the finder looks for packages of up to three pieces from other teams that both sides would grade as at least fair, using each team's team type and the quality-over-quantity rule.</p>
+      <p class="lede">Pick any player, prospect or pick, or put several from one team together, and the finder looks for packages of up to three pieces from other teams that both sides would grade as at least fair, using each team's team type and the quality-over-quantity rule. Say what you want back: players, picks and prospects, a mix, help now, or a rebuild (then the grades use that team type for your side).</p>
       ${body}`;
     const fq = app.querySelector("#fq");
     if (fq) { fq.oninput = () => { FS.q = fq.value; clearTimeout(fq._t); fq._t = setTimeout(() => { renderFinder(); const n = app.querySelector("#fq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); }; if (!FS.q) fq.focus(); }
     app.querySelectorAll("[data-tgt]").forEach((b) => b.onclick = () => { location.hash = `#/finder?t=${b.dataset.tgt}&o=${b.dataset.own}`; });
-    const fgo = (l) => { location.hash = l.length ? `#/finder?t=${l.join(".")}&o=${FS.owner}&by=${FS.by}` : "#/finder"; }, fadd = app.querySelector("#fadd"); if (fadd) fadd.onchange = () => { if (fadd.value) fgo(FS.target.split(".").concat(fadd.value)); };
+    const fq2 = () => `&by=${FS.by}${FS.want !== "mix3" ? `&w=${FS.want}` : ""}`;
+    const fgo = (l) => { location.hash = l.length ? `#/finder?t=${l.join(".")}&o=${FS.owner}${fq2()}` : "#/finder"; }, fadd = app.querySelector("#fadd"); if (fadd) fadd.onchange = () => { if (fadd.value) fgo(FS.target.split(".").concat(fadd.value)); };
     app.querySelectorAll("[data-fdrop]").forEach((b) => b.onclick = () => fgo(FS.target.split(".").filter((x) => x !== b.dataset.fdrop)));
     const fby = app.querySelector("#fby");
-    if (fby) fby.onchange = () => { FS.by = fby.value; history.replaceState(null, "", `#/finder?t=${FS.target}&o=${FS.owner}&by=${FS.by}`); renderFinder(); };
+    if (fby) fby.onchange = () => { FS.by = fby.value; history.replaceState(null, "", `#/finder?t=${FS.target}&o=${FS.owner}${fq2()}`); renderFinder(); };
+    const fw = app.querySelector("#fwant");
+    if (fw) fw.onchange = () => { FS.want = fw.value; history.replaceState(null, "", `#/finder?t=${FS.target}&o=${FS.owner}${fq2()}`); renderFinder(); };
     const fnew = app.querySelector("#fnew");
-    if (fnew) fnew.onclick = () => { FS = { q: "", target: null, owner: null, by: "all" }; history.replaceState(null, "", "#/finder"); renderFinder(); };
+    if (fnew) fnew.onclick = () => { FS = { q: "", target: null, owner: null, by: "all", want: FS.want }; history.replaceState(null, "", "#/finder"); renderFinder(); };
   }
 
   /* ---------------- Real trades ---------------- */
@@ -1542,7 +1688,7 @@
   const minIn = (y) => ({ 2025: 0.775, 2026: 0.85, 2027: 0.9, 2028: 0.95, 2029: 1.0 }[y] || 1.0 * Math.pow(1.05, y - 2029));
   // fair cap hit as a share of the cap, n seasons from now (players.py fair_share: the league minimum plus an amount that grows with value)
   function fairPctAt(p, n) {
-    const c = PL.meta.contracts, b = c.coef, s = p.s.concat(new Array(30).fill(0)), proj = Math.max(0, (s[n + 1] + s[n + 2] + s[n + 3]) / 3), low = minIn(YR() + n) / capIn(YR() + n);
+    const c = PL.meta.contracts, b = c.coef, s = p.s.concat(new Array(30).fill(0)), proj = Math.max(0, (s[n + 1] + s[n + 2] + s[n + 3]) / 3) / crOf(p), low = minIn(YR() + n) / capIn(YR() + n);
     const v = c.form === "min+sqrt" ? low + Math.max(0, b[0] * proj + b[1] * Math.sqrt(proj) + (p.grp === "G" ? b[2] * proj : 0))
       : b[0] + b[1] * proj + b[2] * proj * proj + b[3] * (p.age + n < 26 ? 1 : 0);          // GM games saved before December 16, 2026
     return Math.min(PL.meta.max_share || 0.2, Math.max(v, low));
@@ -1700,7 +1846,7 @@
   // the league on opening night of 2026-27 (pipeline/season_start.py): that day's rosters, contracts and picks, and forecasts made before the season
   let STARTD = null;
   function loadStart() {
-    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 6; d.start = 1; if (D.cls) d.cls = D.cls; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
+    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 7; d.start = 1; if (D.cls) d.cls = D.cls; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
   }
   const gmData = (g) => (g.fz && FZ && FZ.id === g.fz ? (g.root ? FZ.bs[g.n] : FZ.b) : null);
 
@@ -1749,7 +1895,7 @@
      twice (a contract can't be retained on again within 75 regular-season days). */
   const TRADE_DAYS = [[140, 1.6], [125, 1.6], [110, 1.6], [95, 2], [79, 2], [62, 1.4], [52, 1.4], [44, 1.3], [37, 1.3], [31, 1.3], [25, 1.2], [17, 1.0], [9, 2.9], [5, 2.9], [3, 2.8], [2, 4.6], [1, 5.8], [0, 18.3]];   // days before the deadline, average trades
   const SWAP_SHARE = 0.23;
-  const kidRp = (p) => Math.round(Math.max(-4, RP0[p.grp] + RP1[p.grp] * 0.8 * (p.s[1] || 0)) * 100) / 100;             // what a man who hasn't played here yet would give now
+  const kidRp = (p) => Math.round(Math.max(-4, RP0[p.grp] * crOf(p) + RP1[p.grp] * 0.8 * (p.s[1] || 0)) * 100) / 100;             // what a man who hasn't played here yet would give now
   const onTeam = (W, p) => (p.status === "roster" && !(W.down && W.down[p.id])) || !!W.signed[p.id] || !!p.farm || !!(W.up && W.up[p.id]);
   const modeAt = (o) => (o >= 0.6 ? "win" : o <= 0.25 ? "reb" : "bal");
   const gradeR = (gets, gives) => (gets - gives) / (Math.max(Math.abs(gets), Math.abs(gives)) + 10);
@@ -1844,7 +1990,7 @@
     }, rnd);
     if (!chip) return null;
     const code = "p" + chip.id, after = seasonsAfter(chip), maxKeep = after <= 1 ? 50 : after <= 3 ? 25 : 0;      // nobody keeps paying on a long deal
-    const buyers = (opt.buyer ? [opt.buyer] : teams.filter((a) => a !== S && (odds[a] > 0.25 || opt.chip) && !(opt.skip && opt.skip.has(a)))).map((a) => ({ a, need: needFor(T[a], chip, L.out) })).filter((b) => b.need > (chip.grp === "G" ? 1 : 0.3))
+    const buyers = (opt.buyer ? [opt.buyer] : teams.filter((a) => a !== S && (odds[a] > 0.25 || opt.chip) && !(opt.skip && opt.skip.has(a)))).map((a) => ({ a, need: needFor(T[a], chip, L.out) })).filter((b) => b.need > (chip.grp === "G" ? GC() : 0.3))
       .map((b) => ({ ...b, w: b.need * (odds[b.a] >= 0.6 ? 1 : 0.45) / (1 + 0.7 * T[b.a].n) * (0.5 + rnd()) })).sort((x, y) => y.w - x.w).slice(0, 5);
     let best = null;
     for (const b of buyers) {
@@ -2049,7 +2195,7 @@
      depth players. The yearly lean by age is the projections' own. */
   const DRIFT5 = [[21, 0.85], [23, 0.42], [25, 0.17], [27, 0], [29, -0.12], [32, -0.34], [35, -0.49], [99, -0.96]];
   const driftMean = (a) => (D.rv >= 5 ? DRIFT5.find(([x]) => a < x)[1] : a < 21 ? 1.4 : a < 23 ? 0.9 : a < 25 ? 0.4 : a < 29 ? 0 : a < 32 ? -0.3 : a < 35 ? -0.8 : -1.3);
-  const moveSd = (p) => RP1[p.grp] * Math.min(1.05, (p.age < 23 ? 0.72 : p.age < 26 ? 0.62 : 0.53) * Math.sqrt(Math.max(0, worth3(p)) + 0.05)) * 0.727;
+  const moveSd = (p) => crOf(p) * RP1[p.grp] * Math.min(1.05, (p.age < 23 ? 0.72 : p.age < 26 ? 0.62 : 0.53) * Math.sqrt(Math.max(0, worth3(p) / crOf(p)) + 0.05)) * 0.727;
   function driftOf(X, p) {
     const tag = `${X.seed}|${YR()}`; if (DRC.tag !== tag) DRC = { tag, m: new Map() };
     let v = DRC.m.get(p.id); if (v != null) return v;
@@ -2388,7 +2534,7 @@
   // entry-level deals: three seasons signed at 18-21, two at 22-23, one at 24; the maximum is the league minimum + $175k
   const elcDeal = (p, y1) => ({ aav: minIn(y1) + (p.draft && p.draft[1] === 1 ? 0.175 : p.draft && p.draft[1] <= 3 ? 0.1 : 0.05), y: ageNext(p) < 21.75 ? 3 : ageNext(p) < 23.75 ? 2 : 1 });
   // chance a player whose contract is up calls it a career (from 33 on). Since 2010, about 3 in 10 players 33 and older near a call-up's level were gone a year later, 1 in 12 solid regulars, and hardly any stars
-  const quits = (p) => { const a = ageNext(p), v = worth3(p); return a < 33 ? 0 : Math.min(0.95, (v < 0.3 ? 0.45 : v < 1 ? 0.4 : v < 2 ? 0.15 : 0.05) * (a < 35 ? 0.7 : a < 37 ? 1.1 : a < 39 ? 1.6 : 2.4)); };
+  const quits = (p) => { const a = ageNext(p), v = worth3(p) / crOf(p); return a < 33 ? 0 : Math.min(0.95, (v < 0.3 ? 0.45 : v < 1 ? 0.4 : v < 2 ? 0.15 : 0.05) * (a < 35 ? 0.7 : a < 37 ? 1.1 : a < 39 ? 1.6 : 2.4)); };
   /* Summer moves of yours (g.sm): trades and buyouts. Picks and unsigned prospects
      change hands in the list of owners; players on contracts move between next
      season's rosters in mktTeams, so nothing the other teams had already decided
@@ -2443,7 +2589,7 @@
     const own = D.picks.filter((r) => r.year === y1 && r.round === 1).reduce((acc, r) => { const o = W.pickOwner[pickKey(r)] || r.owner; if (!acc[r.original] || r.prob > acc[r.original].prob) acc[r.original] = { owner: o, prob: r.prob }; return acc; }, {});
     const mine = Object.entries(own).filter(([, v]) => v.owner === t).map(([orig]) => ({ orig, slot: d.slot[names.indexOf(orig)] })).sort((x, y) => x.slot - y.slot);
       // this season's rookies had no earlier record to rate them on, so they're rated on their forecast
-    const next = (p) => { if (full && (p.rp == null || (YR() === 2026 && p.cgp < 82))) return Math.max(RP0[p.grp] + RP1[p.grp] * (p.s[1] || 0), p.rp || -4);  const cur = (p.s[0] || 0) / Math.max(0.2, 1 - played), f = Math.min(1.6, Math.max(0.3, ((p.s[1] || 0) + 1) / (cur + 1))); return (p.rp || 0) * f; };
+    const next = (p) => { if (full && (p.rp == null || (YR() === 2026 && p.cgp < 82))) return Math.max(RP0[p.grp] * crOf(p) + RP1[p.grp] * (p.s[1] || 0), p.rp || -4);  const cur = (p.s[0] || 0) / Math.max(0.2, 1 - played), f = Math.min(1.6, Math.max(0.3, ((p.s[1] || 0) + 1) / (cur + 1))); return (p.rp || 0) * f; };
     // a traded player's cap hit, less what his old team keeps paying to the end of that contract; plus buyouts and salary already kept on players dealt before the game
     const keepsN = (a) => Object.entries(W.retained).reduce((acc, [id, r]) => { const p = PBY[id]; return acc + (r.by === a && p.exp > y1 ? p.aav * r.pct / 100 : 0); }, full ? deadIn(a, y1) + (((D.owed || {})[a] || {})[y1] || 0) : 0);
     const hitN = (p) => (p.ext && p.exp <= y1 ? p.ext[0] : p.aav != null ? p.aav * (1 - (W.retained[p.id] ? W.retained[p.id].pct / 100 : 0)) : Math.max(minN, 0.93 * (p.fair || minN)));
@@ -2639,18 +2785,18 @@
     return out;
   }
   function develop(p, s, age, seed, form) {
-    const v = ((s[0] || 0) + (s[1] || 0) + (s[2] || 0)) / 3;
+    const v = ((s[0] || 0) + (s[1] || 0) + (s[2] || 0)) / 3 / crOf(p);
     if (!(v > 0.004)) return 1;
     let cv;
-    if (p.cgp < 82 && age < 25) cv = Math.sqrt(Math.pow(1 + Math.pow(spreadOf(s.slice(0, 10).reduce((a, x) => a + x, 0)) * (p.spread || 1), 2), SETTLES.find(([a]) => age < a)[1]) - 1);
+    if (p.cgp < 82 && age < 25) cv = Math.sqrt(Math.pow(1 + Math.pow(spreadOf(s.slice(0, 10).reduce((a, x) => a + x, 0) / crOf(p)) * (p.spread || 1), 2), SETTLES.find(([a]) => age < a)[1]) - 1);
     else cv = Math.min(1.05, (age < 23 ? 0.72 : age < 26 ? 0.62 : 0.53) * Math.sqrt(v + 0.05)) / v;
     const rnd = mulberry32(hash32(`dev|${seed}|${p.id}`)); rnd();
     const k = 1 / (cv * cv);
     if (form && D.rv >= 3) {                      // same spread of outcomes, but a good season points to the upper end of it
       const M = 25, l = [...Array(M)].map(() => gammaDraw(k, rnd)).sort((a, b) => a - b), rho = (form.zs != null ? 0.9 : FORM[p.grp]) * Math.sqrt(Math.min(1, form.gp / 60)), e = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-      return Math.min(l[Math.min(M - 1, Math.floor(ncdf(rho * (form.zs != null ? form.zs : form.z) + Math.sqrt(1 - rho * rho) * e) * M))] / k, Math.max(1, 15 / Math.max(...s)));
+      return Math.min(l[Math.min(M - 1, Math.floor(ncdf(rho * (form.zs != null ? form.zs : form.z) + Math.sqrt(1 - rho * rho) * e) * M))] / k, Math.max(1, 15 * crOf(p) / Math.max(...s)));
     }
-    return Math.min(gammaDraw(k, rnd) / k, Math.max(1, 15 / Math.max(...s)));         // nobody projects past about 15 a season (the best today: 14)
+    return Math.min(gammaDraw(k, rnd) / k, Math.max(1, 15 * crOf(p) / Math.max(...s)));         // nobody projects past about 15 a season (the best today: 14)
   }
   // chance that a gamma-spread total beats x (for the odds shown at the draft)
   function beats(x, mean, cv) {
@@ -3193,6 +3339,9 @@
   const goneTo = (S, p) => { const l = D.teams.map((x) => x.team).filter((a) => a !== S.t); return l[hash32(`lost|${S.g.seed}|${p.id}`) % l.length]; };      // where a prospect you didn't sign ends up
   function nextWorld(S, M, C, flat) {                // flat: as things stand this summer, before anyone develops (the summer trade builder)
     const W = S.W, d = S.R.detail, names = S.R.names, y1 = S.y1, kc = PL.meta.contracts || {}, k = kc.k_share || 0.023, now = nowOf(), older = MID() ? (D.rv >= 3 ? 0.78 : 0.85) : 1, at = {}, deal = {}, retired = [];
+    // games begun before the goalie weight (December 19, 2026) take it from their next summer: goalies' projections and
+    // strength count 0.3, prices stay what the market pays (see GC)
+    const gcv = D.rv >= 4 && GC() === 1 ? 0.3 : 1, gcN = GC() * gcv;
     // salary your team or others still owe on players traded with money kept, after next season
     const owed = {}, owe = (a, y, v) => { (owed[a] = owed[a] || {})[y] = (owed[a][y] || 0) + v; };
     const disc = (v) => v.reduce((a, x, n) => a + (x || 0) * Math.pow(0.9, n), 0), kf = kc.keep_fit, stayW = (v) => (kf ? Math.min(0.9, Math.max(0.3, 1 / (1 + Math.exp(-(kf.a + kf.b10 * v / 10))))) : 0.5);
@@ -3204,7 +3353,7 @@
       const here = at[p.id], sg = W.signed[p.id], loose = !here && !flat && out.has(p.id), age = Math.round((p.age + older) * 10) / 10, s0 = p.s.slice(1), soon = ((s0[0] || 0) + (s0[1] || 0) + (s0[2] || 0)) / 3;
       const kid = !here && !sg && p.status !== "roster" && p.status !== "fa" && !p.farm && p.cgp < 82 && age < 25 && !(age >= 22 && soon < 0.08);
       if (!here && !kid && !loose) { if (p.cgp >= 600 && age >= 33) retired.push(p); return; }                              // no contract: retired, or playing in another league
-      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? (D.rv >= 5 ? 0.7 * pgOf(S.g, p.id, stopDays().length + 1) / RP1[p.grp] : carryOf(S.g, p, stopDays().length + 1)) : 0, s = s0.length ? s0.map((v, n) => Math.max(0, v * f + keep * Math.pow(0.9, n))) : [0], q = { ...p };
+      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? (D.rv >= 5 ? 0.7 * pgOf(S.g, p.id, stopDays().length + 1) / RP1[p.grp] : carryOf(S.g, p, stopDays().length + 1)) : 0, gk = p.grp === "G" ? gcv : 1, s = s0.length ? s0.map((v, n) => Math.max(0, (v * f + keep * Math.pow(0.9, n)) * gk)) : [0], q = { ...p };
       TRIM.forEach((x) => delete q[x]);
       if (!q.hand) { const u = mulberry32(hash32("hand|" + p.id)); u(); const v = u(); q.hand = p.pos === "G" ? (v < 0.9 ? "L" : "R") : p.pos === "D" || p.pos === "C" ? (v < 0.6 ? "L" : "R") : v < 0.78 ? p.pos : p.pos === "L" ? "R" : "L"; if ((p.pos === "L" || p.pos === "R") && q.hand !== p.pos) q.alt = q.hand; }
       if (kid && !flat && q.aav == null && !q.sgd) {              // signed by you, or by the teams whose rights were running out; or gone to another team
@@ -3214,12 +3363,12 @@
       const gx = rateOf(p), gain = grow(p, soon * f) / grow(p, soon), hs = (p.hs || []).concat(lines[p.id] ? [lines[p.id]] : []);
       Object.assign(q, { gx: [Math.round(gx.g * gain * 10) / 10, Math.round(gx.a * gain * 10) / 10, gx.pp, gx.pk], hs: hs.length ? hs.slice(-8) : undefined, ls: undefined });
       Object.assign(q, { team: loose ? "" : here ? here.t : W.teamOf[p.id] || p.team, ...(S.lost.has(p.id) ? { team: goneTo(S, p) } : {}), last_team: loose ? W.teamOf[p.id] || p.team : undefined, status: loose ? "fa" : here && here.up ? "roster" : here ? "other" : "prospect", farm: !!here && !here.up, age, gp: here && here.up ? 82 : 0, cgp: p.cgp + (here ? (here.up ? 60 : 20) : 0), s, pvalue: disc(s), dv: Math.round((soon * (f - 1) + keep * 0.9) * 100) / 100, da: MID() ? undefined : Math.round((soon - ((p.s[0] || 0) + (p.s[1] || 0) + (p.s[2] || 0)) / 3) * 100) / 100, fm: form[p.id] ? [form[p.id].got, form[p.id].ex, Math.round(form[p.id].z * 10) / 10] : undefined, next_aav: null, rp: null });
-      const fair = (n) => fairPctAt({ s: [0].concat(s), grp: p.grp, age }, n + 1);
+      const fair = (n) => fairPctAt({ s: [0].concat(s), grp: p.grp, age, gc: gcN }, n + 1);
       if (loose) {
-        q.rp = Math.max(-4, S.next(p) + RP1[p.grp] * (s[0] - (s0[0] || 0)));
+        q.rp = Math.max(-4, S.next(p) * gk + RP1[p.grp] * (s[0] - (s0[0] || 0) * gk));
         Object.assign(q, { aav: null, aav_est: false, elc: false, yl: 0, exp: null, ext: null, fa: "UFA", cs: [], ctlf: 1, fair: fair(0) * capIn(y1) });
       } else if (here) {
-        q.rp = Math.max(-4, S.next(p) + RP1[p.grp] * (s[0] - (s0[0] || 0)));
+        q.rp = Math.max(-4, S.next(p) * gk + RP1[p.grp] * (s[0] - (s0[0] || 0) * gk));
         let nd = deal[p.id];
         if (!nd && sg) { const aav = sg.y > 1 ? sg.aav : S.stayAsk(p); nd = { aav, y: sg.y > 1 ? sg.y - 1 : termFor(aav, ageNext(p), S), elc: !!sg.el && sg.y > 1 }; }
         if (!nd && here.y) nd = { aav: here.hit, y: here.y, elc: here.rook };
@@ -3263,10 +3412,10 @@
       const done = new Set(S.draft.map((x) => `${y1}-${x.round}-${x.orig}`));
       S.draft.order.forEach((o) => { const key = `${y1}-${o.round}-${o.orig}`; if (!done.has(key)) picks.push({ year: y1, round: o.round, original: o.orig, owner: o.team, prob: 1, value: D.curve[Math.min(224, o.no) - 1].trade[0], avg_overall: o.no, traded: o.team !== o.orig, note: "", no: o.no }); });
     }
-    const d2 = { ...D, rv: D.rv >= 4 && !flat ? 6 : D.rv, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
+    const d2 = { ...D, rv: D.rv >= 4 && !flat ? 7 : D.rv, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
       teams: D.teams.map((x) => ({ ...x, gp: 0, w: 0, l: 0, otl: 0, pts: 0, gf: 0, ga: 0 })) };
     const tst = Object.fromEntries(Object.entries(str).map(([a, v]) => [a, { roster_gd82: v - mean }]));
-    const pl2 = { meta: { ...PL.meta, season_share_played: 0 }, players };
+    const pl2 = { meta: { ...PL.meta, season_share_played: 0, ...(gcv !== 1 ? { goalie_credit: gcN } : {}) }, players };
     if (flat) {                                     // no season to simulate: team types from roster strength alone
       const v = Object.values(str), sd = Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / v.length) || 1;
       d2.teams.forEach((x) => { x.playoff_prob = 1 / (1 + Math.exp(-1.5 * (str[x.team] - mean) / sd)); });
@@ -3352,7 +3501,7 @@
   function targetsFor(X, W, V, gap, odds, room) {
     const t = X.team, L = V.L[t], slots = { top6: L.F[0].concat(L.F[1]), bot6: L.F[2].concat(L.F[3]), top4: L.D[0].concat(L.D[1]), pair3: L.D[2], g: [L.G[0]] }[gap.k], worst = Math.min(...slots.map((id) => (id ? rpOf(PBY[id]) : 0)));
     const hurtSet = outAt(X, gmNow(X).pos), stars = {}; D.teams.forEach((x) => { stars[x.team] = new Set(rosterIn(W, x.team).sort((a, b) => b.pvalue - a.pvalue).slice(0, 2).map((p) => p.id)); });
-    return PL.players.filter((p) => { const a = W.teamOf[p.id] || p.team; return p.status === "roster" && !hurtSet.has(p.id) && p.grp === gap.grp && a !== t && stars[a] && !stars[a].has(p.id) && !icon(p, a) && !kid(p) && p.aav != null && rpOf(p) > worst + (gap.grp === "G" ? 1.5 : 1); })
+    return PL.players.filter((p) => { const a = W.teamOf[p.id] || p.team; return p.status === "roster" && !hurtSet.has(p.id) && p.grp === gap.grp && a !== t && stars[a] && !stars[a].has(p.id) && !icon(p, a) && !kid(p) && p.aav != null && rpOf(p) > worst + (gap.grp === "G" ? 1.5 * GC() : 1); })
       .map((p) => { const a = W.teamOf[p.id] || p.team, gain = rpOf(p) - worst, left = seasonsAfter(p), o = odds[a]; return { p, a, gain, left, s: Math.min(gain, gap.k === "bot6" || gap.k === "pair3" ? 4 : 12) - 0.16 * Math.max(0, p.value) + (o <= 0.25 ? 2 : o <= 0.5 ? 0.6 : -2.5) + (left === 0 ? 1 : 0) - (p.aav > room + 2 ? 2.5 : 0) }; })
       .sort((x, y) => y.s - x.s).slice(0, 4);
   }
@@ -4989,23 +5138,80 @@
       <p class="small">The 12 forwards, 6 defencemen and 2 goalies with the most expected goal impact this season (goals per 82 games, the "roster strength" used for playoff odds) whose cap hits add up to no more than ${money(pt.cap)}, keeping 3 more roster spots at the league minimum. Only players with a confirmed cap hit are eligible (${pt.pool} players). Cap used: <b>${money(pt.cap_used)}</b>. Expected impact: <b>+${fmt1(pt.rp_sum)}</b> goals per 82 from these 20 players (backup goalie counted 40%).</p>
       <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Cap hit</th><th title="Expected goal impact this season, goals per 82">Impact</th></tr></thead>
       <tbody><tr><td class="l" colspan="3"><b>Forwards</b></td></tr>${unitRow(pt.F)}<tr><td class="l" colspan="3"><b>Defence</b></td></tr>${unitRow(pt.D)}<tr><td class="l" colspan="3"><b>Goalies</b> (starter, then backup)</td></tr>${unitRow(pt.G)}</tbody></table></div>` : "";
-    const gapTable = (rows, grp) => `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th title="Rank in points per 82 games over this season and last">Points rank</th><th title="Rank in expected goal impact this season">Impact rank</th></tr></thead><tbody>
-      ${rows.map(([id, a, v]) => `<tr><td class="l">${link(id)}</td><td class="num">${ordinal(a)}</td><td class="num">${ordinal(v)}</td></tr>`).join("")}</tbody></table></div>`;
+    const WHY = {}, why = (key, text) => { WHY[key] = text; return ` class="click" data-why="${key}" title="Tap for why"`; };
+    const gapTable = (rows, grp, dir) => `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th title="Rank in points per 82 games over this season and last">Points rank</th><th title="Rank in expected goal impact this season">Impact rank</th></tr></thead><tbody>
+      ${rows.map(([id, a, v]) => `<tr${PBY[id] ? why(`b${dir}${id}`, whyText(PBY[id], dir)) : ""}><td class="l">${link(id)}</td><td class="num">${ordinal(a)}</td><td class="num">${ordinal(v)}</td></tr>`).join("")}</tbody></table></div>`;
     const bs = m.box_score || {};
     const gaps = ["F", "D"].filter((g) => bs[g]).map((g) => `<h3>${g === "F" ? "Forwards" : "Defencemen"} (${bs[g].n} regulars)</h3>
-      <div class="grid2"><div><h4>Overrated by the box score</h4>${gapTable(bs[g].over, g)}</div><div><h4>Underrated by the box score</h4>${gapTable(bs[g].under, g)}</div></div>`).join("");
+      <div class="grid2"><div><h4>Overrated by the box score</h4>${gapTable(bs[g].over, g, -1)}</div><div><h4>Underrated by the box score</h4>${gapTable(bs[g].under, g, 1)}</div></div>`).join("");
+    // goalies: the box score (goals against average) against goals saved above what the shots they faced usually produce
+    const C = sigCtx(), gl = C.pop.G.filter((x) => x.gaa != null), hasX = gl.filter((x) => x.xga && x.xga[2] >= 150).length >= 20;
+    const gq = (x) => (hasX ? (x.xga && x.xga[2] >= 150 ? x.xga[0] - x.xga[1] : null) : x.sv), glx = gl.filter((x) => gq(x) != null);
+    const gaaR = new Map(glx.slice().sort((a, b) => a.gaa - b.gaa).map((x, i) => [x.id, i + 1])), qR = new Map(glx.slice().sort((a, b) => gq(b) - gq(a)).map((x, i) => [x.id, i + 1]));
+    const gOver = glx.filter((x) => gaaR.get(x.id) <= 15 && qR.get(x.id) - gaaR.get(x.id) >= 10).sort((a, b) => (qR.get(b.id) - gaaR.get(b.id)) - (qR.get(a.id) - gaaR.get(a.id))).slice(0, 6);
+    const gUnder = glx.filter((x) => qR.get(x.id) <= 15 && gaaR.get(x.id) - qR.get(x.id) >= 10).sort((a, b) => (gaaR.get(b.id) - qR.get(b.id)) - (gaaR.get(a.id) - qR.get(a.id))).slice(0, 6);
+    const qTxt = (x) => (hasX ? `${gq(x) >= 0 ? "+" : "−"}${Math.abs(gq(x)).toFixed(1)}` : sv3x(x.sv));
+    const gTable = (l, dir) => (l.length ? `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Goalie</th><th title="Goals against average this season, and its rank">GAA</th><th title="${hasX ? "Goals saved above what an average goalie would allow on the same shots, and its rank" : "Save % this season, and its rank"}">${hasX ? "Saved above expected" : "Save %"}</th></tr></thead><tbody>
+      ${l.map((x) => `<tr${why(`g${dir}${x.id}`, gWhy(x, dir))}><td class="l">${link(x.id)}</td><td class="num">${x.gaa.toFixed(2)} <span class="muted small">${ordinal(gaaR.get(x.id))}</span></td><td class="num">${qTxt(x)} <span class="muted small">${ordinal(qR.get(x.id))}</span></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">None this season.</p>`);
+    const gWhy = (x, dir) => {
+      const T = TST && TST[x.team], tl = TST ? Object.values(TST).filter((t) => t.sapg) : [], sr = T && T.sapg ? tl.filter((t) => t.sapg < T.sapg).length + 1 : null;
+      const lead = `His ${x.gaa.toFixed(2)} goals against average is ${ordinal(gaaR.get(x.id))} of ${glx.length}, but his ${hasX ? `goals saved above expected (${qTxt(x)})` : `save % (${qTxt(x)})`} is ${ordinal(qR.get(x.id))}.`;
+      const shots = sr ? ` His team allows ${T.sapg.toFixed(1)} shots a game, the ${sr === 1 ? "fewest" : sr === tl.length ? "most" : `${ordinal(dir < 0 ? sr : tl.length - sr + 1)} ${dir < 0 ? "fewest" : "most"}`} in the league${dir < 0 ? sr <= 10 ? ", which keeps his goals against down." : "." : sr >= tl.length - 9 ? ", which pushes his goals against up." : "."}` : "";
+      const rest = signalsOf(x).filter((y) => ["gsax", "shots", "rec", "sv", "luck"].includes(y.k) && (y.side === dir || y.side === 0)).sort((a, b) => b.s - a.s).slice(0, 2).map((y) => " " + y.t).join("");
+      return lead + shots + rest;
+    };
+    const goalies = glx.length >= 20 ? `<h3>Goalies (${glx.length} with ${C.q}+ games)</h3>
+      <p class="small">Goals against average and wins depend on the team in front of a goalie. ${hasX ? "Goals saved above expected compares the goals he allowed with what an average goalie would allow on the same shots, from where and how each was shot (the site's expected-goals model, all situations)." : "Save % is a fairer test until the site's shot data for goalies is in (it comes with the weekly shot-quality update)."} Overrated: a good goals against average, but ${hasX ? "few goals saved above expected" : "an ordinary save %"}. Underrated: the reverse.</p>
+      <div class="grid2"><div><h4>Overrated by the box score</h4>${gTable(gOver, -1)}</div><div><h4>Underrated by the box score</h4>${gTable(gUnder, 1)}</div></div>` : "";
+    // teams: record against how they've played, and luck
+    const TS2 = D.teams.filter((t) => TST && TST[t.team] && TST[t.team].gp >= 10).map((t) => {
+      const x = TST[t.team], gp = x.gp, sh = x.sfpg ? x.gf / (x.sfpg * gp) : null, sv = x.sapg ? 1 - x.ga / (x.sapg * gp) : null, x5 = x.xg && x.xg[0] + x.xg[1] > 0 ? x.xg[0] / (x.xg[0] + x.xg[1]) : null;
+      return { a: t.team, name: team(t.team).name, x, gp, ptpct: x.ptpct, sh, sv, pdo: sh != null && sv != null ? (sh + sv) * 100 : null, x5, rs: x.roster_gd82, luck: x.xpts != null ? x.pts - x.xpts : null };
+    });
+    const by = (l, k, desc = true) => new Map(l.filter((r) => r[k] != null).slice().sort((a, b) => (desc ? b[k] - a[k] : a[k] - b[k])).map((r, i) => [r.a, i + 1]));
+    const useX = TS2.filter((r) => r.x5 != null).length >= 30, qk = useX ? "x5" : "rs", ptR = by(TS2, "ptpct"), qkR = by(TS2, qk), lgSh = TS2.reduce((a, r) => a + r.x.gf, 0) / Math.max(1, TS2.reduce((a, r) => a + (r.x.sfpg || 0) * r.gp, 0)), lgSv = 1 - TS2.reduce((a, r) => a + r.x.ga, 0) / Math.max(1, TS2.reduce((a, r) => a + (r.x.sapg || 0) * r.gp, 0));
+    const qLabel = useX ? "share of expected goals at 5-on-5" : "roster strength", qVal = (r) => (useX ? pct(r.x5, 1) : `${r.rs > 0 ? "+" : ""}${Math.round(r.rs)}`);
+    const pdoTxt = (r) => (r.pdo == null ? "" : ` Their shooting (${pct(r.sh, 1)}) and save % (${sv3x(r.sv)}) add up to ${r.pdo.toFixed(1)}, against a league average of ${((lgSh + lgSv) * 100).toFixed(1)}; numbers far from it tend to drift back.`);
+    const luckTxt = (r) => (r.luck == null ? "" : Math.abs(r.luck) < 2.5 ? "" : ` They have ${Math.abs(Math.round(r.luck))} point${Math.abs(Math.round(r.luck)) === 1 ? "" : "s"} ${r.luck > 0 ? "more" : "fewer"} than teams with their goal differential (${r.x.gd > 0 ? "+" : ""}${r.x.gd} in ${r.gp} games) usually get${r.x.sow != null ? `, and they're ${r.x.sow}-${r.x.sol} in shootouts` : ""}.`);
+    const tOver = TS2.filter((r) => qkR.get(r.a) - ptR.get(r.a) >= 8 && ptR.get(r.a) <= 20).sort((a, b) => (qkR.get(b.a) - ptR.get(b.a)) - (qkR.get(a.a) - ptR.get(a.a))).slice(0, 5);
+    const tUnder = TS2.filter((r) => ptR.get(r.a) - qkR.get(r.a) >= 8 && qkR.get(r.a) <= 20).sort((a, b) => (ptR.get(b.a) - qkR.get(b.a)) - (ptR.get(a.a) - qkR.get(a.a))).slice(0, 5);
+    const tWhy = (r, dir) => `The ${esc(r.name)} are ${ordinal(ptR.get(r.a))} in points percentage (${pct(r.ptpct, 1)}) but ${ordinal(qkR.get(r.a))} in ${qLabel} (${qVal(r)}): ${dir < 0 ? "winning more than their play suggests." : "playing better than their record."}${pdoTxt(r)}${luckTxt(r)}`;
+    const tLink = (r) => `<a href="#/team/${r.a}">${esc(r.name)}</a>`;
+    const tTable = (l, dir) => (l.length ? `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Team</th><th title="Points percentage, and its rank">Points %</th><th title="${useX ? "Share of the expected goals at 5-on-5 (shot quality from the site's model), and its rank" : "Expected goal differential per 82 from the roster, and its rank"}">${useX ? "xG share" : "Roster"}</th></tr></thead><tbody>
+      ${l.map((r) => `<tr${why(`t${dir}${r.a}`, tWhy(r, dir))}><td class="l">${tLink(r)}</td><td class="num">${pct(r.ptpct, 1)} <span class="muted small">${ordinal(ptR.get(r.a))}</span></td><td class="num">${qVal(r)} <span class="muted small">${ordinal(qkR.get(r.a))}</span></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">None by much this season.</p>`);
+    const teamsOU = TS2.length >= 30 ? `<h3>Teams</h3><p class="small">Points percentage against ${useX ? "each team's share of the expected goals at 5-on-5 (where and how the shots came from, both ways)" : "roster strength (what each roster is expected to do, from player projections and shot quality)"}, the better guide to what comes next. Lists show teams eight or more places apart.</p>
+      <div class="grid2"><div><h4>Record better than their play</h4>${tTable(tOver, -1)}</div><div><h4>Play better than their record</h4>${tTable(tUnder, 1)}</div></div>` : "";
+    const lucky = TS2.filter((r) => r.luck != null).sort((a, b) => b.luck - a.luck), lt = (l, dir) => `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Team</th><th>Pts</th><th title="Points teams with this goal differential usually have after this many games">Usual</th><th title="Shooting % plus save %, times 100 (league average shown below)">PDO</th></tr></thead><tbody>
+      ${l.map((r) => `<tr${why(`l${dir}${r.a}`, `${luckTxt(r).trim() || "Close to what their goal differential usually earns."}${pdoTxt(r)}`)}><td class="l">${tLink(r)}</td><td class="num"><b>${r.x.pts}</b></td><td class="num">${Math.round(r.x.xpts)} <span class="muted small">${r.luck > 0 ? "+" : "−"}${Math.abs(r.luck).toFixed(0)}</span></td><td class="num">${r.pdo != null ? r.pdo.toFixed(1) : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+    const shooters = PL.players.filter((x) => x.status === "roster" && x.grp !== "G" && x.sog >= 40).map((x) => { const lk = shotLuck(x); return lk ? { p: x, ex: lk[0], usual: lk[1], d: x.g - lk[0] } : null; }).filter(Boolean);
+    const st = (l) => `<div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th title="Goals and shots this season">G / shots</th><th title="Shooting % this season, then his usual (career, pulled toward the league's rate)">Sh% (usual)</th><th title="Goals against what his shots usually bring">Diff</th></tr></thead><tbody>
+      ${l.map((r) => `<tr${why(`s${r.p.id}`, whyText(r.p, 0))}><td class="l">${link(r.p.id)}</td><td class="num">${r.p.g} / ${r.p.sog}</td><td class="num">${pct(r.p.g / r.p.sog, 1)} <span class="muted small">(${pct(r.usual, 1)})</span></td><td class="num">${r.d > 0 ? "+" : "−"}${Math.abs(r.d).toFixed(1)}</td></tr>`).join("")}</tbody></table></div>`;
+    const luckS = lucky.length >= 30 ? `<h2>Lucky and unlucky</h2>
+      <p class="small">Teams: points against what their goal differential usually earns over the same games (fit on ${TLK ? `${TLK.n} team-seasons since ${seasonLabel(Math.floor(TLK.seasons[0] / 10000))}` : "every season since 2005–06"}; one point of goal differential a game is worth about ${TLK ? TLK.b.toFixed(2) : "0.34"} points a game). The gap is mostly one-goal games, overtime and shootouts, which even out. PDO adds a team's shooting % and save %: far from the league average (${((lgSh + lgSv) * 100).toFixed(1)}) it usually drifts back.</p>
+      <div class="grid2"><div><h4>Luckiest teams</h4>${lt(lucky.slice(0, 5), 1)}</div><div><h4>Unluckiest teams</h4>${lt(lucky.slice(-5).reverse(), -1)}</div></div>
+      ${shooters.length >= 50 ? `<h3>Shooters running hot and cold</h3><p class="small">Goals against what each player's shots usually bring: his career shooting % before this season, pulled toward the league's rate as if he'd taken 300 more shots at it (so a short career doesn't count for too much). Players with 40+ shots.</p>
+      <div class="grid2"><div><h4>Hot</h4>${st(shooters.slice().sort((a, b) => b.d - a.d).slice(0, 8))}</div><div><h4>Cold</h4>${st(shooters.slice().sort((a, b) => a.d - b.d).slice(0, 8))}</div></div>` : ""}` : "";
     const bo = PL.players.filter((p) => p.bo && p.bo[2] > 0 && p.status === "roster").sort((a, b) => b.bo[2] - a.bo[2]).slice(0, 15);
     const buy = bo.length ? `<h2>Buyout candidates (summer 2027)</h2>
       <p class="small">Contracts where buying the player out after this season is worth more than keeping him: the buyout's cap charges cost less in value than what he's expected to give on that contract. A buyout costs two-thirds of the remaining salary (one-third under age 26), spread over twice the remaining years. Assumes the salary is flat at the cap hit; signing bonuses and actual salary by year can change the real figures.</p>
       <div class="tablewrap"><table data-noenh><thead><tr><th class="l">Player</th><th>Cap hit</th><th>Buyout charge</th><th>Saves now</th><th title="Trade value gained by buying him out instead of keeping him">Gain</th></tr></thead><tbody>
       ${bo.map((p) => `<tr><td class="l">${link(p.id)}</td><td class="num">${money(p.aav)}</td><td class="num">${money(p.bo[0])} × ${p.bo[1]}</td><td class="num">${money(p.bo[3])}/yr</td><td class="num">+${fmt1(p.bo[2])}</td></tr>`).join("")}</tbody></table></div>` : "";
     app.innerHTML = `<h1>Insights</h1>
-      <p class="lede">Where the numbers disagree with the box score and the market, the best team money can buy under the cap, and contracts worth buying out.</p>
+      <p class="lede">Where the numbers disagree with the box score and the standings, who's been lucky, the best team money can buy under the cap, and contracts worth buying out.</p>
       ${perfect}
       <h2>Overrated and underrated by the box score</h2>
-      <p class="small">Points per 82 games over this season and last against expected goal impact this season (the site's player projections plus 5-on-5 shot quality, the same numbers used for playoff odds). Overrated: scores like a top player, but his team doesn't do better with him than his points suggest (often power-play points or poor defence). Underrated: few points, but his team outscores opponents with him. Lists show players near the top of one ranking.</p>
+      <p class="small">Points per 82 games over this season and last against expected goal impact this season (the site's player projections plus 5-on-5 shot quality, the same numbers used for playoff odds). Overrated: scores like a top player, but his team doesn't do better with him than his points suggest (often power-play points or poor defence). Underrated: few points, but his team outscores opponents with him. Lists show players near the top of one ranking. <b>Tap a row for why.</b></p>
       ${gaps}
+      ${goalies}
+      ${teamsOU}
+      ${luckS}
       ${buy}`;
+    app.querySelectorAll("[data-why]").forEach((tr) => tr.onclick = (e) => {
+      if (e.target.closest("a")) return;
+      const nx = tr.nextElementSibling;
+      if (nx && nx.classList.contains("whyrow")) { nx.remove(); tr.classList.remove("open"); return; }
+      const r = document.createElement("tr"); r.className = "whyrow"; r.innerHTML = `<td colspan="${tr.children.length}">${WHY[tr.dataset.why]}</td>`; tr.after(r); tr.classList.add("open");
+    });
   }
 
   function renderFA() {
@@ -5054,7 +5260,8 @@
       <p>The site computes point shares for every NHL player-season since 2000–01 from the NHL's own stats, following Hockey-Reference's published method. Checked against Hockey-Reference's career totals for 1,475 retired players, the two match closely (correlation 0.9997 or better for forwards, defencemen and goalies). Goalies are handled differently, because point shares give them only 2 of 7 shares of the credit for goals prevented and pay them mostly for games played. A goalie's value is <b>goals saved above a call-up goalie</b> (shots faced × how much better his save % is than a call-up's), converted to standings points at the league's goals per point.</p>
       <h2>2. Player values</h2>
       <p>Each NHL player's future seasons are projected from his last three seasons (this one included, weighted by games so far; recent seasons count more) and his age, fit on every NHL player-season from 2002–03 to 2024–25. It predicts what really happened next, including injuries, decline and players leaving the NHL. On seasons it wasn't fit on, projected 10-year totals correlated about 0.79 with what skaters actually produced (about 0.56 for goalies).</p>
-      <p><b>Goalies</b> are projected in two parts. <b>Quality:</b> save % above league average over his last four seasons (recent ones weigh more), pulled toward average by the amount that best predicted the next season's save % for every goalie since 2000. Then it's adjusted for age, since goalies slip a little each year after about 30. <b>Workload:</b> shots he'll face each future season, from his recent shots, quality and age (zero once he's out of the NHL). Goalie save % is the hardest number in hockey to predict, so goalie values are less certain than skaters'. Young starters rank high because they have many seasons ahead.</p>
+      <p><b>Goalies</b> are projected in two parts. <b>Quality:</b> save % above league average over his last four seasons (recent ones weigh more), pulled toward average by the amount that best predicted the next season's save % for every goalie since 2000. Then it's adjusted for age, since goalies slip a little each year after about 30. <b>Workload:</b> shots he'll face each future season, from his recent shots, quality and age (zero once he's out of the NHL). Goalie save % is the hardest number in hockey to predict, so goalie values are less certain than skaters'. Young starters rank high among goalies because they have many seasons ahead.</p>
+      <p><b>How much a goalie counts next to a skater.</b> Tested the same way as shot quality (below): for every season from 2008–09 to 2025–26, both models refit on earlier seasons only, next season's projections added up by the games each player really played for each team (554 team-seasons), and team goal differential compared with the skaters' total and the goalies' total. Per projected point share, a goalie's projection predicted about a quarter as much goal differential as a skater's (0.23; somewhere between about 0 and 0.55 in 90% of resamples of whole seasons), and about a third (0.34–0.38) for goalies new to their team, which is what a trade creates. Counting goalies at 0.2–0.3 predicted team results best on seasons left out of the fit. Part of the reason is point shares themselves: they give most of a goalie's saves to the skaters in front of him (the goalie keeps 2/7), so the skaters' projections already carry them. So ${GC() < 1 ? `goalies' projected point shares count <b>${GC()}</b>` : "goalies' projected point shares will count 0.3"} in trade value and roster strength. Their fair cap hits are still what teams pay for goalies like them, so an expensive goalie's contract usually costs more than his play is worth. GM games begun before December 19, 2026 switch to this in their next summer.</p>
       <p><b>Prospects</b> (fewer than 82 NHL games) are valued by what past prospects like them went on to do: drafted skaters from 2005–2019, matched on draft slot, age, league and points per game in that league each season after their draft. League strength is learned from the data (a point per game in the NCAA is worth more than one in the OHL, for example). On drafts the model wasn't fit on, it predicted NHL results better than draft slot alone (correlation about 0.65 vs 0.44 for forwards, 0.52 vs 0.39 for defencemen). Goalie prospects, and skaters without a usable season, are valued from draft slot. Young players with some NHL games get a mix, weighted by games played.</p>
       <h2>3. Pick values</h2>
       <p>Each overall pick has a career value: the same log-quadratic curve as "When Losing Pays", re-fit counting only point shares above replacement on drafts 2000–2016. Careers still under way count what the player has produced so far, scaled up by the share of a career past draftees from his pick range produced in that many seasons. (Fit on 2000–2009 alone, the curve undershot what later picks from the 2005–2016 drafts actually produced in their first ten seasons by about a third; first overall picks matched it: 73 point shares above replacement in ten seasons against 64 expected, well within the spread of a 12-player sample.) Its trade value spreads that career over the seasons after the draft the way past careers unfolded, then applies the 10%-per-season discount. It also counts the entry-level deal the pick will sign: a drafted player's first pro seasons come at the entry-level maximum, which is worth as much as any other cheap contract (see Contracts in trade value). A 2027 #1 pick is worth about ${fmt1(D.curve[0].trade[0])} in trade value; a 2027 #32 pick about ${fmt1(D.curve[31].trade[0])}.</p>
@@ -5063,6 +5270,7 @@
       <p>A trade is graded for each team by comparing the value it gets with the value it gives. Teams value time differently, so each side uses a team type:</p>
       <ul>${Object.values(MODES).map((m) => `<li><b>${m.label}:</b> ${m.desc}.</li>`).join("")}</ul>
       <p>The site picks a type from playoff odds (win now above 60%, rebuilding below 25%, balanced otherwise), and you can change it in the trade builder. <b>Quality over quantity:</b> on each side the best piece counts in full, the 2nd 80%, the 3rd 65%, the 4th 45%, the 5th 25%, the 6th 10% and the rest nothing, so several small pieces can't add up to a star. A grade is the difference divided by the bigger side plus 10 (the extra 10 keeps small trades from swinging to extreme grades): within ±5% is Fair (B), then Slight win/loss (B+/C) at 5%, Win/Loss (A/D) at 15%, and Big win/loss (A+/F) at 30%.</p>
+      <p><b>Trade finder.</b> It tries every package of up to three of each other team's most valuable pieces and keeps those both teams grade at least Fair in their own team type, closest to even first, then fewer pieces. You can ask for a kind of return: by default it shows the best offers with a player back, with picks and prospects back, and with both; "Help now" grades your side as a win-now team and needs a roster player back; "Build for later" grades it as a rebuilding team and takes only picks, prospects and players under 24; or a position.</p>
       <h2>5. Contracts and the cap</h2>
       <p>Every cap hit comes from one of five places, best first, and each player's page says which: (1) <b>checked by hand</b> (✓) against the team's announcement or a major outlet; (2) <b>team cap pages</b> at <a href="https://thestanleycap.com" target="_blank" rel="noopener">The Stanley Cap</a>, which also show salary another team keeps and buyouts (all 32 teams, read in December 2026); (3) the <b>team's own announcement</b>, found through the signings table in Wikipedia's team-season article, which also gives the term and whether the deal starts next season; (4) the player's <b>Wikipedia article</b> (linked to his NHL id through Wikidata), from the sentence describing his latest contract; (5) when only the term is known, an <b>estimate</b> (marked *) from his value. Entry-level deals with no figure stated use the entry-level maximum for the year signed (also marked *). A weekly check re-reads all sources, compares them, and adds more hand-checked contracts. Still not modeled: bonuses, injured reserve and buried contracts, so team cap space is an estimate.</p>
       <p><b>Cap flexibility.</b> Team pages and the Teams table show cap space this season and room under next season's cap. Space is not added to team value: a player's value already counts everything he's expected to produce, and space only turns into value when it's used (signing a free agent below his fair price, or taking a bad contract in exchange for picks). The trade builder checks that each side can fit the incoming cap hits.</p>
@@ -5103,6 +5311,9 @@
       <h2>8. Who owns each pick</h2>
       <p>Traded picks are moved to their current owner using public trade records as of ${new Date(D.ownership_as_of + "T12:00:00Z").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}. Conditional picks are settled inside each simulated season. Conditions modeled:</p>
       <ul>${D.conditions.map((c) => `<li class="small">${esc(c)}</li>`).join("")}</ul>
+      <h2>Write-ups, over and underrated, and luck</h2>
+      <p>The "What's going well, and what isn't" notes on player pages are written from his numbers, not by hand: scoring pace against regular players at his position and against his own last season, power-play share of his points, ice time and penalty killing, 5-on-5 shot quality, points against expected goal impact, faceoffs, shooting luck, age and the projections, and his contract against his fair cap hit. Goalies: goals saved above expected (from the site's expected-goals model, all situations), the difficulty of the shots they face, record against saves, and save % against what their last four seasons point to. Each note has a strength, and the strongest three of each kind are shown.</p>
+      <p><b>Shooting luck:</b> a player's goals against what his shots usually bring, his career shooting % before this season pulled toward the league's rate as if he'd taken 300 more shots at it. <b>Team luck:</b> points against what teams with the same goal differential have usually had over the same number of games (fit on every full season since 2005–06), and PDO, a team's shooting % plus save %. <b>Teams over and underrated:</b> points percentage against the share of expected goals at 5-on-5 (or roster strength until the shot data is in).</p>
       <h2>Limits</h2>
       <ul>
         <li>Trade value counts a player's whole expected future, not just the years his team controls him, and doesn't subtract salary; use the contract grade and fair cap hit for cost. Contract data comes from Wikipedia and can lag or miss recent signings.</li>
@@ -5213,7 +5424,7 @@
     else if (h.startsWith("#/gmtrade")) renderTrade();
     else if (h.startsWith("#/gm")) renderGM();
     else if (h.startsWith("#/trades")) renderRealTrades();
-    else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all" }; renderFinder(); }
+    else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all", want: FS.want || "mix3" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();
     else if (h.startsWith("#/standings")) renderStandings();
     else if (h.startsWith("#/chart")) renderChart();
@@ -5230,8 +5441,8 @@
     fetch("data/teams.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
     fetch("data/draft.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
   ]).then(([d, pl, tr, ln, ts, dr]) => {
-    DR = dr; D = d; D.stops = STOPS; D.rv = 6;
-    if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club]); PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null;
+    DR = dr; D = d; D.stops = STOPS; D.rv = 7;
+    if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club]); PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null; TLK = (ts && ts.luck) || null;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));
     const when = new Date(d.standings_as_of);

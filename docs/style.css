@@ -304,3 +304,10 @@ a.more { display: inline-block; }
 @media (max-width: 640px) {
   .tabs, .gmnav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); padding-right: 26px; }
 }
+
+/* Insights: tap a row for why; player write-ups */
+tr.click[data-why] td:first-child::after { content: " ›"; color: var(--muted, #888); }
+tr.click[data-why].open td:first-child::after { content: " ⌄"; }
+tr.whyrow td { white-space: normal; text-align: left; font-size: 13px; line-height: 1.45; padding: 6px 10px 10px; background: rgba(127,127,127,.07); }
+.about p { margin: 0 0 8px; line-height: 1.5; }
+.grid2 > div { min-width: 0; }
