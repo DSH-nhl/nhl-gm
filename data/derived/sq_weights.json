@@ -132,7 +132,7 @@
     "projection+def": 0.202,
     "projection+off+def": 0.223
    },
-   "share_better": 0.83,
+   "share_better": 0.829,
    "coef_projection_only": 2.289,
    "coef": {
     "projection": 1.631,
@@ -163,15 +163,15 @@
    },
    "keep_90ci": [
     0.553,
-    0.854
+    0.853
    ],
    "w_off_90ci": [
     0.423,
-    1.409
+    1.41
    ],
    "w_def_90ci": [
     0.193,
-    1.156
+    1.155
    ]
   },
   "4": {
@@ -190,7 +190,7 @@
     "projection+def": 0.169,
     "projection+off+def": 0.191
    },
-   "share_better": 0.934,
+   "share_better": 0.933,
    "coef_projection_only": 2.047,
    "coef": {
     "projection": 1.323,
@@ -198,7 +198,7 @@
     "def": 2.549
    },
    "keep": 0.646,
-   "w_off": 1.122,
+   "w_off": 1.123,
    "w_def": 1.245,
    "young_share_effect": [
     25.1,
@@ -224,7 +224,7 @@
     0.834
    ],
    "w_off_90ci": [
-    0.459,
+    0.46,
     2.033
    ],
    "w_def_90ci": [
