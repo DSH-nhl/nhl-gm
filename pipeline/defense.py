@@ -18,7 +18,11 @@ happens to shot quality while each skater is on the ice at 5-on-5:
 Writes data/derived/defense.json: the xG model, checks of it, and for each
 season and skater: 5-on-5 minutes, on-ice xG for and against, and offensive
 and defensive impact in expected goals per 60 minutes (defence: positive =
-fewer expected goals against than average).
+fewer expected goals against than average). Also, for each season, every
+goalie's expected goals against in all situations (unblocked shots with him
+in net, scaled so the league's expected goals add up to its real goals) next
+to the goals he allowed, and each team's expected goals for and against, at
+5-on-5 and in all situations.
 
 Runs in GitHub Actions:  python pipeline/defense.py 20232024,20242025,...
 """
@@ -294,10 +298,26 @@ def main():
         del five_all
         out["calibration"][str(s)] = round(scale, 4)
         stints, onice = [], {}
+        gx, tx = {}, {}                      # goalie -> [raw xG faced, goals, unblocked shots]; team -> [xgf5, xga5, raw xgf, raw xga, gf, ga]
         for gid in games[s]:
             g = fetch_game(gid)
             sh, segs = shots(g)
             home, away = g["home"], g["away"]
+            # every unblocked shot with a goalie in net, credited to the goalie (the last one seen
+            # in net for that team when the feed leaves it out)
+            inn = [r for r in sh if not r["en"]]
+            if inn:
+                pa = 1 / (1 + np.exp(-design([as_tuple(r) for r in inn]) @ b))
+                last = {}
+                for r, v in zip(inn, pa):
+                    dfn = away if r["home"] else home
+                    gk = r["goalie"] or last.get(dfn)
+                    if r["goalie"]:
+                        last[dfn] = r["goalie"]
+                    if gk:
+                        o = gx.setdefault(gk, [0.0, 0, 0]); o[0] += float(v); o[1] += int(r["goal"]); o[2] += 1
+                    for tm, k in ((home if r["home"] else away, 0), (dfn, 1)):
+                        o = tx.setdefault(tm, [0.0, 0.0, 0.0, 0.0, 0, 0]); o[2 + k] += float(v); o[4 + k] += int(r["goal"])
             xg_seg = {}
             five = [r for r in sh if r["seg"] is not None and r["own"] == 5 and r["opp"] == 5 and not r["en"]]
             if five:
@@ -305,6 +325,7 @@ def main():
                 for r, v in zip(five, px):
                     key = (r["seg"], r["home"])
                     xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
+                    tx[home if r["home"] else away][0] += float(v); tx[away if r["home"] else home][1] += float(v)
             for k, (t0, t1, hs, as_, hg, ag) in enumerate(segs):
                 sec = t1 - t0
                 if sec <= 0 or len(hs) != 5 or len(as_) != 5 or not hg or not ag:
@@ -320,6 +341,9 @@ def main():
                     o[3][away] = o[3].get(away, 0) + sec
         ratings[s] = rapm(stints, LAMBDAS)
         out["seasons"][str(s)] = {"games": len(games[s]), "players": {}}
+        sc_all = sum(v[1] for v in gx.values()) / max(1e-9, sum(v[0] for v in gx.values()))   # all situations: league xG = league goals
+        out["seasons"][str(s)]["goalies"] = {str(k): [round(v[0] * sc_all, 2), v[1], v[2]] for k, v in gx.items()}
+        out["seasons"][str(s)]["teams"] = {str(k): [round(v[0], 1), round(v[1], 1), round(v[2] * sc_all, 1), round(v[3] * sc_all, 1), v[4], v[5]] for k, v in tx.items()}
         print(s, "stints", len(stints), "players", len(onice), flush=True)
         ratings[s]["onice"] = onice
     # Pick the ridge strength whose defensive ratings repeat best from one season
@@ -350,6 +374,8 @@ def main():
     out["ratings"] = {str(int(lam)): {str(s): {str(p): list(v) for p, v in ratings[s][lam].items() if p in ratings[s]["onice"]}
                                       for s in seasons} for lam in LAMBDAS}
     out["columns"] = ["toi5_min", "onice_xgf", "onice_xga", "team_id"]
+    out["goalie_columns"] = ["xga_all", "ga", "unblocked_shots"]
+    out["team_columns"] = ["xgf_5v5", "xga_5v5", "xgf_all", "xga_all", "gf_unblocked", "ga_unblocked"]
     out["rating_columns"] = ["off_xg60", "def_xg60"]
     out["no_shift_games"] = sorted(NO_SHIFTS)
     OUT.parent.mkdir(parents=True, exist_ok=True)
