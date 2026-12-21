@@ -1,5 +1,51 @@
 [
   {
+    "date": "2026-12-16",
+    "title": "Justin Brazeau for Brady Stonehouse",
+    "teams": ["EDM", "PIT"],
+    "sides": {
+      "EDM": {"players": [8479638], "picks": []},
+      "PIT": {"players": [8483847], "picks": []}
+    },
+    "source": "https://www.nhl.com/oilers/news/release-oilers-acquire-justin-brazeau-from-penguins"
+  },
+  {
+    "date": "2026-12-16",
+    "title": "Victor Mancini back to the Rangers",
+    "teams": ["NYR", "VAN"],
+    "sides": {
+      "NYR": {"players": [8483768], "picks": []},
+      "VAN": {"players": [8482861], "picks": [
+        {"label": "NYR 2027 6th (becomes NYR 2027 5th if Mancini plays 50% of NYR's remaining games and NYR makes the playoffs)", "keys": ["2027-6-NYR", "2027-5-NYR"]}
+      ]}
+    },
+    "source": "https://www.nhl.com/rangers/news/rangers-acquire-victor-mancini-in-exchange-for-vincent-iorio-and-conditional-sixth-round-draft-pick-in-2027-draft"
+  },
+  {
+    "date": "2026-12-13",
+    "title": "Yegor Sidorov for Dylan Roobroeck",
+    "teams": ["NYR", "ANA"],
+    "sides": {
+      "NYR": {"players": [8484396], "picks": []},
+      "ANA": {"players": [8484461], "picks": []}
+    },
+    "source": "https://www.nhl.com/rangers/news/rangers-acquire-yegor-sidorov-in-exchange-for-dylan-roobroeck"
+  },
+  {
+    "date": "2026-12-12",
+    "title": "Erik Portillo for Riley Thompson",
+    "teams": ["PHI", "LAK"],
+    "sides": {
+      "PHI": {"players": [8481707], "picks": [
+        {"label": "LAK 2027 5th", "keys": ["2027-5-LAK"]}
+      ]},
+      "LAK": {"players": [], "picks": [
+        {"label": "FLA 2027 4th (via PHI)", "keys": ["2027-4-FLA"]}
+      ]}
+    },
+    "source": "https://nhl.com/flyers/news/flyers-acquire-goaltender-erik-portillo-from-los-angeles"
+  },
+  {
     "date": "2026-12-10",
     "title": "Braden Schneider for Ryan McLeod",
     "teams": ["BUF", "NYR"],
