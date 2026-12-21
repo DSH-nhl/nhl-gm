@@ -279,3 +279,95 @@ def resolve(own, slot, later, rng):
     else:
         o[(2027, 6, "NYR")] = "VAN"
     return o
+
+
+# The same conditions as data, for the website's GM mode, which settles them on the game's own draft order.
+# A node is {"set": [year, round, orig, owner]} or {"if": cond, "then": [...], "else": [...]}; a cond is
+# {"top": [year, team, n]} (that year's first-round pick is in the top n), {"better": [year, a, b]} (a's pick in
+# rounds 2-7 comes before b's), {"missed": [year, team]} (the team missed the playoffs that year) or
+# {"rand": name} (a coin flip). resolve_rules() must give the same owners as resolve(); check_rules() tests it.
+def _s(y, r, o, w):
+    return {"set": [y, r, o, w]}
+
+
+RULES = [
+    {"if": {"top": [2027, "MTL", 10]}, "then": [_s(2027, 1, "MTL", "MTL"), _s(2028, 1, "MTL", "DET")], "else": [_s(2027, 1, "MTL", "DET")]},
+    {"if": {"top": [2029, "MTL", 10]}, "then": [_s(2029, 1, "MTL", "MTL")], "else": [_s(2029, 1, "MTL", "DET")]},
+    {"if": {"top": [2027, "COL", 10]}, "then": [_s(2027, 1, "COL", "COL"), _s(2028, 1, "COL", "TOR"), _s(2029, 1, "COL", "NSH")],
+     "else": [_s(2027, 1, "COL", "TOR"), {"if": {"top": [2028, "COL", 10]}, "then": [_s(2028, 1, "COL", "COL"), _s(2029, 1, "COL", "NSH")], "else": [_s(2028, 1, "COL", "NSH")]}]},
+    {"if": {"top": [2027, "EDM", 12]}, "then": [_s(2027, 1, "EDM", "EDM"), _s(2028, 1, "EDM", "CHI")], "else": [_s(2027, 1, "EDM", "CHI")]},
+    {"if": {"top": [2027, "TBL", 10]}, "then": [_s(2027, 1, "TBL", "TBL"), _s(2028, 1, "TBL", "SEA"), _s(2028, 3, "TBL", "SEA")], "else": [_s(2027, 1, "TBL", "SEA")]},
+    {"if": {"top": [2027, "TOR", 10]}, "then": [{"if": {"rand": "TOR"}, "then": [_s(2027, 1, "TOR", "PHI"), _s(2028, 1, "TOR", "BOS")], "else": [_s(2027, 1, "TOR", "BOS"), _s(2028, 1, "TOR", "PHI")]}],
+     "else": [_s(2027, 1, "TOR", "PHI"), _s(2028, 1, "TOR", "BOS")]},
+    {"if": {"top": [2027, "VGK", 10]}, "then": [_s(2027, 1, "VGK", "VGK"), _s(2028, 1, "VGK", "NJD")], "else": [_s(2027, 1, "VGK", "NJD")]},
+    {"if": {"top": [2028, "FLA", 10]}, "then": [_s(2028, 1, "FLA", "BOS"), _s(2029, 1, "BOS", "UTA")], "else": [_s(2028, 1, "FLA", "UTA")]},
+    {"if": {"top": [2028, "DAL", 10]}, "then": [_s(2029, 1, "DAL", "CAR")], "else": [_s(2028, 1, "DAL", "CAR")]},
+    {"if": {"top": [2028, "NYR", 10]}, "then": [_s(2029, 1, "NYR", "VGK")], "else": [_s(2028, 1, "NYR", "VGK")]},
+    {"if": {"top": [2029, "FLA", 10]}, "then": [_s(2029, 1, "FLA", "FLA")], "else": [_s(2029, 1, "FLA", "OTT")]},
+    {"if": {"better": [2027, "COL", "MIN"]}, "then": [_s(2027, 2, "COL", "CGY"), _s(2027, 2, "MIN", "COL")], "else": [_s(2027, 2, "MIN", "CGY"), _s(2027, 2, "COL", "COL")]},
+    {"if": {"better": [2027, "CBJ", "WPG"]}, "then": [_s(2027, 2, "CBJ", "FLA"), _s(2027, 2, "WPG", "CBJ")], "else": [_s(2027, 2, "WPG", "FLA"), _s(2027, 2, "CBJ", "CBJ")]},
+    {"if": {"better": [2027, "UTA", "TOR"]}, "then": [_s(2027, 3, "UTA", "NYR"), _s(2027, 3, "TOR", "UTA")], "else": [_s(2027, 3, "TOR", "NYR"), _s(2027, 3, "UTA", "UTA")]},
+    {"if": {"missed": [2027, "NYR"]}, "then": [_s(2027, 6, "NYR", "VAN")], "else": [_s(2027, 5, "NYR", "VAN"), _s(2027, 6, "NYR", "NYR")]},
+]
+
+
+def resolve_rules(own, slot, later, coin):
+    """resolve() from RULES. coin(name) -> bool for the 50/50 choices."""
+    o = dict(own)
+
+    def test(c):
+        if "top" in c:
+            y, t, n = c["top"]; return slot[(y, t)] <= n
+        if "better" in c:
+            y, a, b = c["better"]; return later[(y, a)] < later[(y, b)]
+        if "missed" in c:
+            y, t = c["missed"]; return later[(y, t)] <= 16
+        return coin(c["rand"])
+
+    def walk(nodes):
+        for x in nodes:
+            if "set" in x:
+                y, r, orig, w = x["set"]; o[(y, r, orig)] = w
+            else:
+                walk(x["then"] if test(x["if"]) else x["else"])
+    walk(RULES)
+    return o
+
+
+def rule_keys():
+    out = set()
+
+    def walk(nodes):
+        for x in nodes:
+            if "set" in x:
+                out.add(tuple(x["set"][:3]))
+            else:
+                walk(x["then"]); walk(x["else"])
+    walk(RULES)
+    return out
+
+
+def check_rules(n=3000, seed=7):
+    """RULES and resolve() must agree on random draft orders."""
+    import random
+    rng = random.Random(seed)
+    base = base_owner()
+    for _ in range(n):
+        slot, later = {}, {}
+        for y in YEARS:
+            a = TEAMS[:]; rng.shuffle(a)
+            b = TEAMS[:]; rng.shuffle(b)
+            for i, t in enumerate(a):
+                slot[(y, t)] = i + 1
+            for i, t in enumerate(b):
+                later[(y, t)] = i + 1
+        u = rng.random()
+        r1 = resolve(base, slot, later, type("R", (), {"random": staticmethod(lambda: u)})())
+        r2 = resolve_rules(base, slot, later, lambda name: u < 0.5)
+        assert r1 == r2, [(k, r1[k], r2.get(k)) for k in r1 if r1[k] != r2.get(k)][:5]
+    return True
+
+
+def rules_json():
+    base = base_owner()
+    return {"tree": RULES, "base": {f"{y}-{r}-{t}": base[(y, r, t)] for (y, r, t) in sorted(rule_keys())}}

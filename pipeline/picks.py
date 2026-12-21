@@ -291,6 +291,7 @@ def main():
     names, pts, key = simulate_season(teams, games, rating, rng)
     n = len(names)
 
+    own_mod.check_rules()                       # the conditions as data must match resolve()
     base = own_mod.base_owner()
     note = own_mod.notes()
     years = own_mod.YEARS
@@ -392,6 +393,7 @@ def main():
         settings=dict(k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
                       rho=RHO, discount=DISCOUNT, remaining_games=len(games)),
         conditions=[c["text"] for c in own_mod.CONDITIONS],
+        rules=own_mod.rules_json(),             # the same conditions as data, settled by GM mode on its own draft order
         teams=team_rows,
         picks=picks,
         curve=curve,

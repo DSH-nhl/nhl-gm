@@ -1500,6 +1500,10 @@ def main():
         hand, alt = raw.get("shoots"), []
         if hand:
             r["hand"] = hand
+        # size and birthplace for the player pages (inches, pounds, three-letter country code)
+        for k, src in (("ht", "height"), ("wt", "weight"), ("bc", "country")):
+            if raw.get(src):
+                r[k] = raw[src]
         per = (r.get("fot") or 0) / r["gp"] if r.get("gp", 0) >= 10 else None
         if r["pos"] in "LR":
             if hand and hand != r["pos"]:
