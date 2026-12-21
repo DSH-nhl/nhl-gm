@@ -15,7 +15,7 @@ and Brady Tkachuk (Jun 21, 2026) trades.
 Format of a traded pick: (year, round, original_team, owner, note)
 """
 
-AS_OF = "2026-12-14"
+AS_OF = "2026-12-20"
 
 TEAMS = ["ANA", "BOS", "BUF", "CAR", "CBJ", "CGY", "CHI", "COL", "DAL", "DET",
          "EDM", "FLA", "LAK", "MIN", "MTL", "NJD", "NSH", "NYI", "NYR", "OTT",
@@ -65,7 +65,7 @@ TRADED = [
     (2027, 4, "PIT", "VAN", "Arturs Silovs trade, Jul 2025"),
     (2027, 4, "TOR", "TBL", "Nick Paul trade, Jul 2026"),
     (2027, 4, "WPG", "BOS", "Pick swap, Jun 27, 2026"),
-    (2027, 4, "PHI", "LAK", "Trade, Dec 12, 2026"),
+    (2027, 4, "FLA", "LAK", "FLA -> PHI earlier; PHI -> LAK in Portillo/Thompson trade, Dec 12, 2026"),
     # round 5
     (2027, 5, "BOS", "EDM", "Viktor Arvidsson trade, Jul 2025"),
     (2027, 5, "CHI", "SJS", "Kyle Masters trade, Jan 2026"),
@@ -73,12 +73,13 @@ TRADED = [
     (2027, 5, "OTT", "VAN", "Pick swap, Jun 27, 2026"),
     (2027, 5, "SJS", "COL", "Alexandar Georgiev trade, Dec 2024"),
     (2027, 5, "TBL", "UTA", "Matt Dumba trade, Mar 2024"),
-    (2027, 5, "LAK", "PHI", "Trade, Dec 12, 2026"),
+    (2027, 5, "LAK", "PHI", "Portillo/Thompson trade, Dec 12, 2026"),
     # round 6
     (2027, 6, "NJD", "NYI", "Ondrej Palat trade, Jan 2026"),
     (2027, 6, "OTT", "CHI", "Andre Burakovsky trade, Jun 2026"),
     (2027, 6, "PHI", "TOR", "Scott Laughton trade, Mar 2025"),
     (2027, 6, "WSH", "FLA", "Justin Sourdif trade, Jun 2025"),
+    (2027, 6, "NYR", "VAN", "Mancini/Iorio trade, Dec 16, 2026 (conditional: may become NYR's 5th, see CONDITIONS)"),
     # round 7
     (2027, 7, "CGY", "ANA", "Ryan Strome trade, Mar 2026"),
     (2027, 7, "DET", "VGK", "Keegan Kolesar trade, Jul 2026"),
@@ -164,6 +165,8 @@ CONDITIONS = [
      "text": "SEA owned CBJ's and WPG's 2027 2nds: FLA gets the better one; the worse one went to TOR and then back to CBJ (Marchenko trade)."},
     {"picks": [(2027, 3, "UTA"), (2027, 3, "TOR")],
      "text": "UTA owns its own and TOR's 2027 3rds; NYR gets the earlier one (Trocheck trade), UTA keeps the other."},
+    {"picks": [(2027, 6, "NYR"), (2027, 5, "NYR")],
+     "text": "VAN gets NYR's 2027 6th; it becomes NYR's 2027 5th instead if Victor Mancini plays at least 50% of NYR's remaining regular-season games and NYR makes the 2027 playoffs. Modeled: Mancini's games assumed met, so it upgrades whenever NYR finishes in the top half (playoff approximation). Mancini/Iorio trade, Dec 16, 2026."},
 ]
 
 
@@ -268,4 +271,11 @@ def resolve(own, slot, later, rng):
     split(2027, 2, "COL", "MIN", "CGY", "COL")
     split(2027, 2, "CBJ", "WPG", "FLA", "CBJ")
     split(2027, 3, "UTA", "TOR", "NYR", "UTA")
+
+    # NYR 2027 6th -> VAN, upgrades to the 5th if NYR makes the playoffs (and Mancini plays 50%,
+    # assumed met). Playoffs approximated as finishing in the top 16 (pick position 17-32).
+    if later[(2027, "NYR")] > 16:
+        o[(2027, 5, "NYR")] = "VAN"; o[(2027, 6, "NYR")] = "NYR"
+    else:
+        o[(2027, 6, "NYR")] = "VAN"
     return o
