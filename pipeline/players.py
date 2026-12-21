@@ -187,6 +187,23 @@ def prospect_lookup(table, t, c, b):
     return (np.zeros(HORIZON + 1), 0)
 
 
+def minor_line(p):
+    """A prospect's or minor-leaguer's main league this season (most games), from the NHL's own records."""
+    import careers
+    best = None
+    for s in p.get("seasons", []):
+        if s.get("season") != CUR or s.get("type") != 2 or s.get("league") in ("NHL",) or s.get("league") in careers.EVENTS:
+            continue
+        gp = s.get("gamesPlayed") or 0
+        if gp and (best is None or gp > (best.get("gamesPlayed") or 0)):
+            best = s
+    if not best:
+        return None
+    if p.get("pos") == "G":
+        return [best["league"], careers.clean(best.get("team") or ""), best.get("gamesPlayed") or 0, best.get("wins") or 0, round(1000 * (best.get("savePctg") or 0))]
+    return [best["league"], careers.clean(best.get("team") or ""), best.get("gamesPlayed") or 0, best.get("goals") or 0, best.get("assists") or 0]
+
+
 def nhl_stats(p, season=None):
     """Sum of NHL regular-season rows (one season, or the whole career)."""
     keys = ("gamesPlayed", "goals", "assists", "points", "plusMinus", "pim", "shots", "powerPlayPoints",
@@ -1434,6 +1451,13 @@ def main():
                         "toi": round(st["toi"] / gp, 1) if gp else None,
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"], "csog": car["shots"]})
             rec.update(skater_extras(X["skaters"].get(str(pid))))
+        if (status == "prospect" or gp < 10) and age_now < 27:
+            try:
+                ml = minor_line(p)
+            except Exception:
+                ml = None
+            if ml:
+                rec["ml"] = ml                   # this season outside the NHL: [league, team, games, goals or wins, assists or save % x 1000]
         out.append(rec)
 
     shot_quality = add_shot_quality(out, f)

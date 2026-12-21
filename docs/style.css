@@ -311,3 +311,10 @@ tr.click[data-why].open td:first-child::after { content: " ⌄"; }
 tr.whyrow td { white-space: normal; text-align: left; font-size: 13px; line-height: 1.45; padding: 6px 10px 10px; background: rgba(127,127,127,.07); }
 .about p { margin: 0 0 8px; line-height: 1.5; }
 .grid2 > div { min-width: 0; }
+
+/* GM mode: news after playing on */
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal > .card { max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; margin: 0; }
+tr.cut td { border-top: 2px solid var(--accent, #2a6df4); padding: 2px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.career tr.sub td { font-size: 12px; padding-top: 2px; padding-bottom: 2px; }
+.career tr.sub .teamcell b { font-weight: 400; padding-left: 10px; }

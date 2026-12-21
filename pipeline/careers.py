@@ -105,7 +105,8 @@ def skater_row(s):
 
 
 def career(rec, season):
-    """{"n": NHL rows, "o": rows from other leagues}; a row is [start year, team, regular..., playoffs...]"""
+    """{"n": NHL rows, "o": rows from other leagues, "s": team-by-team regular-season rows for NHL seasons
+    (this one included) in which he played for more than one team}; a row is [start year, team, regular..., playoffs...]"""
     f, nothing = (goalie_row, [0] * 7) if rec["pos"] == "G" else (skater_row, [0] * 4)
     rows = collections.OrderedDict()
     for s in sorted(rec["seasons"], key=lambda s: (s["season"], s["type"], s.get("seq") or 0)):
@@ -117,6 +118,15 @@ def career(rec, season):
             r[0].append(a)
         r[s["type"] - 1] = [x + y for x, y in zip(r[s["type"] - 1], f(s))]
     out = {}
+    split = collections.OrderedDict()                     # (season, team) -> regular-season line, in the order he played there
+    for s in sorted(rec["seasons"], key=lambda s: (s["season"], s.get("seq") or 0)):
+        if s["league"] != "NHL" or s["type"] != 2 or s["season"] > season or not s.get("gamesPlayed"):
+            continue
+        k = (s["season"], ABBR.get(s["team"], s["team"]))
+        split[k] = [x + y for x, y in zip(split.get(k, list(nothing)), f(s))]
+    many = {y for y, _ in split if sum(1 for z, _ in split if z == y) > 1}
+    if many:
+        out["s"] = [[y // 10000, t] + v for (y, t), v in split.items() if y in many]
     trim = lambda r: r[1] + (r[2] if r[2][0] else [])
     if rows:
         out["n"] = [[y // 10000, "/".join(r[0])] + trim(r) for y, r in rows.items()]
@@ -140,6 +150,9 @@ def career(rec, season):
 
 def main():
     P = json.load(gzip.open(HIST / "players.json.gz"))
+    act = HIST / "active.json.gz"                         # the daily refresh of current players and prospects, when there is one
+    if act.exists():
+        P.update(json.load(gzip.open(act)))
     cur = json.loads((DOCS / "players.json").read_text())
     season = cur["meta"]["season"]
     out = {}
