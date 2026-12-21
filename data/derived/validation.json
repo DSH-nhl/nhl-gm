@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-21T03:31Z",
+ "generated_utc": "2026-12-21T14:30Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -7,13 +7,13 @@
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.0 hours old"
+   "detail": "3.4 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.0 hours old"
+   "detail": "3.4 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
@@ -43,7 +43,7 @@
    "check": "League faceoffs and shootouts balance (every win is someone's loss)",
    "ok": true,
    "hard": true,
-   "detail": "33147 won of 66294 taken by all teams, estimated goals net +0.00, shootouts 45 won / 45 lost"
+   "detail": "33333 won of 66666 taken by all teams, estimated goals net +0.01, shootouts 45 won / 45 lost"
   },
   {
    "check": "Rosters match the NHL",
@@ -79,7 +79,7 @@
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net +0.1 over NHL rosters"
+   "detail": "net -0.1 over NHL rosters"
   },
   {
    "check": "No duplicate players",
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 724, verified: 42, estimate: 21, none: 7, release: 5, article: 2"
+   "detail": "capsheet: 724, verified: 42, estimate: 20, none: 7, release: 5, article: 2"
   },
   {
    "check": "Contract dates follow the CBA",
@@ -108,16 +108,6 @@
  ],
  "contracts_to_check": [
   {
-   "id": 8484767,
-   "name": "Lucas Pettersson",
-   "team": "ANA",
-   "value": 7.83,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2029
-  },
-  {
    "id": 8484421,
    "name": "Eric Pohlkamp",
    "team": "SJS",
@@ -126,6 +116,16 @@
    "est": true,
    "src": "elc-max",
    "exp": 2028
+  },
+  {
+   "id": 8484767,
+   "name": "Lucas Pettersson",
+   "team": "ANA",
+   "value": 7.37,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2029
   },
   {
    "id": 8485351,
@@ -158,30 +158,30 @@
    "exp": null
   },
   {
-   "id": 8484169,
-   "name": "Drew Fortescue",
-   "team": "NYR",
-   "value": 3.66,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2028
-  },
-  {
    "id": 8483521,
    "name": "Noah Warren",
    "team": "ANA",
-   "value": 3.56,
+   "value": 3.88,
    "aav": 0.95,
    "est": true,
    "src": "elc-max",
    "exp": 2027
   },
   {
+   "id": 8484169,
+   "name": "Drew Fortescue",
+   "team": "NYR",
+   "value": 3.85,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
    "id": 8482177,
    "name": "Marat Khusnutdinov",
    "team": "BOS",
-   "value": 3.55,
+   "value": 3.54,
    "aav": null,
    "est": false,
    "src": null,
@@ -218,20 +218,10 @@
    "exp": 2028
   },
   {
-   "id": 8482719,
-   "name": "Ty Gallagher",
-   "team": "BOS",
-   "value": 3.39,
-   "aav": 1.0,
-   "est": true,
-   "src": "elc-max",
-   "exp": 2028
-  },
-  {
    "id": 8483465,
    "name": "Joakim Kemell",
    "team": "NSH",
-   "value": 3.36,
+   "value": 3.35,
    "aav": 0.95,
    "est": true,
    "src": "elc-max",
@@ -248,10 +238,20 @@
    "exp": 2028
   },
   {
+   "id": 8482719,
+   "name": "Ty Gallagher",
+   "team": "BOS",
+   "value": 3.16,
+   "aav": 1.0,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
+  },
+  {
    "id": 8483436,
    "name": "Artem Duda",
    "team": "UTA",
-   "value": 3.1,
+   "value": 3.09,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -281,7 +281,7 @@
    "id": 8475253,
    "name": "Garrett Wilson",
    "team": "PHI",
-   "value": 2.83,
+   "value": 2.84,
    "aav": 0.85,
    "est": false,
    "src": "release",
@@ -291,7 +291,7 @@
    "id": 8475184,
    "name": "Chris Kreider",
    "team": "MTL",
-   "value": 2.79,
+   "value": 2.78,
    "aav": 2.15,
    "est": false,
    "src": "article",
@@ -361,7 +361,7 @@
    "id": 8483709,
    "name": "Abram Wiebe",
    "team": "CGY",
-   "value": 2.28,
+   "value": 2.27,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -438,6 +438,16 @@
    "exp": 2027
   },
   {
+   "id": 8481538,
+   "name": "Judd Caulfield",
+   "team": "ANA",
+   "value": 1.98,
+   "aav": 2.37,
+   "est": true,
+   "src": "table",
+   "exp": 2028
+  },
+  {
    "id": 8483494,
    "name": "Ty Nelson",
    "team": "SEA",
@@ -458,16 +468,6 @@
    "exp": 2028
   },
   {
-   "id": 8481538,
-   "name": "Judd Caulfield",
-   "team": "ANA",
-   "value": 1.95,
-   "aav": 2.36,
-   "est": true,
-   "src": "table",
-   "exp": 2028
-  },
-  {
    "id": 8485468,
    "name": "Trey Taylor",
    "team": "DAL",
@@ -478,21 +478,21 @@
    "exp": 2027
   },
   {
-   "id": 8481030,
-   "name": "Jack St. Ivany",
-   "team": "WSH",
-   "value": 1.88,
-   "aav": 0.775,
-   "est": false,
-   "src": "release",
+   "id": 8476422,
+   "name": "Mike Reilly",
+   "team": "COL",
+   "value": 1.87,
+   "aav": 2.82,
+   "est": true,
+   "src": "article",
    "exp": 2027
   },
   {
-   "id": 8476448,
-   "name": "William Karlsson",
-   "team": "VGK",
-   "value": 1.86,
-   "aav": 5.9,
+   "id": 8481030,
+   "name": "Jack St. Ivany",
+   "team": "WSH",
+   "value": 1.87,
+   "aav": 0.775,
    "est": false,
    "src": "release",
    "exp": 2027
