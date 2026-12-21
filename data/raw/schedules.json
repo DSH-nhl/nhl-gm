@@ -457,12 +457,12 @@
     "id": 2026020583,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "EDM",
     "away": "ANA",
-    "home_score": 1,
-    "away_score": 1,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020600,
@@ -2375,7 +2375,7 @@
     "id": 2026020579,
     "date": "2026-12-20",
     "type": 2,
-    "state": "OVER",
+    "state": "OFF",
     "home": "BUF",
     "away": "LAK",
     "home_score": 5,
@@ -7225,11 +7225,11 @@
     "id": 2026020584,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "COL",
     "away": "SEA",
-    "home_score": 1,
-    "away_score": 1,
+    "home_score": 3,
+    "away_score": 4,
     "last_period": null
    },
    {
@@ -10168,12 +10168,12 @@
     "id": 2026020583,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "EDM",
     "away": "ANA",
-    "home_score": 1,
-    "away_score": 1,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020613,
@@ -12053,7 +12053,7 @@
     "id": 2026020579,
     "date": "2026-12-20",
     "type": 2,
-    "state": "OVER",
+    "state": "OFF",
     "home": "BUF",
     "away": "LAK",
     "home_score": 5,
@@ -15007,12 +15007,12 @@
     "id": 2026020581,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "NJD",
     "away": "NSH",
     "home_score": 2,
-    "away_score": 1,
-    "last_period": null
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020592,
@@ -15966,12 +15966,12 @@
     "id": 2026020581,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "NJD",
     "away": "NSH",
     "home_score": 2,
-    "away_score": 1,
-    "last_period": null
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020596,
@@ -16936,12 +16936,12 @@
     "id": 2026020582,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "NYI",
     "away": "NYR",
-    "home_score": 2,
-    "away_score": 2,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020591,
@@ -17917,12 +17917,12 @@
     "id": 2026020582,
     "date": "2026-12-20",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "NYI",
     "away": "NYR",
-    "home_score": 2,
-    "away_score": 2,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020592,
@@ -21789,8 +21789,8 @@
     "state": "LIVE",
     "home": "COL",
     "away": "SEA",
-    "home_score": 1,
-    "away_score": 1,
+    "home_score": 3,
+    "away_score": 4,
     "last_period": null
    },
    {
