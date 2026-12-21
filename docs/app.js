@@ -2738,12 +2738,15 @@
      exactly by it, so some players fall. You're on the clock at each of your picks. */
   const BOARD = 256;
   function boardOf(g, y1) {
-    return [...Array(BOARD).keys()].map((i) => {
+    const out = [...Array(BOARD).keys()].map((i) => {
       const rank = i + 1, seed = `board|${g.seed}|${y1}|${rank}`, u = hash32(seed + "|k") / 4294967296, spread = u < 0.22 ? 1.3 : u > 0.78 ? 0.7 : 1, x = slotSeries(Math.min(224, rank));
       const p = madePlayer(seed, -(y1 * 1000 + rank), "", 17.35, [0].concat(x.s), { cs: [0].concat(x.cs), rank, spread, gk: rank <= 32 ? 0.04 : 0.11 }), real = y1 === 2027 && D.cls && D.cls[i];
       if (real) { const pos = { LW: "L", RW: "R" }[real[1]] || (real[1] === "F" ? "C" : real[1]); Object.assign(p, { name: real[0], made: false, real: 1, club: real[2], pos, grp: pos === "D" || pos === "G" ? pos : "F" }); }
       return p;
     });
+    const seen = new Set(out.filter((p) => p.real).map((p) => p.name));                 // no two made-up prospects with one name
+    out.forEach((p, i) => { if (p.real) return; for (let k = 1; seen.has(p.name) && k < 8; k++) p.name = madePlayer(`board|${g.seed}|${y1}|${i + 1}|n${k}`, 0, "", 17, [0], {}).name; seen.add(p.name); });
+    return out;
   }
   function runDraft(g, y1, order) {                 // order: [{ no, round, team, orig }]
     const left = boardOf(g, y1), list = [], my = g.dpk || {};
@@ -4281,12 +4284,39 @@
     return `${cnt ? `<p class="small">Healthy players on the team: <b class="${cnt > mx ? "loss" : ""}">${cnt}</b>${mx === Infinity ? "" : ` of ${mx} allowed until the deadline`}.${nh ? ` ${nh} hurt player${nh === 1 ? " doesn't" : "s don't"} count: on injured reserve, a man's roster spot is free until he's back.` : ""}</p>` : ""}${poBar(c)}${tb("Forwards", F)}${tb("Defence", Dm)}<h2>Goalies</h2><div class="tablewrap stats"><table><thead><tr><th class="l sticky1">Player</th><th>GP</th><th>Record</th><th>Save %</th><th title="Goals against a game">GAA</th><th title="Shutouts">SO</th>${tail}</tr></thead><tbody>${G.map(gl).join("")}</tbody></table></div>
       <p class="small muted">${c.phase === "next" ? "Statistics are last season's. " : MID() ? "Real statistics up to the day your game began, then your game's. " : ""}Tap a player for his page${mine ? ": trade him, put him on the block, extend him or send him down" : " and what he'd cost you"}. ▲▼ = change since the season began. * = estimated cap hit.</p>`;
   }
+  /* Prospect stats: every prospect and young minor-leaguer a team holds, with this season's line where he plays
+     (the real line up to the day your game began, then drawn from how prospects at his level score) next to
+     last season's, so you can see who is growing. Display only. */
+  function prospectStats(c, t) {
+    if (c.phase === "next") return "";
+    if (!CAR && !CARP) loadCareers().then((x) => { if (x && /#\/gm\/(team\/future|t\/)/.test(location.hash)) { const y = window.scrollY; renderGM(); window.scrollTo(0, y); } });
+    const { W } = c, own = (p) => (W.teamOf[p.id] || p.team) === t, done = c.phase !== "season";
+    const l = PL.players.filter((p) => p.s && own(p) && (p.status === "prospect" || (isFarm(W, p) && p.age < 26))).map((p) => {
+      const signed = p.aav != null || !!(c.A.sgn || {})[p.id], x = msNow(c.A, p, signed, done ? 1 : undefined), g = p.grp === "G";
+      const last = (p.ms || []).find((r) => r[0] === YR() - 1), real = careerReal(p.id, g, "o").filter((r) => r.y === YR() - 1 && r.rs).sort((a, b) => b.rs[0] - a.rs[0])[0];
+      const prev0 = last ? (g ? { gp: last[2], w: last[3], sv: last[9] != null ? last[9] / 1000 : null, where: last[1] } : { gp: last[2], g: last[3], a: last[4], where: last[1] }) : real ? (g ? { gp: real.rs[0], w: real.rs[1], sv: real.rs[5] ? 1 - real.rs[4] / real.rs[5] : null, where: real.t } : { gp: real.rs[0], g: real.rs[1], a: real.rs[2], where: real.t }) : null, prev = prev0 && { ...prev0, same: lgKey(prev0.where) === lgKey(x ? x.t : ""), lg: String(prev0.where || "").split(",")[0] };
+      const nhl = c.z && c.z.S && c.z.S[p.id] ? c.z.S[p.id].gp || 0 : 0;
+      return { p, g, x, prev, nhl };
+    }).filter((r) => r.x || r.prev);
+    if (!l.length) return "";
+    const ppg = (z) => (z && z.gp ? (z.g + z.a) / z.gp : null), sv = (z) => (z && z.sv != null ? z.sv : z && z.sa ? 1 - z.ga / z.sa : null);
+    const arrow = (a, b, d) => (a == null || b == null ? "" : a > b + d ? ` <span class="win">▲</span>` : a < b - d ? ` <span class="loss">▼</span>` : "");
+    const where = (r) => esc(r.x ? withClub(r.x.t.replace(/, so far$/, ""), t) : "–"), sk = l.filter((r) => !r.g).sort((a, b) => ((b.x ? b.x.g + b.x.a : -1) - (a.x ? a.x.g + a.x.a : -1)) || b.p.value - a.p.value), gk = l.filter((r) => r.g).sort((a, b) => (b.x ? b.x.gp : 0) - (a.x ? a.x.gp : 0));
+    const anyNhl = l.some((r) => r.nhl > 0), lastHead = `Last season (${seasonLabel(YR() - 1)})`;
+    const skRow = (r) => { const x = r.x, a = ppg(x), b = ppg(r.prev); return `<tr class="click" data-gp="${r.p.id}"><td class="l sticky1">${gmp(r.p)}<br><span class="muted small">${posOf(r.p)}, ${Math.floor(r.p.age)} · ${where(r)}</span></td><td class="num">${x ? x.gp : "–"}</td><td class="num">${x ? x.g : "–"}</td><td class="num">${x ? x.a : "–"}</td><td class="num"><b>${x ? x.g + x.a : "–"}</b></td><td class="num">${a == null ? "–" : a.toFixed(2)}${x && x.gp >= 5 && r.prev && r.prev.same ? arrow(a, b, 0.1) : ""}</td><td class="num muted">${b == null ? "–" : `${r.prev.g + r.prev.a} in ${r.prev.gp}${r.prev.same ? "" : ` (${esc(r.prev.lg)})`}`}</td><td class="num muted">${b == null ? "–" : b.toFixed(2)}</td>${anyNhl ? `<td class="num">${r.nhl || ""}</td>` : ""}</tr>`; };
+    const gkRow = (r) => { const x = r.x, a = sv(x), b = sv(r.prev); return `<tr class="click" data-gp="${r.p.id}"><td class="l sticky1">${gmp(r.p)}<br><span class="muted small">${Math.floor(r.p.age)} · ${where(r)}</span></td><td class="num">${x ? x.gp : "–"}</td><td class="num">${x && x.w != null ? x.w : "–"}</td><td class="num"><b>${a == null ? "–" : sv3x(a)}</b>${x && x.gp >= 5 && r.prev && r.prev.same ? arrow(a, b, 0.008) : ""}</td><td class="num muted">${r.prev ? `${r.prev.gp}${r.prev.same ? "" : ` (${esc(r.prev.lg)})`}` : "–"}</td><td class="num muted">${b == null ? "–" : sv3x(b)}</td>${anyNhl ? `<td class="num">${r.nhl || ""}</td>` : ""}</tr>`; };
+    return `<h2>Prospect stats, ${gmLabel()}${done ? "" : " so far"}</h2>
+      ${sk.length ? `<div class="tablewrap stats"><table data-noenh><thead><tr><th class="l sticky1">Skater <span class="muted">· age · playing in</span></th><th>GP</th><th>G</th><th>A</th><th>P</th><th title="Points a game">P/GP</th><th title="${lastHead}">Last season</th><th title="Points a game, ${lastHead.toLowerCase()}">P/GP</th>${anyNhl ? `<th title="Games with your NHL team this season">NHL GP</th>` : ""}</tr></thead><tbody>${sk.map(skRow).join("")}</tbody></table></div>` : ""}
+      ${gk.length ? `<div class="tablewrap stats"><table data-noenh><thead><tr><th class="l sticky1">Goalie <span class="muted">· age · playing in</span></th><th>GP</th><th>W</th><th>SV%</th><th title="${lastHead}">Last GP</th><th title="Save %, ${lastHead.toLowerCase()}">Last SV%</th>${anyNhl ? `<th title="Games with your NHL team this season">NHL GP</th>` : ""}</tr></thead><tbody>${gk.map(gkRow).join("")}</tbody></table></div>` : ""}
+      <p class="small muted">Every prospect ${t === c.t ? "you hold" : "they hold"}, and young players in the minors, by points. ${YR() === 2026 && !D.start ? "This season starts from each player's real line up to the day your game began; the games after that" : "Seasons in your game"} are drawn from how real prospects at that level, outlook and age score, so a rising prospect scores more. ▲▼ = points a game (save % for goalies) up or down on last season in the same league level; a step up a level (junior to the AHL, say) usually means fewer points, so those aren't marked. These lines are for show and don't change anything. Tap a name for his scouting report and how his outlook has moved.</p>`;
+  }
   function futureHtml(c, t) {
     const { W } = c, kids = PL.players.filter((p) => (W.teamOf[p.id] || p.team) === t && p.status === "prospect" && (p.value >= 0.3 || (t === c.t && (lastYear(p) || 9999) <= YR() + 1))).sort((a, b) => b.value - a.value), top = {}; D.picks.forEach((r) => { const k = pickKey(r); if (!top[k] || r.prob > top[k].prob) top[k] = r; });
     const pk = Object.entries(top).map(([k, r]) => ({ ...r, o: W.pickOwner[k] || r.owner })), V = partsAll(c.A, W, c.pos), years = [...new Set(pk.map((r) => r.year))].sort();
     return `<p class="small">Prospects rank <b>${ordinal(V.rank[t].pros)}</b> of 32 and draft picks <b>${ordinal(V.rank[t].picks)}</b>, by trade value.</p>
       <div class="tablewrap"><table><thead><tr><th class="l">Prospect</th><th>Pos</th><th>Age</th><th class="l">Drafted</th>${t === c.t ? `<th title="The last summer you can sign him">Sign by</th>` : ""}<th title="Trade value">Value</th></tr></thead><tbody>${kids.slice(0, 25).map((p) => `<tr class="click" data-gp="${p.id}"><td class="l">${gmp(p)}</td><td>${posOf(p)}</td><td class="num">${Math.floor(p.age)}</td><td class="l">${p.draft && p.draft[0] ? `${p.draft[0]}, #${p.draft[2]}` : "–"}</td>${t === c.t ? ((r) => `<td class="num">${!r ? "–" : r.soon ? `<b class="loss">${r.short}</b>` : r.short}</td>`)(rightsOf(c.A, p)) : ""}<td class="num"><b>${fmt1(p.value)}</b></td></tr>`).join("") || `<tr><td class="l muted" colspan="6">None</td></tr>`}</tbody></table></div>
       ${t === c.t ? `<p class="small muted">Sign by = the last summer you can sign him: until June 1, or mid-August for college players. After that you lose his rights. Signed players and those in Russia or Switzerland have no deadline. A dash means he already plays in your minors or the date isn't known, so you won't lose him. Tap a name to sign him.</p>` : ""}
+      ${prospectStats(c, t)}
       <h2>Draft picks</h2>${years.map((y) => { const l = pk.filter((r) => r.year === y && r.o === t).sort((a, b) => a.round - b.round || b.value - a.value), gone = pk.filter((r) => r.year === y && r.original === t && r.o !== t).sort((a, b) => a.round - b.round); return `<div class="card small"><b>${y}:</b> ${l.map((r) => `${roundName(r.round)}${r.original !== t ? ` (${r.original})` : ""} <span class="muted">${fmt1(r.value)}</span>`).join(", ") || "none"}${gone.length ? `<br><span class="muted">Traded away: ${gone.map((r) => `${roundName(r.round)} (to ${r.o})`).join(", ")}</span>` : ""}</div>`; }).join("")}`;
   }
   function capHtml(c, t) {
@@ -4751,6 +4781,10 @@
      Goalies: the league's usual save % plus a little for a better outlook. Made-up and drawn lines are only
      for show; they don't move anything. */
   const MSL = { CHL: [-2.659, 0.216, 0.184, -0.395, 0.276, 68, 0.893], NCAA: [-0.939, 0.162, 0.07, -0.266, 0.245, 36, 0.912], USHL: [-1.534, 0.118, 0.119, -0.339, 0.231, 62, 0.9], AHL: [-0.182, 0.111, 0.027, -0.209, 0.2, 72, 0.906], EUR: [-0.51, 0.065, 0.04, -0.154, 0.208, 52, 0.912], EJR: [-1.193, 0.12, 0.112, -0.406, 0.247, 45, 0.9], EUR2: [0.117, 0.052, 0.019, -0.294, 0.201, 52, 0.905] };
+  let AFF = null;                                 // each NHL team's AHL club, from where its prospects really play
+  const affOf = (t) => { if (!AFF) { const F = {}, n = {}; PL.players.forEach((p) => { if (p.ml && p.ml[0] === "AHL" && p.team) { const k = p.team + "|" + p.ml[1]; n[k] = (n[k] || 0) + 1; } }); Object.entries(n).sort((a, b) => b[1] - a[1]).forEach(([k]) => { const [a, c] = k.split("|"); if (!F[a]) F[a] = c; }); if (Object.keys(F).length) AFF = F; else return ""; } return AFF[t] || ""; };
+  const withClub = (where, t) => (where === "AHL" && affOf(t) ? `AHL, ${affOf(t)}` : where);
+  const lgKey = (t) => { const n = String(t || "").replace(/, so far$/, "").split(",")[0].trim(); return LG_OF[n] || Object.keys(LG_NAME).find((k) => LG_NAME[k] === n) || n; };
   const LG_OF = { OHL: "CHL", WHL: "CHL", QMJHL: "CHL", LHJMQ: "CHL", NCAA: "NCAA", USHL: "USHL", NTDP: "USHL", AHL: "AHL", SHL: "EUR", Liiga: "EUR", KHL: "EUR", NL: "EUR", Czechia: "EUR", DEL: "EUR", ICEHL: "EUR", Slovakia: "EUR", "J20 Nationell": "EJR", "U20 SM-sarja": "EJR", MHL: "EJR", HockeyAllsvenskan: "EUR2", VHL: "EUR2", Mestis: "EUR2", DEL2: "EUR2", Czechia2: "EUR2" };
   const LG_NAME = { CHL: "CHL", NCAA: "NCAA", USHL: "USHL", AHL: "AHL", EUR: "Europe (men's league)", EJR: "Europe (junior)", EUR2: "Europe (second division)" };
   function msPath(p) {                            // C: Canadian junior, N: US college, E: Europe
@@ -4759,7 +4793,8 @@
     const u = hash32(`path|${p.id}`) / 4294967296; return u < 0.5 ? "C" : u < 0.75 ? "N" : "E";
   }
   function msLeague(p, age, signed) {
-    const path = msPath(p);
+    const path = msPath(p), was = (p.ms || []).slice(-1)[0];
+    if (was && lgKey(was[1]) === "AHL" && age >= 20) return "AHL";              // men don't go back down from the AHL
     if (path === "C") return age < 20 || (age < 21 && !signed) ? "CHL" : "AHL";
     if (path === "N") return age < 18.6 ? "USHL" : !signed && age < 24.5 ? "NCAA" : "AHL";
     const m = p.s.slice(1, 11).reduce((a, v) => a + v, 0);
@@ -4788,8 +4823,8 @@
       return { t: `${r[0]}, ${r[1]}`, gp: r[2] + x.gp, g: r[3] + x.g, a: r[4] + x.a, real: 1 };
     }
     if (share <= 0.02) return null;
-    const lg = msLeague(p, p.age, signed), x = msLine(p, YR(), lg, mTot(p), share, X.seed || 1);
-    return { ...x, t: LG_NAME[lg] };
+    const lg = msLeague(p, p.age, signed), x = msLine(p, YR(), lg, mTot(p), share, X.seed || 1), was = (p.ms || []).slice(-1)[0], wt = was && String(was[1] || "").replace(/, so far$/, "");
+    return { ...x, t: wt && wt.includes(",") && lgKey(wt) === lg ? wt : LG_NAME[lg] };
   }
 
   /* ---- The draft class ----
@@ -4879,7 +4914,8 @@
       ${((l) => (l.length ? `<div class="card small"><b>Sent to the minors</b> to stay within the 23-man limit: ${l.map((m) => `${gmp(PBY[m.p])} (${m.date ? m.date.toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }) : gmDate(m.day).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" })})`).join(", ")}.</div>` : ""))(all.filter((m) => m.ai && m.type === "down" && m.t === a && PBY[m.p]))}
       ${hurtOn(c, a).length ? `<div class="card small"><b>Hurt:</b> ${hurtList(c, hurtOn(c, a))}</div>` : ""}
       ${T && T.res.length ? `<div class="card"><h2 style="margin-top:0">Last games</h2>${gamesList(T, 8)}</div>` : ""}
-      ${rosterTables(c, a)}${c.phase === "season" ? nextCapCard(c, a) : ""}` };
+      ${rosterTables(c, a)}${c.phase === "season" ? nextCapCard(c, a) : ""}
+      ${((h) => (h ? `<details class="tableview"><summary>Their prospects' stats</summary>${h}</details>` : ""))(prospectStats(c, a))}` };
   }
 
   /* ---- A player, in your game ---- */
@@ -4904,7 +4940,7 @@
     const g = p.grp === "G", row = (r) => (g ? Object.assign([r[2], r[3], r[4], r[5], r[6], r[7], r[8]], r[9] != null && r[6] == null ? { sv: (r[9] / 1000).toFixed(3).replace(/^0/, "") } : {}) : [r[2], r[3], r[4], null]);
     const out = (p.ms || []).map((r) => ({ y: r[0], t: r[1], rs: row(r), po: null }));
     if ((c.phase === "season" && p.status !== "roster" && !onTeam(c.W, p) || (c.phase === "season" && isFarm(c.W, p))) && !(YR() === 2026 && !D.start && !p.ml)) {     // without his real line so far, the real row stays
-      const x = msNow(c.A, p, p.aav != null || (c.A.sgn || {})[p.id]); if (x && x.gp) out.push({ y: YR(), t: `${x.t}, so far`, rs: g ? Object.assign([x.gp, x.w, x.l, x.otl, x.ga != null ? x.ga : null, x.sa != null ? x.sa : null, x.so], x.sv != null ? { sv: x.sv.toFixed(3).replace(/^0/, "") } : {}) : [x.gp, x.g, x.a, null], po: null });
+      const x = msNow(c.A, p, p.aav != null || (c.A.sgn || {})[p.id]); if (x && x.gp) out.push({ y: YR(), t: `${withClub(x.t, c.W.teamOf[p.id] || p.team)}, so far`, rs: g ? Object.assign([x.gp, x.w, x.l, x.otl, x.ga != null ? x.ga : null, x.sa != null ? x.sa : null, x.so], x.sv != null ? { sv: x.sv.toFixed(3).replace(/^0/, "") } : {}) : [x.gp, x.g, x.a, null], po: null });
     }
     return out;
   }
