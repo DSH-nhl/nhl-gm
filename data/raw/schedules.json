@@ -25699,12 +25699,12 @@
     "id": 2026020585,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "TOR",
     "away": "WSH",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 0,
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020595,
@@ -30505,12 +30505,12 @@
     "id": 2026020585,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "TOR",
     "away": "WSH",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 0,
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020605,
