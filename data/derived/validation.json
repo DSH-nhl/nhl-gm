@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-21T14:30Z",
+ "generated_utc": "2026-12-21T22:20Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -7,13 +7,13 @@
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "3.4 hours old"
+   "detail": "0.0 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "3.4 hours old"
+   "detail": "0.0 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
@@ -43,7 +43,7 @@
    "check": "League faceoffs and shootouts balance (every win is someone's loss)",
    "ok": true,
    "hard": true,
-   "detail": "33333 won of 66666 taken by all teams, estimated goals net +0.01, shootouts 45 won / 45 lost"
+   "detail": "33376 won of 66752 taken by all teams, estimated goals net +0.01, shootouts 45 won / 45 lost"
   },
   {
    "check": "Rosters match the NHL",
@@ -79,7 +79,7 @@
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net -0.1 over NHL rosters"
+   "detail": "net +0.0 over NHL rosters"
   },
   {
    "check": "No duplicate players",
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 724, verified: 42, estimate: 20, none: 7, release: 5, article: 2"
+   "detail": "capsheet: 722, verified: 42, estimate: 20, none: 8, article: 3, release: 3"
   },
   {
    "check": "Contract dates follow the CBA",
@@ -171,7 +171,7 @@
    "id": 8484169,
    "name": "Drew Fortescue",
    "team": "NYR",
-   "value": 3.85,
+   "value": 3.84,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -411,7 +411,7 @@
    "id": 8477018,
    "name": "Ben Hutton",
    "team": "NYI",
-   "value": 2.1,
+   "value": 2.09,
    "aav": 2.85,
    "est": true,
    "src": "article",
