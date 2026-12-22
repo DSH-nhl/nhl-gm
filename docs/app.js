@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612221904";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612221914";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -3290,11 +3290,12 @@
        on either unit takes it (a forward for a forward, a defenceman for a defenceman when there is one) until you pick. */
     const sp = specials(out), pk = (p) => rateOf(p).pk + 0.04 * rpOf(p), open = { PP: [], PK: [] }, res = {};
     ["PP", "PK"].forEach((k) => {
-      const U = L[k]; if (!Array.isArray(U) || !U.length) { res[k] = sp[k]; return; }
-      const R = [0, 1].map((i) => (Array.isArray(U[i]) ? U[i].slice() : sp[k][i].slice())), used = new Set(R.flat().filter((id) => dressed.has(id)));
-      R.forEach((u, i) => u.forEach((id, j) => { if (!dressed.has(id)) { open[k].push([i, j, id || null]); u[j] = null; } }));
+      const U = L[k], own = Array.isArray(U) && U.length > 0, size = k === "PP" ? 5 : 4, fill = [];
+      const R = [0, 1].map((i) => (own && Array.isArray(U[i]) ? U[i].slice() : sp[k][i].slice())); if (own) R.forEach((u) => { while (u.length < size) u.push(null); });      // a unit you set is five (four short-handed); a missing man is an open spot
+      const used = new Set(R.flat().filter((id) => dressed.has(id)));
+      R.forEach((u, i) => u.forEach((id, j) => { if (!dressed.has(id)) { if (own) open[k].push([i, j, id || null]); fill.push([i, j, id || null]); u[j] = null; } }));
       const f = k === "PP" ? ppTal : pk, pool = [...dressed].filter((id) => !used.has(id)).map((id) => PBY[id]).filter(Boolean).sort((a, b) => f(b) - f(a));
-      open[k].forEach(([i, j, was]) => { const g = was && PBY[was] ? PBY[was].grp : k === "PK" ? (j < 2 ? "F" : "D") : null, x = pool.find((p) => !g || p.grp === g) || pool[0]; if (x) { R[i][j] = x.id; pool.splice(pool.indexOf(x), 1); } });
+      fill.forEach(([i, j, was]) => { const g = was && PBY[was] ? PBY[was].grp : k === "PK" ? (j < 2 ? "F" : "D") : null, x = pool.find((p) => !g || p.grp === g) || pool[0]; if (x) { R[i][j] = x.id; pool.splice(pool.indexOf(x), 1); } });
       res[k] = R;
     });
     return { ...out, PP: res.PP, PK: res.PK, open };
@@ -4619,11 +4620,12 @@
     const lasts = {}; N.ros.forEach((p) => { const k = lastName(p); lasts[k] = (lasts[k] || 0) + 1; });
     const cell = (id, u, i, j) => { const p = PBY[id], gr = u === "PP" ? "FD" : u === "PK" ? (j < 2 ? "F" : "D") : u[0]; return `<div class="lcell${p ? "" : " empty"}"><b>${p ? esc((lasts[lastName(p)] > 1 ? p.name[0] + ". " : "") + lastName(p)) : "Call-up"}</b><small>${p ? `${posOf(p)}${sp(u) ? "" : ` · ${sgn(rpLive(p))} ${trend(c, p)}`}${st(p) ? ` <span class="nw">${st(p)}</span>` : ""}${u === "F" && j === 1 && foOf(S, p) ? ` <span class="nw">${foOf(S, p)}</span>` : ""}` : "open spot"}</small>${locked ? "" : `<select aria-label="${u}${i + 1}, spot ${j + 1}" data-ln="${u}:${i}:${j}">${opts(id, gr, u, j)}</select>`}</div>`; };
     const saved = setLines(A, pos) || {}, ppF = (i, l) => (saved.PPF && saved.PPF[i]) || (l.filter((id) => PBY[id] && PBY[id].grp === "D").length >= 2 ? "umb" : "131"), pkF = (i) => (saved.PKF && saved.PKF[i]) || "box";
-    const opn = (u, i, j) => ((L.open && L.open[u]) || []).find((o) => o[0] === i && o[1] === j), shown = (u, i) => (L[u][i] || []).map((id, j) => (opn(u, i, j) ? null : id));
+    const opn = (u, i, j) => ((L.open && L.open[u]) || []).find((o) => o[0] === i && o[1] === j), shown = (u, i) => ((L[u] && L[u][i]) || []).map((id, j) => (opn(u, i, j) ? null : id));
     const opNote = (u, i, j) => { const o = opn(u, i, j); if (!o) return ""; const was = PBY[o[2]], sub = PBY[L[u][i][j]], why = was ? (hurt.includes(was) ? `${lastName(was)} is hurt` : N.ros.includes(was) ? `${lastName(was)} isn't dressed` : `${lastName(was)} is gone`) : "nobody picked"; return `<small class="loss">${why}</small>${sub ? `<small>${esc(lastName(sub))} fills in for now</small>` : ""}`; };
-    const rinkHtml = (u, i, ids0, f) => { const F0 = SHAPES[f], keys = u === "PP" ? ["131", "umb"] : ["box", "dia"], ids = shown(u, i), anyOpen = ids.some((id) => !id);
+    const rinkHtml = (u, i, ids0, f) => { const F0 = SHAPES[f] || SHAPES[u === "PP" ? "131" : "box"], keys = u === "PP" ? ["131", "umb"] : ["box", "dia"], ids = shown(u, i), anyOpen = ids.some((id) => !id) || ids.length < F0.spots.length;
+      while (ids.length < F0.spots.length) ids.push(null);      // a short unit (injuries leave too few dressed skaters to fill it) shows open spots
       return `<div class="rinkwrap"><div class="rinkhead"><b>${u}${i + 1}</b> <span class="small muted">${F0.name}</span>${locked ? "" : `<span class="seg sm">${keys.map((k) => `<button class="${k === f ? "on" : ""}" data-form="${u}:${i}:${k}">${SHAPES[k].name}</button>`).join("")}</span>`}</div>
-        <div class="rink">${RINK}${(u === "PP" && !(saved.PPF && saved.PPF[i]) && !anyOpen && ids.every((id) => PBY[id]) ? ((o) => o.map((p) => ids.indexOf(p.id)))(ppRoles(ids.map((id) => PBY[id]), f)) : ids.map((_, j) => j)).map((jj, j) => { const id = ids[jj], p = PBY[id], sp0 = F0.spots[j] || ["", 50, 50], gr = u === "PP" ? "FD" : jj < 2 ? "F" : "D"; return `<div class="spot" style="left:${sp0[1]}%;top:${sp0[2]}%"><small>${sp0[0]}</small><b>${p ? esc((lasts[lastName(p)] > 1 ? p.name[0] + ". " : "") + lastName(p)) : "Open"}</b>${p ? `<small>${posOf(p)}${p.hand ? `, shoots ${p.hand}` : ""}</small>` : opNote(u, i, jj)}${locked ? "" : `<select aria-label="${u}${i + 1}, ${sp0[0]}" ${u === "PP" ? `data-spot="${i}:${j}:${f}"` : `data-ln="${u}:${i}:${jj}"`}>${opts(id, gr, u, jj)}</select>`}</div>`; }).join("")}</div>
+        <div class="rink">${RINK}${(u === "PP" && !(saved.PPF && saved.PPF[i]) && !anyOpen && ids.every((id) => PBY[id]) ? ((o) => o.map((p) => (p ? ids.indexOf(p.id) : -1)))(ppRoles(ids.map((id) => PBY[id]), f)) : ids.map((_, j) => j)).map((jj, j) => { const id = ids[jj], p = PBY[id], sp0 = F0.spots[j] || ["", 50, 50], gr = u === "PP" ? "FD" : jj < 2 ? "F" : "D"; return `<div class="spot" style="left:${sp0[1]}%;top:${sp0[2]}%"><small>${sp0[0]}</small><b>${p ? esc((lasts[lastName(p)] > 1 ? p.name[0] + ". " : "") + lastName(p)) : "Open"}</b>${p ? `<small>${posOf(p)}${p.hand ? `, shoots ${p.hand}` : ""}</small>` : opNote(u, i, jj)}${locked ? "" : `<select aria-label="${u}${i + 1}, ${sp0[0]}" ${u === "PP" ? `data-spot="${i}:${j}:${f}"` : `data-ln="${u}:${i}:${jj}"`}>${opts(id, gr, u, jj)}</select>`}</div>`; }).join("")}</div>
         <p class="small muted rinknote">${F0.note}.</p></div>`; };
     const V = partsAll(A, W, pos), row = (tag, ids, u, i, note) => `<div class="lrow2"><div class="ltag">${tag}</div><div class="lcells c${ids.length}">${ids.map((id, j) => cell(id, u, i, j)).join("")}</div>${note ? `<div class="small muted lnote">${note}</div>` : ""}</div>`;
     const mode = (k) => (!N.U[k] ? "coach" : N.U[k] === "best" ? "best" : "own"), pickM = (k, l) => (locked ? `<h2>${l}</h2>` : `<div class="uhead"><h2>${l}</h2><div class="seg" role="group" aria-label="${({ F: "Forwards", D: "Defence", G: "Goalies", PP: "Power play", PK: "Penalty kill" })[k]}">${[["coach", sp(k) ? "Auto" : "Coach"], ...(sp(k) ? [] : [["best", "Best"]]), ["own", "Manual"]].map(([v, x]) => `<button data-um="${k}:${v}" aria-pressed="${mode(k) === v}">${x}</button>`).join("")}</div></div>`);
@@ -4663,7 +4665,7 @@
       const kept = (u) => { const R = copy(L[u]); ((L.open && L.open[u]) || []).forEach(([i, j, was]) => { if (R[i]) R[i][j] = was; }); return R; };
       app.querySelectorAll("[data-spot]").forEach((el) => { el.onchange = () => {
         const [i, j] = el.dataset.spot.split(":").map(Number), n = cur(), U = kept("PP"), id = el.value === "" ? null : +el.value, op = (k) => ((L.open && L.open.PP) || []).some((o) => o[0] === k);
-        const fixed = (k) => (saved.PPF && saved.PPF[k] ? U[k].slice() : U[k] && !op(k) && U[k].every((x) => PBY[x]) ? ppRoles(U[k].map((x) => PBY[x]), ppF(k, U[k])).map((p) => (p ? p.id : null)) : (U[k] || []).slice());
+        const fixed = (k) => (saved.PPF && saved.PPF[k] ? U[k].slice() : U[k] && !op(k) && U[k].length >= 5 && U[k].every((x) => PBY[x]) ? ppRoles(U[k].map((x) => PBY[x]), ppF(k, U[k])).map((p) => (p ? p.id : null)) : (U[k] || []).slice());
         const F = { 0: fixed(0), 1: fixed(1) }, was = F[i][j];
         if (id != null) { const k = F[i].indexOf(id); if (k >= 0) F[i][k] = was; else { const o = 1 - i, kk = F[o] ? F[o].indexOf(id) : -1; if (kk >= 0) F[o][kk] = was; } }
         F[i][j] = id;
