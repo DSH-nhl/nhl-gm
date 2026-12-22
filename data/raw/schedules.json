@@ -4304,11 +4304,11 @@
     "id": 2026020587,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "PHI",
     "away": "CBJ",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -11116,11 +11116,11 @@
     "id": 2026020586,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "FLA",
     "away": "STL",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -19890,11 +19890,11 @@
     "id": 2026020587,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "PHI",
     "away": "CBJ",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -23759,11 +23759,11 @@
     "id": 2026020586,
     "date": "2026-12-21",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "FLA",
     "away": "STL",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 1,
+    "away_score": 1,
     "last_period": null
    },
    {
