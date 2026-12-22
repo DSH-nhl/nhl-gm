@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612220549";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612220610";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1950,7 +1950,7 @@
   // the league on opening night of 2026-27 (pipeline/season_start.py): that day's rosters, contracts and picks, and forecasts made before the season
   let STARTD = null;
   function loadStart() {
-    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 9; d.start = 1; if (D.cls) d.cls = D.cls; if (!d.rules && D.rules) d.rules = D.rules; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
+    return (STARTD = STARTD || Promise.all(["picks", "players", "teams", "lines"].map((n) => fetch(`data/start/${n}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }))).then(([d, pl, ts, ln]) => { d.stops = STOPS; d.rv = 10; d.start = 1; if (D.cls) d.cls = D.cls; if (!d.rules && D.rules) d.rules = D.rules; return { D: d, PL: pl, TST: ts.teams, LN: ln, when: d.standings_as_of }; }).catch((e) => { STARTD = null; throw e; }));
   }
   const gmData = (g) => { const b = g.fz && FZ && FZ.id === g.fz ? (g.root ? FZ.bs[g.n] : FZ.b) : null; if (b && b.D) b.D.xs = g.xs && g.xs.length ? g.xs : null; return b; };
 
@@ -2211,30 +2211,39 @@
      Projections already allow for games missed, so a healthy player counts for a little
      more than his projection and a hurt one for nothing: on average it comes out even. */
   const INJ = { rate: 0.018, mu: 1.2, sd: 1.5, gRate: 0.012, gMu: 1.5 };
+  /* From rule version 10 (games started Dec 22, 2026; running games from their next season): fewer, longer skater
+     injuries, set to the real counts. NHL Injury Viz for 2024-25 (via RotoWire): 25.6 injuries a team, 206 games
+     missed, 8.0 games an injury; the NHL's own injury records for 2006-12 (McKay et al. 2014): 16.3 injuries and
+     illnesses per 1,000 player-games, about 25 a team. The old fit counted every game a regular missed (scratches,
+     suspensions, trades) as injury, so it drew about 33 a team. On today's rosters these give 24 a team over 82 games
+     (about 27 in a game's 84, with call-ups), about 2.7 games lost a team-game in play (three test seasons of the old
+     fit: 2.9), and regulars' games played at the 5/10/25/50/75/90th percentiles 45/56/70/79/82/82 (real 45/56/69/78/81/82). */
+  const INJ10 = { rate: 0.0125, mu: 1.45, sd: 1.5, gRate: 0.012, gMu: 1.5 };
+  const injK = () => (D.rv >= 10 ? INJ10 : INJ);
   const injOn = (X) => !!(X && (X.root || X).inj && X.seed);
   const spanOf = () => { const S = D.sim; if (!S.span) Object.defineProperty(S, "span", { value: { last: Math.max(...(S.days || [0])), per: 2 * S.games.length / 32 }, enumerable: false, configurable: true }); return S.span; };
   const paceOf = () => { const z = spanOf(); return z.per / (z.last + 1); };                             // games a team plays per day
   function riskOf(p) {
-    if (p.grp === "G") return INJ.gRate;
+    if (p.grp === "G") return injK().gRate;
     const h = YR() === 2026 ? (p.gp_last ? p.gp_last / 82 : null) : ((p.hs || []).find((x) => x[0] === YR() - 1) || [])[2] / 84, reg = p.cgp >= 200 && rpOf(p) > 2;
-    return INJ.rate * Math.min(1.7, Math.max(0.65, (p.age < 27 ? 0.88 : p.age < 33 ? 1 : 1.3) * (!reg || !(h > 0) ? 1 : h >= 0.95 ? 0.87 : h >= 0.85 ? 1.15 : 1.4)));
+    return injK().rate * Math.min(1.7, Math.max(0.65, (p.age < 27 ? 0.88 : p.age < 33 ? 1 : 1.3) * (!reg || !(h > 0) ? 1 : h >= 0.95 ? 0.87 : h >= 0.85 ? 1.15 : 1.4)));
   }
   const ncdf = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), q = 0.3989423 * Math.exp(-x * x / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - q : q; };
   const AVL = {};
   function availOf(rate, g, n) {                  // share of the next n games a healthy player can expect to be fit for
-    const key = `${rate.toFixed(4)}|${g ? 1 : 0}|${n}`; if (AVL[key]) return AVL[key];
-    const mu = g ? INJ.gMu : INJ.mu, still = [0, 1]; for (let k = 2; k <= n; k++) still[k] = 1 - ncdf((Math.log(k - 0.5) - mu) / INJ.sd);
+    const K = injK(), key = `${rate.toFixed(4)}|${g ? 1 : 0}|${n}|${K.mu}`; if (AVL[key]) return AVL[key];
+    const mu = g ? K.gMu : K.mu, still = [0, 1]; for (let k = 2; k <= n; k++) still[k] = 1 - ncdf((Math.log(k - 0.5) - mu) / K.sd);
     const h = []; for (let t = 0; t < n; t++) { let out = 0; for (let x = 0; x < t; x++) out += h[x] * rate * still[t - x]; h.push(1 - out); }
     return (AVL[key] = h.reduce((a, v) => a + v, 0) / n);
   }
   let INJC = { tag: "", m: new Map() };
   function hurtOf(X, p) {                         // his injuries this season: [day hurt, day back, kind]
-    const tag = `${X.seed}|${YR()}|${D.sim.day0}`; if (INJC.tag !== tag) INJC = { tag, m: new Map() };
+    const tag = `${X.seed}|${YR()}|${D.sim.day0}|${D.rv}`; if (INJC.tag !== tag) INJC = { tag, m: new Map() };
     const had = INJC.m.get(p.id); if (had) return had;
     const rnd = mulberry32(hash32(`hurt|${X.seed}|${YR()}|${p.id}`)), rate = riskOf(p), pace = paceOf(), n = Math.round(spanOf().per) + 30, out = []; rnd();
     for (let t = 0; t < n; t++) {
       if (rnd() >= rate) continue;
-      const len = Math.max(1, Math.round(Math.exp((p.grp === "G" ? INJ.gMu : INJ.mu) + INJ.sd * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())))), u = rnd();
+      const K = injK(), len = Math.max(1, Math.round(Math.exp((p.grp === "G" ? K.gMu : K.mu) + K.sd * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())))), u = rnd();
       out.push([Math.floor(t / pace), Math.ceil((t + 1 + len) / pace), len <= 2 && u < 0.12 ? "illness" : u < 0.545 ? "upper body" : "lower body"]);
       t += len;
     }
@@ -3615,7 +3624,7 @@
       const done = new Set(S.draft.map((x) => `${y1}-${x.round}-${x.orig}`));
       S.draft.order.forEach((o) => { const key = `${y1}-${o.round}-${o.orig}`; if (!done.has(key)) picks.push({ year: y1, round: o.round, original: o.orig, owner: o.team, prob: 1, value: D.curve[Math.min(224, o.no) - 1].trade[0], avg_overall: o.no, traded: o.team !== o.orig, note: "", no: o.no }); });
     }
-    const d2 = { ...D, rv: D.rv >= 4 && !flat ? 9 : D.rv, pkn, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
+    const d2 = { ...D, rv: D.rv >= 4 && !flat ? 10 : D.rv, pkn, year: y1, proj: 1, heat, lgGoals: D.lgGoals || gf / Math.max(1, gp), picks, timing: { ...D.timing, first_draft: flat && !drafted ? y1 : y1 + 1 }, sim: flat ? { games: [], days: [], rw: {}, day0: `${y1}-07-01` } : calendar(y1), dead: {}, owed, retired: retired.sort((a, b) => b.cgp - a.cgp).map((p) => p.name), capRoom: Object.fromEntries(Object.entries(C.T).map(([a, x]) => [a, S.capN - x.cap])),
       teams: D.teams.map((x) => ({ ...x, gp: 0, w: 0, l: 0, otl: 0, pts: 0, gf: 0, ga: 0 })) };
     const tst = Object.fromEntries(Object.entries(str).map(([a, v]) => [a, { roster_gd82: v - mean }]));
     const pl2 = { meta: { ...PL.meta, season_share_played: 0, ...(gcv !== 1 ? { goalie_credit: gcN } : {}) }, players };
@@ -5934,7 +5943,7 @@
       <p><b>What another team says yes to.</b> Its side has to come out even or better by its own direction, which it picks itself from its playoff chances. On top of that: no more than five pieces or three picks a side (four for a star), three first-rounders only for a star, its best player only for a clear win, enough goalies, defencemen and forwards left, and the cap. Small pieces add up slowly: the second counts 80%, then 65%, 45%, 25% and 10%, and the rest nothing. You can't force a trade, and you can't play on if your moves put you over the cap.</p>
       <p><b>Trade blocks.</b> Each team shops players for a reason you can see: a contract it regrets, a veteran on a rebuilding team, a deal that's ending on a team out of the race, no cap room, a third goalie, a young player with no spot, or a poor year. It takes about 8% less for them. Put your own players on your block and up to three teams call about each, again at every stop. "What could I get" and "What would it cost" search every package of up to three pieces and list only deals the other team would accept.</p>
       <p><b>Scores and statistics.</b> Each game's winner comes from the two teams' strength. The score is then drawn from both teams' expected goals, given who won, and goals and assists go to players by their own scoring rates (this season's, blended with 25 games of career), ice time, linemates and power-play role. In test seasons the league came out close to the real one: 3.2 goals a team a game, about 20 forty-goal scorers, goalies between .880 and .905. Goals by a player with less than a season of NHL history count for less until he's done it longer. Without injuries, games played and the top totals run a little high. Statistics never change results.</p>
-      <p><b>Injuries</b> are your choice when you start a game. With them on, a regular has a 1.8% chance of getting hurt in each game and misses about three games in a typical case, sometimes a few weeks, now and then the season. Those numbers were fit to 2,877 real seasons by established regulars since 2010–11, who missed 12–13% of their games, and they come out where the league really is, at about three men a game missing from each lineup. Players 33 and older, and ones who missed time last season, get hurt more; goalies less often but for longer. The injuries are fixed when your game starts, so a trade can't change them. Teams know who is hurt now, not who will be. When a man goes down the next best one plays, so depth is worth something, and a projection, which already allows for normal missed time, counts for a little more while he's healthy. Over 14 test seasons injuries usually moved a team's finish by a point or two either way; the worst case cost about six. After each stretch of games a pop-up says who got hurt, for about how long, and who is back. A hurt player doesn't count toward the 23-man limit, as on injured reserve. <b>Long-term injured reserve</b> follows the 2025 CBA: a player must be out at least 10 games and 24 days; his cap hit then lets you go over the cap, in full if he's out for the rest of the season and the playoffs, but only up to the league's average salary from the season before ($3.97M for 2026–27) if he comes back. It lets you go over the cap rather than adding to room you already had. (Games started before December 21, 2026 keep the old rule, full relief only for a player out past the season, until their next season.) A hurt player's trade value drops by the part of the season he'll miss, so other teams won't pay full price for him, and nobody calls to ask for one. In games started from December 21, 2026, the season pauses the day after one of your players is hurt for a week or more (you can make it every injury, or none), so you can call someone up right away; when a player is healthy again, the pop-up says so and puts him back in the spot he had if you tap the button. If injuries leave you under 12 healthy forwards, 6 defencemen or 2 goalies, the players you call up to fill the gap may take you over the cap until the hurt men are back: the CBA's emergency recall.</p>
+      <p><b>Injuries</b> are your choice when you start a game. With them on, a skater has about a 1.25% chance of getting hurt in each game and misses about four games in a typical case, sometimes a few weeks, now and then the season. That gives each team about 25 to 27 injuries a season and about 2.7 players missing a game, where the league really is: in 2024–25 the average team had 25.6 injuries and lost 206 games to them, 8 games an injury (NHL Injury Viz, via RotoWire), and the NHL's own injury records for 2006–12 had 16.3 injuries and illnesses per 1,000 player-games (McKay and others, 2014). Established regulars still play the games they really do (half play 78 or more). Games started before December 22, 2026 keep the first fit until their next season: 1.8% a game and about three games a typical case, which drew about 33 injuries a team because it counted every game a regular missed, scratches and suspensions included, as an injury. Players 33 and older, and ones who missed time last season, get hurt more; goalies less often but for longer. The injuries are fixed when your game starts, so a trade can't change them. Teams know who is hurt now, not who will be. When a man goes down the next best one plays, so depth is worth something, and a projection, which already allows for normal missed time, counts for a little more while he's healthy. Over 14 test seasons injuries usually moved a team's finish by a point or two either way; the worst case cost about six. After each stretch of games a pop-up says who got hurt, for about how long, and who is back. A hurt player doesn't count toward the 23-man limit, as on injured reserve. <b>Long-term injured reserve</b> follows the 2025 CBA: a player must be out at least 10 games and 24 days; his cap hit then lets you go over the cap, in full if he's out for the rest of the season and the playoffs, but only up to the league's average salary from the season before ($3.97M for 2026–27) if he comes back. It lets you go over the cap rather than adding to room you already had. (Games started before December 21, 2026 keep the old rule, full relief only for a player out past the season, until their next season.) A hurt player's trade value drops by the part of the season he'll miss, so other teams won't pay full price for him, and nobody calls to ask for one. In games started from December 21, 2026, the season pauses the day after one of your players is hurt for a week or more (you can make it every injury, or none), so you can call someone up right away; when a player is healthy again, the pop-up says so and puts him back in the spot he had if you tap the button. If injuries leave you under 12 healthy forwards, 6 defencemen or 2 goalies, the players you call up to fill the gap may take you over the cap until the hurt men are back: the CBA's emergency recall.</p>
       <p><b>Over the cap during the season.</b> You can't play on over the cap. Home lists the ways out: send a player down (his cap hit comes off up to the league minimum plus $375,000, as the CBA's buried-contract rule says), or trade a contract, adding a pick or prospect if nobody wants it. Buyouts are only allowed in the summer windows.</p>
       <p><b>Conditional picks</b> (top-10 protection, the better of two picks) settle on your game's own draft order in games started from December 21, 2026: if Dallas finishes in the top ten in your 2028, Carolina gets Dallas's 2029 first instead, as the real trade says. Until a condition settles, the pick can't be traded and is marked conditional, with the chance it goes each way. Older games give such a pick to its likeliest owner after the first season.</p>
       <p><b>Playoffs.</b> Before each round you can change your lines, power play included, and dress anyone in your system: there's no 23-man limit in the playoffs, so a man from the minors can be called up. The new lines count from that round on, in the series odds and the box scores, against the lines you finished the season with. The 2025 CBA's playoff cap applies: the cap hits of the men you dress plus dead cap (buyouts and salary kept) must fit under the cap.</p>
@@ -6090,7 +6099,7 @@
     fetch("data/teams.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
     fetch("data/draft.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
   ]).then(([d, pl, tr, ln, ts, dr]) => {
-    DR = dr; D = d; D.stops = STOPS; D.rv = 9;
+    DR = dr; D = d; D.stops = STOPS; D.rv = 10;
     if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club]); PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null; TLK = (ts && ts.luck) || null;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p]));
