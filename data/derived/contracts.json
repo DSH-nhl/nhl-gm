@@ -1,9 +1,9 @@
 {
-"generated_utc": "2026-12-16T10:17Z",
+"generated_utc": "2026-12-23T10:16Z",
 "parser": 2,
 "source": "English Wikipedia player and team-season articles (CC BY-SA 4.0), linked via Wikidata P3522; cap hits from the team announcements those articles cite",
-"players_wanted": 1549,
-"with_article": 1140,
+"players_wanted": 1552,
+"with_article": 1141,
 "contracts": {
 "8470613": {
 "aav": null,
@@ -46,7 +46,7 @@
 "elc": false,
 "signed": "2026-05",
 "wiki": "Evgeni Malkin",
-"text": "On May 26, 2026, Malkin signed a 1-year, $5.5 million extension with the Penguins, keeping him with the club through the 2026\u201327 NHL season.",
+"text": "On 26 May 2026, Malkin signed a one-year, $5.5 million extension with the Penguins, keeping him with the club through the 2026\u201327 NHL season.",
 "src": "article"
 },
 "8471724": {
@@ -3153,9 +3153,9 @@
 "start": 2025,
 "end": 2026,
 "elc": false,
-"signed": "2025-04",
+"signed": "2025-07",
 "wiki": "Hayden Hodgson",
-"text": "In the offseason, he signed a two-year, two-way contract to return to Ottawa.",
+"text": "In the offseason, on July 3, 2025 he signed a two-year, two-way contract to return to Ottawa.",
 "src": "article"
 },
 "8478178": {
@@ -4275,7 +4275,7 @@
 "elc": false,
 "signed": "2025-06",
 "wiki": "Trent Frederic",
-"text": "On June 27, 2025, Frederic signed an eight-year, $30.8 million contract extension with the Oilers.",
+"text": "On June 27, 2025, Frederic signed an eight-year, $30.8 million contract extension with the Oilers, featuring a full no-movement clause until year four, and a modified no-trade clause for the remaining",
 "src": "release",
 "url": "https://www.nhl.com/oilers/news/release-oilers-sign-frederic-to-eight-year-extension"
 },
@@ -4947,7 +4947,7 @@
 "end": 2031,
 "signed": "2026-07",
 "src": "release",
-"text": "On 1 July 2026, Hischier signed a five-year, $58.5 million extension beginning in the 2027\u201328 season with the Devils.",
+"text": "On 1 July 2026, Hischier signed a five-year, $58.5 million contract extension with the Devils, beginning in the 2027\u201328 season.",
 "url": "https://www.nhl.com/devils/news/free-agency-notebook-7-1-26"
 }
 },
@@ -6220,7 +6220,7 @@
 "elc": false,
 "signed": "2026-07",
 "wiki": "Trevor Zegras",
-"text": "On July 16, 2026, the Flyers re-signed Zegras to a four-year, $36.5 million contract, making him the highest-paid player on the Flyers.",
+"text": "On July 16, 2026, the Flyers re-signed Zegras to a four-year, $36.5 million contract, worth $9.125 million annually, making him the highest-paid player on the Flyers.",
 "src": "release",
 "url": "https://www.nhl.com/flyers/news/philadelphia-flyers-agree-to-terms-with-forward-trevor-zegras-on-a-four-year-contract"
 },
@@ -7421,7 +7421,7 @@
 "elc": false,
 "signed": "2026-06",
 "wiki": "Martin Chromiak",
-"text": "On June 11, 2026, he signed a one-year, two-way contract extension with the Kings with an average annual value of $850,000.",
+"text": "On 11 June 2026, he signed a one-year, two-way contract extension with the Kings with an average annual value of $850,000.",
 "src": "article"
 },
 "8482166": {
@@ -8148,7 +8148,7 @@
 "elc": true,
 "signed": "2025-06",
 "wiki": "Viljami Marjala",
-"text": "On 7 June 2025, Marjala signed a two-year entry-level contract with the Edmonton Oilers.",
+"text": "On 6 June 2025, Marjala signed a two-year, entry-level contract with the Edmonton Oilers.",
 "src": "elc-max"
 },
 "8482761": {
@@ -10736,6 +10736,18 @@
 "src": "elc-max",
 "url": "https://www.nhl.com/jets/news/jets-sign-freij-to-a-three-year-entry-level-contract"
 },
+"8484857": {
+"aav": 0.975,
+"years": 3,
+"start": 2027,
+"end": 2029,
+"elc": true,
+"signed": "2024-07",
+"wiki": "Carter George",
+"text": "On July 25, 2024, George signed a three-year entry-level contract with the Kings.",
+"src": "elc-max",
+"url": "https://www.nhl.com/kings/news/kings-sign-goaltender-carter-george-to-entry-level-contract"
+},
 "8484859": {
 "aav": 0.975,
 "years": 3,
@@ -11136,7 +11148,7 @@
 "elc": true,
 "signed": "2025-07",
 "wiki": "Michal Postava",
-"text": "On 11 June 2025, Postava signed a two-year, entry-level contract with Detroit Red Wings of the NHL.",
+"text": "On 11 June 2025, Postava signed a two-year, entry-level contract with the Detroit Red Wings of the NHL.",
 "src": "elc-max",
 "url": "https://www.nhl.com/redwings/news/red-wings-sign-goaltender-michal-postava-to-two-year-entry-level-contract"
 },
