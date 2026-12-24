@@ -352,3 +352,4 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .gmnav.more { -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
 .gmnav.less { -webkit-mask-image: linear-gradient(to left, #000 86%, transparent); mask-image: linear-gradient(to left, #000 86%, transparent); }
 .gmnav.more.less { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+@media (min-width: 900px) { .races { columns: 3; column-gap: 24px; } .race { break-inside: avoid; } }

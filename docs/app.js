@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612242316";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612242351";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -4895,9 +4895,9 @@
     return out;
   }
   // the races so far (same formulas as the awards, top three each), for the Home page during the season
-  function racesOf(X, run) {
-    const z = run && statsOf(X, run); if (!z) return null;
-    const tm = (p) => run.W.teamOf[p.id] || p.team, T = z.T, tg = Math.max(1, ...Object.values(T).map((t) => t.gp || 0)), pc = (p) => { const t = T[tm(p)]; return t && t.gp ? (2 * t.w + t.otl) / (2 * t.gp) : 0.55; };
+  function racesOf(X, run, z0, W) {                // z0, W: the stats and world already worked out (on day one there's no run yet)
+    const z = z0 || (run && statsOf(X, run)); if (!z) return null; W = W || (run && run.W) || { teamOf: {} };
+    const tm = (p) => W.teamOf[p.id] || p.team, T = z.T, tg = Math.max(1, ...Object.values(T).map((t) => t.gp || 0)), pc = (p) => { const t = T[tm(p)]; return t && t.gp ? (2 * t.w + t.otl) / (2 * t.gp) : 0.55; };
     const l = Object.entries(z.S).map(([id, q]) => ({ p: PBY[id], q })).filter((x) => x.p && x.q.gp >= Math.max(5, 0.4 * tg)), sk = l.filter((x) => x.p.grp !== "G"), gl = l.filter((x) => x.p.grp === "G" && x.q.gp >= 0.4 * tg);
     const G = Object.entries(z.S).filter(([id]) => PBY[id] && PBY[id].grp === "G").map((x) => x[1]), la = G.reduce((a, q) => a + q.ga, 0) / Math.max(1, G.reduce((a, q) => a + q.sa, 0)), gs = (x) => x.q.sa * la - x.q.ga, pt = (x) => x.q.g + x.q.a;
     const top = (xs, f) => xs.map((x) => [f(x), x]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]), gline = (q) => `${q.w} wins, ${svOf(q)}`;
@@ -4926,8 +4926,8 @@
     return `<div class="card"><h2 style="margin-top:0">Around the league</h2><ul class="alist small">${out.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
   }
   function racesCard(c) {
-    const R = racesOf(c.A, c.run); if (!R || !R.length) return "";
-    return `<details class="card" ${R.some((r) => r.xs.some((x) => x.t === c.t)) ? "open" : ""}><summary><b>Award races</b> <span class="muted small">· the leaders so far, by the same formulas as the awards</span></summary>${R.map((r) => { const [, l, n] = TROPHIES.find(([k]) => k === r.k); return `<p class="small" style="margin:8px 0 2px"><b>${l}</b> <span class="muted">(${n})</span></p><ol class="alist small" style="margin:0">${r.xs.map((x) => `<li class="${x.t === c.t ? "me" : ""}">${gmp(x.p)} <span class="muted">${esc(x.t)} · ${esc(x.line)}</span></li>`).join("")}</ol>`; }).join("")}</details>`;
+    const R = racesOf(c.A, c.run, c.z, c.W); if (!R || !R.length) return "";
+    return `<details class="card" ${R.some((r) => r.xs.some((x) => x.t === c.t)) ? "open" : ""}><summary><b>Award races</b> <span class="muted small">· the leaders so far, by the same formulas as the awards</span></summary><div class="races">${R.map((r) => { const [, l, n] = TROPHIES.find(([k]) => k === r.k); return `<div class="race"><p class="small" style="margin:8px 0 2px"><b>${l}</b> <span class="muted">(${n})</span></p><ol class="alist small" style="margin:0">${r.xs.map((x) => `<li class="${x.t === c.t ? "me" : ""}">${gmp(x.p)} <span class="muted">${esc(x.t)} · ${esc(x.line)}</span></li>`).join("")}</ol></div>`; }).join("")}</div></details>`;
   }
   const awardRow = (a, t) => { const [, l, n] = TROPHIES.find(([k]) => k === a[0]), mine = a[3] === t; return `<li class="${mine ? "me" : ""}"><b>${l}</b> <span class="muted">(${n})</span>: ${a[1] ? `${PBY[a[1]] ? gmp(PBY[a[1]]) : esc(a[2])}, ${mine ? "<b>yours</b>" : esc(a[3])}` : `${mine ? "<b>you</b>" : esc(tname(a[3]))}`} <span class="muted">· ${esc(a[4])}</span></li>`; };
   function awardsCard(c) {
