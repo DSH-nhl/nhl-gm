@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612240159";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612241753";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -2665,8 +2665,18 @@
     WB = { key, b: bundle(d, { ...PL, players }, tst, LN) };
     return WB.b;
   }
+  /* A player in an old move may not be in this season's data (retired, gone to Europe, or a made-up player from an
+     earlier season): find him in any season's data your game has loaded, so the Moves page still names him (David's
+     error box, Dec 24: the Moves page crashed on one). */
+  let OLDP = { id: null, m: null };
+  function anyPlayer(id) {
+    if (PBY[id]) return PBY[id];
+    const fid = FZ ? FZ.id + ":" + Object.keys(FZ.bs || {}).join(",") : "none";
+    if (OLDP.id !== fid) { const m = new Map(); [FZ && FZ.b].concat(Object.values((FZ && FZ.bs) || {})).forEach((b) => b && b.PL && b.PL.players.forEach((q) => { if (!m.has(q.id)) m.set(q.id, q); })); OLDP = { id: fid, m }; }
+    return OLDP.m.get(id) || null;
+  }
   const codeText = (c, from, ret) => {
-    if (c[0] === "p") { const p = PBY[+c.slice(1)]; return `${p.id > 0 ? `<a href="#/gm/p/${p.id}">${esc(p.name)}</a>` : esc(p.name)}${p.status === "prospect" ? " (prospect)" : ""}${ret && ret[c] ? ` (${ret[c]}% retained)` : ""}`; }
+    if (c[0] === "p") { const p = anyPlayer(+c.slice(1)); if (!p) return "a player no longer in the league"; const here = !!PBY[p.id]; return `${p.id > 0 && here ? `<a href="#/gm/p/${p.id}">${esc(p.name)}</a>` : esc(p.name)}${p.status === "prospect" ? " (prospect)" : ""}${ret && ret[c] ? ` (${ret[c]}% retained)` : ""}`; }
     const [y, r, o] = c.slice(1).split("-"), now = D.picks.find((x) => x.no && pickKey(x) === c.slice(1));
     if (now) return `the #${now.no} pick this summer`;
     return `${y} ${roundName(+r)}${o === from ? "" : ` (${esc(o)})`}`;
@@ -3862,7 +3872,7 @@
     for (let n = 0; n < y; n++) { const cap = capIn(YR() + from + n); let f = fairPctAt(p, from + n) * cap + adj * Math.pow(0.9, n); if (adj) f = Math.max(f, minIn(YR() + from + n)); fair += f; v += Math.pow(0.9, n) * (f - aav) / (k * cap); }
     return { r: (fair - aav * y) / Math.max(1, aav * y), v, cost: aav * y };
   }
-  const codeName = (c) => { if (c[0] === "p") { const p = PBY[+c.slice(1)]; return p ? p.name : "Player"; } const [y, r, o] = c.slice(1).split("-"), now = D.picks.find((x) => x.no && pickKey(x) === c.slice(1)); return now ? `${y} #${now.no} pick` : `${y} ${roundName(+r)} (${o})`; };
+  const codeName = (c) => { if (c[0] === "p") { const p = anyPlayer(+c.slice(1)); return p ? p.name : "Player"; } const [y, r, o] = c.slice(1).split("-"), now = D.picks.find((x) => x.no && pickKey(x) === c.slice(1)); return now ? `${y} #${now.no} pick` : `${y} ${roundName(+r)} (${o})`; };
   const nowVal = (c) => { if (c[0] === "p") { const p = PBY[+c.slice(1)]; return p ? p.value : 0; } const k = c.slice(1), r = D.picks.filter((x) => pickKey(x) === k).sort((a, b) => b.prob - a.prob)[0]; return r ? r.value : 0; };
   // the grade of a trade the moment it's made (call inside the data it's made in)
   function tradeGrade(m, t, mode) {
@@ -5563,7 +5573,7 @@
   /* Every move in the league: the summer before this season, this season so far, and this summer once it starts.
      Trades, free-agent signings, extensions, call-ups and men sent down, buyouts and offer sheets, newest first. */
   function leagueLog(c) {
-    const { A, P, t } = c, nm = (id) => `<a href="#/gm/p/${id}">${esc((PBY[id] || {}).name || "a player")}</a>`, deal = (aav, y) => `${money(aav)}${y ? `, ${y} year${y === 1 ? "" : "s"}` : ""}`;
+    const { A, P, t } = c, nm = (id) => (PBY[id] ? `<a href="#/gm/p/${id}">${esc(PBY[id].name)}</a>` : esc((anyPlayer(+id) || {}).name || "a player no longer in the league")), deal = (aav, y) => `${money(aav)}${y ? `, ${y} year${y === 1 ? "" : "s"}` : ""}`;
     const tr = (m, why) => `${esc(tname(m.a))} get ${m.gb.map((x) => codeText(x, m.b, m.ret)).join(", ") || "nothing"} from ${esc(tname(m.b))} for ${m.ga.map((x) => codeText(x, m.a, m.ret)).join(", ") || "nothing"}${why || ""}`;
     const summer = (X, y, sn) => { const out = [], M = X.mkt;
       (X.sm || []).forEach((m) => {
