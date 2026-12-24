@@ -524,6 +524,17 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
                 r["clx"] = [e["cl"]["k"], e["cl"].get("n"), e["end"] + 1]
             if e.get("src") == "verified":
                 r["extv"] = e.get("url")
+    # trade protection read from the team cap pages' Clauses column (wins over a clause found in a Wikipedia sentence)
+    if caps:
+        tcl = {}
+        for t, v in caps["teams"].items():
+            for x in v["players"] + v.get("clauses", []):
+                if x.get("cl"):
+                    tcl[x["id"]] = (x["cl"], v["url"])
+        for r in out:
+            if r["id"] in tcl and r.get("exp"):
+                r["cl"], r["clsrc"], r["clurl"] = [tcl[r["id"]][0], None, r["exp"]], "capsheet", tcl[r["id"]][1]
+                r.pop("clt", None)
     # fair salary: share of the cap as a function of projected value per
     # season over the next three seasons
     fitted = fit_fair(C, signing_value)
