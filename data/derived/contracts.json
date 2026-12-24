@@ -1,5 +1,5 @@
 {
-"generated_utc": "2026-12-23T10:16Z",
+"generated_utc": "2026-12-24T20:09Z",
 "parser": 2,
 "source": "English Wikipedia player and team-season articles (CC BY-SA 4.0), linked via Wikidata P3522; cap hits from the team announcements those articles cite",
 "players_wanted": 1552,
@@ -296,7 +296,12 @@
 "signed": "2019-10",
 "wiki": "Roman Josi",
 "text": "Josi signed an eight-year, $72.4 million contract extension with the Predators on 29 October during the 2019\u201320 season.",
-"src": "article"
+"src": "article",
+"cl": {
+"k": "NMC",
+"n": null,
+"t": "The lengthy contract also came with a no-movement clause."
+}
 },
 "8474716": {
 "aav": 7.575,
@@ -6851,7 +6856,16 @@
 "signed": "2024-00",
 "wiki": "Tye Kartye",
 "text": "After the 2024\u201325 season, the Kraken signed Kartye to a two-year contract with an average annual value of $1.25 million.",
-"src": "article"
+"src": "article",
+"ext": {
+"aav": null,
+"years": 4,
+"start": 2027,
+"end": 2030,
+"signed": "2026-12",
+"src": "article",
+"text": "On December 22, Kartye was signed to a four-year contract extension by the Rangers."
+}
 },
 "8481806": {
 "aav": null,
