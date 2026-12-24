@@ -902,6 +902,47 @@ def trim(v):
     return v
 
 
+def add_special_teams(out):
+    """Power-play and penalty-kill impact (David, Dec 24), from pipeline/defense.py's 5-on-4 stretches over the last
+    three seasons: on-ice expected goals for on the power play (against on the penalty kill) per 60 minutes, minus
+    what his team did in those situations without him, shrunk toward zero by 60 minutes (a player with 60 minutes
+    keeps half his difference). Individual PP and PK results swing with deployment and goaltending, so three seasons
+    and the team-relative comparison. r["st"] = [pp minutes, pp xGF/60 vs team, pk minutes, pk xGA/60 vs team
+    (positive = fewer against)]."""
+    f = DERIVED / "defense.json"
+    if not f.exists():
+        return 0
+    D = json.loads(f.read_text())
+    seasons = sorted(int(x) for x in D["seasons"] if "st_players" in D["seasons"][x])[-3:]
+    if not seasons:
+        return 0
+    K = 3600.0
+    acc = {}
+    for sn in seasons:
+        S = D["seasons"][str(sn)]
+        T = S["st_teams"]
+        for pid, rows in S["st_players"].items():
+            a = acc.setdefault(pid, [0.0, 0.0, 0.0, 0.0])
+            for tm, pps, ppx, _ppg, pks, pkx, _pkg in rows:
+                t = T.get(str(tm))
+                if not t:
+                    continue
+                if pps and t[0] - pps > 600:
+                    a[0] += pps
+                    a[1] += ppx - pps * (t[1] - ppx) / (t[0] - pps)     # xGF above his team's rate without him
+                if pks and t[3] - pks > 600:
+                    a[2] += pks
+                    a[3] += pks * (t[4] - pkx) / (t[3] - pks) - pkx     # xGA saved against his team's rate without him
+    n = 0
+    for r in out:
+        a = acc.get(str(r["id"]))
+        if r["grp"] == "G" or not a or (a[0] < 1800 and a[2] < 1800):
+            continue
+        r["st"] = [round(a[0] / 60), round(3600 * a[1] / (a[0] + K), 2), round(a[2] / 60), round(3600 * a[3] / (a[2] + K), 2)]
+        n += 1
+    return n
+
+
 def blend_shot_quality(out, played):
     """Blend 5-on-5 shot quality into each skater's season values, with weights
     from data/derived/sq_weights.json (pipeline/sq_backtest.py: the site's own
@@ -1534,6 +1575,7 @@ def main():
             r["alt"] = "".join(alt)
     print("signing deadlines:", sorted(careers.add_rights(out, players, draft, CUR).items()))
     print("drafted out of Canadian junior since 2024:", careers.add_junior(out, draft))
+    print("special teams (PP/PK impact) for", add_special_teams(out), "skaters")
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:

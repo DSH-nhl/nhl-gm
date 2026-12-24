@@ -308,6 +308,7 @@ def main():
         del five_all
         out["calibration"][str(s)] = round(scale, 4)
         stints, onice, n_sh = [], {}, 0
+        stp, stt = {}, {}                    # special teams: (skater, team) / team -> [pp sec, pp on-ice xGF, pp GF, pk sec, pk on-ice xGA, pk GA]
         gx, tx = {}, {}                      # goalie -> [raw xG faced, goals, unblocked shots]; team -> [xgf5, xga5, raw xgf, raw xga, gf, ga]
         for gid in games[s]:
             g = fetch_game(gid)
@@ -338,6 +339,27 @@ def main():
                 for r, v in zip(five, px):
                     key = (r["seg"], r["home"])
                     xg_seg[key] = xg_seg.get(key, 0.0) + float(v)
+            # special teams (David, Dec 24): every stretch at 5-on-4 with both goalies in, with the power play's
+            # unblocked attempts in it (the model's xG, not calibrated: only compared within special teams)
+            stx = [r for r in sh if r["seg"] is not None and not r["en"] and r["own"] == 5 and r["opp"] == 4]
+            st_seg = {}
+            if stx:
+                pv = 1 / (1 + np.exp(-design([as_tuple(r) for r in stx]) @ b))
+                for r, v in zip(stx, pv):
+                    a = st_seg.setdefault((r["seg"], r["home"]), [0.0, 0]); a[0] += float(v); a[1] += int(r["goal"])
+            for k, (t0, t1, hs, as_, hg, ag) in enumerate(segs):
+                sec = t1 - t0
+                if sec <= 0 or not hg or not ag or sorted((len(hs), len(as_))) != [4, 5]:
+                    continue
+                pph = len(hs) == 5
+                (ppt, ppl), (pkt, pkl) = ((home, hs), (away, as_)) if pph else ((away, as_), (home, hs))
+                xf, gf = st_seg.get((k, pph), [0.0, 0])
+                for p in ppl:
+                    o = stp.setdefault((p, ppt), [0, 0.0, 0, 0, 0.0, 0]); o[0] += sec; o[1] += xf; o[2] += gf
+                for p in pkl:
+                    o = stp.setdefault((p, pkt), [0, 0.0, 0, 0, 0.0, 0]); o[3] += sec; o[4] += xf; o[5] += gf
+                o = stt.setdefault(ppt, [0, 0.0, 0, 0, 0.0, 0]); o[0] += sec; o[1] += xf; o[2] += gf
+                o = stt.setdefault(pkt, [0, 0.0, 0, 0, 0.0, 0]); o[3] += sec; o[4] += xf; o[5] += gf
             for k, (t0, t1, hs, as_, hg, ag) in enumerate(segs):
                 sec = t1 - t0
                 if sec <= 0 or len(hs) != 5 or len(as_) != 5 or not hg or not ag:
@@ -356,7 +378,13 @@ def main():
         sc_all = sum(v[1] for v in gx.values()) / max(1e-9, sum(v[0] for v in gx.values()))   # all situations: league xG = league goals
         out["seasons"][str(s)]["goalies"] = {str(k): [round(v[0] * sc_all, 2), v[1], v[2]] for k, v in gx.items()}
         out["seasons"][str(s)]["teams"] = {str(k): [round(v[0], 1), round(v[1], 1), round(v[2] * sc_all, 1), round(v[3] * sc_all, 1), v[4], v[5]] for k, v in tx.items()}
-        print(s, "stints", len(stints), "players", len(onice), "games with shifts", n_sh, "of", len(games[s]), flush=True)
+        rnd = lambda v: [v[0], round(v[1], 2), v[2], v[3], round(v[4], 2), v[5]]
+        sp = {}
+        for (p, tm), v in stp.items():
+            sp.setdefault(str(p), []).append([tm] + rnd(v))
+        out["seasons"][str(s)]["st_players"] = sp
+        out["seasons"][str(s)]["st_teams"] = {str(k): rnd(v) for k, v in stt.items()}
+        print(s, "stints", len(stints), "players", len(onice), "games with shifts", n_sh, "of", len(games[s]), "| special-teams skaters", len(sp), flush=True)
         ratings[s]["onice"] = onice
     # Pick the ridge strength whose defensive ratings repeat best from one season
     # to the next AMONG PLAYERS WHO CHANGED TEAMS: for them a rating can't repeat
@@ -389,6 +417,7 @@ def main():
     out["goalie_columns"] = ["xga_all", "ga", "unblocked_shots"]
     out["team_columns"] = ["xgf_5v5", "xga_5v5", "xgf_all", "xga_all", "gf_unblocked", "ga_unblocked"]
     out["rating_columns"] = ["off_xg60", "def_xg60"]
+    out["st_columns"] = ["team_id", "pp_sec", "pp_onice_xgf", "pp_onice_gf", "pk_sec", "pk_onice_xga", "pk_onice_ga"]
     out["no_shift_games"] = sorted(NO_SHIFTS)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")))
