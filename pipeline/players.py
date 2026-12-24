@@ -907,8 +907,10 @@ def add_special_teams(out):
     three seasons: on-ice expected goals for on the power play (against on the penalty kill) per 60 minutes, minus
     what his team did in those situations without him, shrunk toward zero by 60 minutes (a player with 60 minutes
     keeps half his difference). Individual PP and PK results swing with deployment and goaltending, so three seasons
-    and the team-relative comparison. r["st"] = [pp minutes, pp xGF/60 vs team, pk minutes, pk xGA/60 vs team
-    (positive = fewer against)]."""
+    and the team-relative comparison; on the penalty kill the men used most face the best power plays (in 2024-27
+    each 10% more of his team's PK time went with about 0.36 more xGA/60 against his team), so the PK figure is also
+    measured against what his share of the time predicts. r["st"] = [pp minutes, pp xGF/60 vs team, pk minutes,
+    pk xGA/60 vs team and deployment (positive = fewer against)]."""
     f = DERIVED / "defense.json"
     if not f.exists():
         return 0
@@ -922,7 +924,7 @@ def add_special_teams(out):
         S = D["seasons"][str(sn)]
         T = S["st_teams"]
         for pid, rows in S["st_players"].items():
-            a = acc.setdefault(pid, [0.0, 0.0, 0.0, 0.0])
+            a = acc.setdefault(pid, [0.0, 0.0, 0.0, 0.0, 0.0])
             for tm, pps, ppx, _ppg, pks, pkx, _pkg in rows:
                 t = T.get(str(tm))
                 if not t:
@@ -933,12 +935,22 @@ def add_special_teams(out):
                 if pks and t[3] - pks > 600:
                     a[2] += pks
                     a[3] += pks * (t[4] - pkx) / (t[3] - pks) - pkx     # xGA saved against his team's rate without him
+                    a[4] += t[3]                                            # his team's PK time, for his share of it
+    # deployment on the PK: weighted line of his rate against his share of his team's PK time (60+ minutes)
+    fit = [(a[2] / a[4], 3600 * a[3] / a[2], a[2]) for a in acc.values() if a[2] >= 3600 and a[4] > 0]
+    sw = sum(w for _, _, w in fit) or 1.0
+    mx = sum(x * w for x, _, w in fit) / sw
+    my = sum(y * w for _, y, w in fit) / sw
+    vx = sum(w * (x - mx) ** 2 for x, _, w in fit) or 1.0
+    slope = sum(w * (x - mx) * (y - my) for x, y, w in fit) / vx
+    print("special teams: PK rate vs share of PK time, slope", round(slope, 2), "over", len(fit), "skaters")
     n = 0
     for r in out:
         a = acc.get(str(r["id"]))
         if r["grp"] == "G" or not a or (a[0] < 1800 and a[2] < 1800):
             continue
-        r["st"] = [round(a[0] / 60), round(3600 * a[1] / (a[0] + K), 2), round(a[2] / 60), round(3600 * a[3] / (a[2] + K), 2)]
+        pk = 3600 * a[3] / a[2] - (my + slope * (a[2] / a[4] - mx)) if a[2] and a[4] else 0.0
+        r["st"] = [round(a[0] / 60), round(3600 * a[1] / (a[0] + K), 2), round(a[2] / 60), round(pk * a[2] / (a[2] + K), 2)]
         n += 1
     return n
 
