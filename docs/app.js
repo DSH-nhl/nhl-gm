@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612242257";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612242316";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -4461,6 +4461,14 @@
         <div class="btnrow"><button class="${i < 0 ? "btn" : "more"}" data-load="${i}">${i < 0 ? "Pick up where you left off" : "Play"}</button>${full ? "" : `<button class="more" data-copy="${i}">Copy</button>`}<button class="more" data-del="${i}">Delete</button></div></div>`;
     const seg = (key, val, l) => `<div class="seg wrap" role="group">${l.map(([v, t]) => `<button data-opt="${key}:${v}" aria-pressed="${String(val) === String(v)}">${t}</button>`).join("")}</div>`, live = new Date(D.standings_as_of || D.generated_utc);
     app.innerHTML = `<h1>GM mode</h1>${any ? "" : `<p class="lede">Run a team. Set your lines, trade with 31 other teams that make their own deals, play through the deadline, the playoffs, the lottery and the draft, sign free agents, and do it again next season. Your games stay in this tab and this browser; the other tabs are always the real NHL.</p>`}
+      <details class="card small"><summary><b>How a season works</b></summary><ol class="alist">
+        <li><b>Home</b> is where you play on: the season runs to the next stop (about once a month, then deadline day). With injuries on, it also stops when one of your players is hurt for a week or more, and when he's healthy again.</li>
+        <li><b>My team</b>: lines (let your coach pick, take the strongest, or set them yourself), power play and penalty kill, call-ups and send-downs, the cap.</li>
+        <li><b>Trades</b>: teams send you offers at each stop. Build your own, put players on your block, or let the package finder look. Every player and pick has a trade value, and each team weighs it by whether it's trying to win now or rebuild.</li>
+        <li><b>Search</b>: any player by name, type, trait, contract or clause. On a player's page, ☆ puts him on your watch list (it's on Home) and "Compare with others" puts up to four side by side.</li>
+        <li><b>After the deadline</b>: the playoffs (round by round or game by game), the lottery and the draft.</li>
+        <li><b>Summer</b>: re-sign your players or let them go (you can choose a no-trade clause and pay less), free agency day by day, offer sheets, buyouts, then the next season. It goes on as long as you like.</li>
+        <li>Stuck? Every number has an explanation on the Method tab, and a page that breaks tells you what to send to get it fixed.</li></ol></details>
       ${any ? `<div class="card"><h2 style="margin-top:0">${others.length || !g.team ? "Your games" : "Your game"}</h2>${g.team ? card(g, -1) : ""}${others.map(card).join("")}</div>` : ""}
       ${form ? `<div class="card" id="newgame"><h2 style="margin-top:0">New game</h2>${full ? `<p class="small">You have ${MAX_SAVES} saved games, the most this browser keeps. Delete one first.</p>` : `
         <label class="small muted" for="gmt">Your team</label> <select class="search wide" id="gmt"><option value="">Choose a team</option>${teams.map((x) => `<option value="${x.team}" ${gmv.pick === x.team ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
@@ -4779,7 +4787,7 @@
       ${rosterCard(c)}${capOutCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
           <p class="small muted">Prospects ${ordinal(V.rank[t].pros)}, draft picks ${ordinal(V.rank[t].picks)} of 32.</p><p style="margin-bottom:0"><a href="#/gm/needs">See your needs and who could fix them</a></p></div>
         <div class="card"><h2 style="margin-top:0">To do</h2><ul class="alist"><li>${offers.length ? `<a href="#/gm/trades"><b>${offers.length} trade offer${offers.length === 1 ? "" : "s"}</b></a> to answer` : `<a href="#/gm/trades/find">Find a player</a> or put one on the <a href="#/gm/trades/block">trade block</a>`}</li><li><a href="#/gm/team">Set your lines</a>${miss ? ` <b>(${miss} empty spot${miss === 1 ? "" : "s"})</b>: you can still play, a man short in ${miss === 1 ? "that spot" : "those spots"}, or call someone up under My team → Players` : ""}</li>${c.room < 0 ? `<li>You're ${money(-c.room)} over the cap: move a contract</li>` : ""}${exp.length ? `<li>${exp.length} contract${exp.length === 1 ? "" : "s"} end this summer: ${exp.sort((a, b) => b.value - a.value).slice(0, 4).map(gmp).join(", ")}${exp.length > 4 ? "…" : "."} <a href="#/gm/team/cap">Talk to them</a></li>` : ""}<li><a href="#/gm/fa">Free agents</a> still unsigned</li></ul></div></div>
-      ${pos === 0 ? progHtml(c, 0) : ""}${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) + racesCard(c) : ""}${watchCard(c)}${start ? newsCard(t) : ""}
+      ${pos === 0 ? progHtml(c, 0) : ""}${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) : ""}${pos > 0 || MID() ? aroundCard(c) + racesCard(c) : ""}${watchCard(c)}${start ? newsCard(t) : ""}
       <div class="grid2">${c.me && c.me.res.length ? `<div class="card"><h2 style="margin-top:0">Last games</h2>${gamesList(c.me, 8)}<p class="small muted" style="margin-bottom:0">Last ten: ${lastTen(c.me)} · streak ${streak(c.me)}</p></div>` : ""}${leadersOf(c, t, 5) ? `<div class="card"><h2 style="margin-top:0">Your leaders</h2>${leadersOf(c, t, 6)}</div>` : ""}</div>
       ${big.length ? `<div class="card"><h2 style="margin-top:0">Biggest trades so far</h2><ul class="alist small">${big.map((m) => `<li>${aiText(m)}</li>`).join("")}</ul><p style="margin-bottom:0"><a href="#/gm/trades">All ${moves.length} trades, with lines before and after</a></p></div>` : ""}` };
   }
@@ -4897,6 +4905,25 @@
     return [["hart", top(sk, (x) => 1.3 * x.q.g + x.q.a + 80 * (pc(x.p) - 0.55)), skLine], ["ross", top(sk, (x) => pt(x) + x.q.g / 1000), skLine], ["rocket", top(sk, (x) => x.q.g - x.q.gp / 1000), (q) => `${q.g} goals in ${q.gp}`],
       ["norris", top(sk.filter((x) => x.p.grp === "D"), (x) => pt(x) + 0.4 * x.q.pm), skLine], ["vezina", top(gl, (x) => gs(x) + x.q.w), gline],
       ["calder", top(l.filter((x) => isRookie(x.p)), (x) => (x.p.grp === "G" ? 20 + 1.5 * gs(x) : pt(x) + (x.p.grp === "D" ? 10 : 0))), (q) => (q.w != null && q.sa ? gline(q) : skLine(q))]].map(([k, xs, f]) => ({ k, xs: xs.map((x) => ({ p: x.p, t: tm(x.p), line: x.p.grp === "G" ? gline(x.q) : f(x.q) })) })).filter((r) => r.xs.length);
+  }
+  // around the league: a few headlines made from the numbers (hot and cold teams, scoring paces, the best goalie, a star
+  // who's hurt, the race in your division), so a stop reads like a news page and not only like a table
+  function aroundCard(c) {
+    const z = c.z; if (!z || !z.T || c.phase !== "season") return "";
+    const T = z.T, ab = Object.keys(T).filter((a) => T[a] && T[a].res && T[a].res.length >= 6); if (ab.length < 16) return "";
+    const n82 = (D.timing && D.timing.season_games) || 82, l10 = (a) => T[a].res.slice(-10).reduce((x, r) => x + (r.w ? 2 : r.ot ? 1 : 0), 0), out = [];
+    const hot = ab.slice().sort((x, y) => l10(y) - l10(x))[0], cold = ab.slice().sort((x, y) => l10(x) - l10(y))[0];
+    const wst = (a) => { const r = T[a].res; let k = 0; for (let i = r.length - 1; i >= 0 && r[i].w; i--) k++; return k; }, ws = ab.slice().sort((x, y) => wst(y) - wst(x))[0];
+    out.push(`<b>Hottest:</b> ${esc(tname(hot))}, ${lastTen(T[hot])} in their last ${Math.min(10, T[hot].res.length)}${wst(ws) >= 5 ? `; ${ws === hot ? "they've" : `${esc(tname(ws))} have`} won ${wst(ws)} straight` : ""}. <b>Coldest:</b> ${esc(tname(cold))}, ${lastTen(T[cold])} in their last ${Math.min(10, T[cold].res.length)}.`);
+    const sk = Object.entries(z.S).map(([id, q]) => ({ p: PBY[id], q })).filter((x) => x.p && x.p.grp !== "G" && x.q.gp >= 15), tg = (x) => { const t = T[c.W.teamOf[x.p.id] || x.p.team]; return t && t.gp ? t.gp : x.q.gp; };
+    const pace = (x, v) => Math.round(v / Math.max(1, tg(x)) * n82), pts = sk.slice().sort((a, b) => (b.q.g + b.q.a) - (a.q.g + a.q.a))[0], gl = sk.slice().sort((a, b) => b.q.g - a.q.g)[0];
+    if (pts) out.push(`<b>Scoring:</b> ${gmp(pts.p)} leads with ${pts.q.g + pts.q.a} points, on pace for ${pace(pts, pts.q.g + pts.q.a)}${gl ? `; ${gl.p.id === pts.p.id ? "he also leads in goals" : `${gmp(gl.p)} leads in goals`} with ${gl.q.g}, on pace for ${pace(gl, gl.q.g)}` : ""}.`);
+    const G = Object.entries(z.S).map(([id, q]) => ({ p: PBY[id], q })).filter((x) => x.p && x.p.grp === "G" && x.q.sa && x.q.gp >= 0.4 * Math.max(...ab.map((a) => T[a].gp)));
+    const bg = G.sort((a, b) => (1 - b.q.ga / b.q.sa) - (1 - a.q.ga / a.q.sa))[0]; if (bg) out.push(`<b>In net:</b> ${gmp(bg.p)} has the best save percentage among regulars, ${svOf(bg.q)} in ${bg.q.gp} games.`);
+    if (injOn(c.A)) { const h = PL.players.filter((p) => p.status === "roster" && (c.W.teamOf[p.id] || p.team) !== c.t && p.value >= 8).map((p) => [p, hurtNow(c, p)]).filter((x) => x[1]).sort((a, b) => b[0].value - a[0].value)[0]; if (h) out.push(`<b>Hurt:</b> ${gmp(h[0])} (${esc(c.W.teamOf[h[0].id] || h[0].team)}) is out: ${esc(injName(c.A, h[0], h[1]))}, ${backText(h[1])}.`); }
+    const div = team(c.t) && team(c.t).div, dv = ab.filter((a) => team(a) && team(a).div === div).sort((x, y) => ptOf(T[y]) - ptOf(T[x]) || T[x].gp - T[y].gp), me = dv.indexOf(c.t);
+    if (me >= 0 && dv.length > 1) { const up = me > 0 ? dv[me - 1] : null, dn = dv[me + 1]; out.push(`<b>Your division:</b> ${ordinal(me + 1)} in the ${esc(DIV[div] || div)}${up ? `, ${ptOf(T[up]) - ptOf(T[c.t])} point${ptOf(T[up]) - ptOf(T[c.t]) === 1 ? "" : "s"} behind ${esc(tname(up))}` : `, ${ptOf(T[c.t]) - ptOf(T[dn])} point${ptOf(T[c.t]) - ptOf(T[dn]) === 1 ? "" : "s"} ahead of ${esc(tname(dn))}`} (games played: you ${T[c.t].gp}, them ${T[up || dn].gp}).`); }
+    return `<div class="card"><h2 style="margin-top:0">Around the league</h2><ul class="alist small">${out.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
   }
   function racesCard(c) {
     const R = racesOf(c.A, c.run); if (!R || !R.length) return "";
@@ -6490,7 +6517,7 @@
       const [, l1, w1] = letter(o.r[0]), [, l2] = letter(o.r[1]), dr = rp(o.get) - rp(o.give), dc = cap(o.get, o.ret) - cap(o.give, o.ret);
       return `<div class="offer"><div class="gcard" style="margin:0 0 4px"><div class="grade g${l1.replace("+", "p")}">${l1}</div><div><b>${esc(team(o.from).name)}</b><br><span class="small muted">${w1} for you (${MODES[o.modes[0]].label.toLowerCase()}) · ${l2} for them (${MODES[o.modes[1]].label.toLowerCase()})</span></div></div>
         <div class="small"><b>You get</b><ul class="alist small">${o.get.map((c) => pieceText(c, o.from, o.ret)).join("")}</ul><b>You give</b><ul class="alist small">${o.give.map((c) => pieceText(c, t, o.ret)).join("") || "<li>nothing</li>"}</ul></div>
-        <div class="small muted" style="margin:4px 0 6px">${Math.abs(dr) < 0.05 && Math.abs(dc) < 0.005 ? `${sum ? "Next season" : "This season"}: no change to your roster or cap` : `${sum ? "Next season" : "This season"}: roster strength ${sgn(dr)} goals per 82 · cap ${dc > 0 ? "+" : ""}${money(dc)}`}${PL.meta.contracts ? `<br>Cap room after: you ${money(roomNow(t) - dc)} · ${esc(tname(o.from))} ${money(roomNow(o.from) + dc)}` : ""}</div>
+        <div class="small muted" style="margin:4px 0 6px">${Math.abs(dr) < 0.05 && Math.abs(dc) < 0.005 ? `${sum ? "Next season" : "This season"}: no change to your roster or cap` : `${sum ? "Next season" : "This season"}: roster strength ${sgn(dr)} goals per 82 · cap ${dc > 0 ? "+" : ""}${money(dc)}`}${PL.meta.contracts ? `<br>Cap room after: you ${money(roomNow(t) - dc)} · ${esc(tname(o.from))} ${((r) => (D.capRoom || r >= MIN_ROOM ? money(r + dc) : `<abbr title="The site's cap figures for teams near the cap run high (injured players and estimated cap hits count), so like the trade engine this takes them to have at least ${money(MIN_ROOM)} of room">${money(MIN_ROOM + dc)}*</abbr>`))(roomNow(o.from))}` : ""}</div>
         ${o.up ? `<div class="small" style="margin-bottom:6px"><b>They improved it.</b> This is their best offer.</div>` : o.final ? `<div class="small" style="margin-bottom:6px"><b>They said no to more.</b> The offer still stands.</div>` : ""}
         <button class="btn" data-offer="${o.id}" data-act="yes">Accept</button> ${o.asked ? "" : `<button class="more" data-offer="${o.id}" data-act="more">Ask for more</button>`} <button class="more" data-offer="${o.id}" data-act="no">Decline</button> <a class="small nw" style="margin-left:6px" href="${link(o)}">Change it yourself</a></div>`;
     };
