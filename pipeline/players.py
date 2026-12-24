@@ -514,9 +514,14 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         age_fa = (dt.date(c["end"] + 1, 6, 30) - dt.date.fromisoformat(birth)).days / 365.25 if birth else 30
         r["fa"] = "RFA" if (c["elc"] or age_fa < 27) else "UFA"
         r["wiki"] = c["wiki"]
+        if c.get("cl"):                                  # trade protection stated with this deal: kind, teams on a modified list, the summer the deal ends
+            r["cl"] = [c["cl"]["k"], c["cl"].get("n"), c["end"] + 1]
+            r["clt"] = c["cl"].get("t", "")[:180]
         if c.get("ext"):
             e = c["ext"]
             r["ext"] = [e["aav"], e["years"], e["end"] + 1]
+            if e.get("cl"):
+                r["clx"] = [e["cl"]["k"], e["cl"].get("n"), e["end"] + 1]
             if e.get("src") == "verified":
                 r["extv"] = e.get("url")
     # fair salary: share of the cap as a function of projected value per

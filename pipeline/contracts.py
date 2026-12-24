@@ -143,6 +143,37 @@ def about_someone_else(s, last):
     return bool(m) and last not in m.group(1)
 
 
+# Trade protection stated with a contract (David, Dec 24): "includes a full no-movement clause", "a 15-team
+# modified no-trade clause". Looked for in the contract's own sentence and the two after it, stopping at the next deal.
+CLAUSE_RE = re.compile(r"no[- ]movement|no[- ]trade", re.I)
+MNTC_RE = re.compile(r"(modified|limited|partial)\s+no[- ]trade|(\d+)[- ]team|no[- ]trade list|list of \d+", re.I)
+
+
+def clause_of(sents, pos):
+    """{"k": "NMC" | "NTC" | "M-NTC", "n": teams on a modified list or None, "t": the sentence} or None."""
+    if pos is None:
+        return None
+    for k, s in enumerate(sents[pos:pos + 3]):
+        if k and DATE_RE.search(s) and re.search(r"\b(signed|re-signed|extension|contract)\b", s, re.I):
+            break                                          # the next deal
+        if not CLAUSE_RE.search(s):
+            continue
+        low = s.lower()
+        m = MNTC_RE.search(s)
+        n = None
+        if m:
+            nm = re.search(r"(\d+)[- ]team", s)
+            n = int(nm.group(1)) if nm and 1 <= int(nm.group(1)) <= 31 else None
+        if re.search(r"no[- ]movement", low):
+            kind = "NMC"
+        elif m:
+            kind = "M-NTC"
+        else:
+            kind = "NTC"
+        return {"k": kind, "n": n, "t": s[:180]}
+    return None
+
+
 def find_contracts(text, last=None):
     """All contract mentions as dicts, in article order. `last`: the player's last name."""
     sents = sentences(text)
@@ -783,6 +814,15 @@ def main():
         p = players.get(str(pid)) or {}
         found = merge_found(find_contracts(text, p.get("last")) if text else [], [dict(t) for t in table.get(pid, [])])
         c = best_contract(found, p.get("birth"), nhl_games(p))
+        if c and text:
+            sents = sentences(text)
+            cl = clause_of(sents, c.get("pos") if c.get("src", "article") == "article" else None)
+            if cl:
+                c = dict(c, cl=cl)
+            if c.get("ext") and c["ext"].get("src", "article") == "article":
+                clx = clause_of(sents, c["ext"].get("pos"))
+                if clx:
+                    c = dict(c, ext=dict(c["ext"], cl=clx))
         if DEBUG and not c:
             texts[pid] = [x[:200] for x in sentences(text) if re.search(r"contract|extension|deal", x, re.I)][-4:]
         return pid, title, c, rev
@@ -795,11 +835,15 @@ def main():
             rec["url"] = c["url"]
         if c.get("future_only"):
             rec["future_only"] = True        # only a deal starting later was found
+        if c.get("cl"):
+            rec["cl"] = c["cl"]
         if c.get("ext"):
             e = c["ext"]
             rec["ext"] = {"aav": e["aav"], "years": e["years"], "start": e["start"], "end": e["end"],
                           "signed": f'{e["date"][0]}-{e["date"][1] or 0:02d}', "src": e.get("src", "article"),
                           "text": e["text"][:200]}
+            if e.get("cl"):
+                rec["ext"]["cl"] = e["cl"]
             if e.get("url"):
                 rec["ext"]["url"] = e["url"]
         out[str(pid)] = rec
