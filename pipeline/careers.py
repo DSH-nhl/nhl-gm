@@ -96,6 +96,19 @@ def add_rights(out, players, draft, season):
     return n
 
 
+def add_junior(out, draft, since=2024):
+    """Put `jc` on players drafted out of the OHL, WHL or QMJHL in recent drafts: under the NHL-CHL agreement they
+    go back to junior, not the AHL, until they're 20 by December 31 (GM mode; the draft lists his amateur league)."""
+    picks = {d["playerId"]: d for d in draft if d.get("playerId") and d.get("draftYear", 0) >= since}
+    n = 0
+    for r in out:
+        d = picks.get(r["id"])
+        if d and (d.get("amateurLeague") or "").upper() in CHL:
+            r["jc"] = 1
+            n += 1
+    return n
+
+
 def goalie_row(s):
     return [s.get("gamesPlayed") or 0, s.get("wins") or 0, s.get("losses") or 0, s.get("otLosses") or 0, s.get("goalsAgainst") or 0, s.get("shotsAgainst") or 0, s.get("shutouts") or 0]
 

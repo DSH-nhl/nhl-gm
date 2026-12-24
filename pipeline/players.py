@@ -1517,6 +1517,7 @@ def main():
         if alt:
             r["alt"] = "".join(alt)
     print("signing deadlines:", sorted(careers.add_rights(out, players, draft, CUR).items()))
+    print("drafted out of Canadian junior since 2024:", careers.add_junior(out, draft))
     out.sort(key=lambda r: -r["value"])
     i = 0
     for r in out:
