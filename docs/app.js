@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612242123";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612242257";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -694,7 +694,7 @@
     const teamsSorted = D.teams.slice().sort((a, b) => cmp(a.name, b.name));
     app.innerHTML = `
       <h1>Players</h1>
-      <p class="lede">Every NHL player and prospect with this season's stats, career totals and trade value (point shares above a call-up's level that he is expected to add from today on, each later season counted 10% less). Tap any column to sort; tap a player for his page.</p>
+      <p class="lede">Every NHL player and prospect with this season's stats, career totals and trade value (point shares above a call-up's level that he is expected to add from today on, each later season counted 10% less). Tap any column to sort; tap a player for his page. <a href="#/compare">Compare players side by side</a>.</p>
       <div class="controls">
         ${seg("grp", [["all", "All"], ["F", "F"], ["D", "D"], ["G", "Goalies"]])}
         ${seg("status", [["all", "All"], ["roster", "NHL roster"], ["prospect", "Prospects"], ["other", "Minors/IR"], ["fa", "Free agents 2027"]])}
@@ -1277,6 +1277,78 @@
     return [lead].concat(rest).filter(Boolean).map((x) => x.t).join(" ") || "Nothing else in his numbers stands out beyond the ranks shown.";
   }
 
+  /* ---- Compare players: up to four side by side (the most asked-for feature in ZenGM's games). The list is kept in
+     the browser, one for the real tabs and one for GM mode; the best number in each row is in bold. ---- */
+  const CMP_KEY = (gm) => (gm ? "nhl-cmp-gm" : "nhl-cmp");
+  const cmpGet = (gm) => { try { return (JSON.parse(localStorage.getItem(CMP_KEY(gm)) || "[]") || []).map(Number).filter((x) => PBY[x]).slice(-4); } catch (e) { return []; } };
+  const cmpSet = (gm, l) => { try { localStorage.setItem(CMP_KEY(gm), JSON.stringify([...new Set(l)].slice(-4))); } catch (e) {} };
+  const cmpBtn = (p, gm) => `<button class="more" data-cmp="${p.id}" data-cmpgm="${gm ? 1 : 0}">Compare with others</button>`;
+  const wireCmpBtns = () => app.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => { const gm = b.dataset.cmpgm === "1", id = +b.dataset.cmp; cmpSet(gm, cmpGet(gm).filter((x) => x !== id).concat(id)); location.hash = gm ? "#/gm/compare" : "#/compare"; }; });
+  // rows: [label, (p) => [shown html, number for "best", higher is better?]]
+  function cmpRows(X) {                            // X: { A, W, z, t } in GM mode, null on the real tabs
+    const st = (p) => (X ? X.z && X.z.S[p.id] : null), tm = (p) => (X ? X.W.teamOf[p.id] || p.team : p.team), aavOf = (p) => (X && X.W.signed[p.id] ? X.W.signed[p.id].aav : p.aav);
+    const line = (p) => { if (X) { const q = st(p); if (!q || !q.gp) return ["–"]; return p.grp === "G" ? [`${q.w}-${q.l}-${q.otl} · ${svOf(q)}`, q.sa ? 1 - q.ga / q.sa : null] : [`${q.g} G, ${q.a} A, ${q.g + q.a} P in ${q.gp}`, (q.g + q.a) / q.gp * 82]; }
+      if (!p.gp) return ["–"]; return p.grp === "G" ? [`${p.w}-${p.l}-${p.otl} · ${p.sv != null ? p.sv.toFixed(3).replace(/^0/, "") : "–"}`, p.sv] : [`${p.g} G, ${p.a} A, ${p.pts} P in ${p.gp}`, p.pts / p.gp * 82]; };
+    const proj = (p) => `<div class="cmpbars">${[0, 1, 2, 3, 4].map((n) => { const v = p.s[n] || 0; return `<span title="${seasonLabel(YR() + n)}: ${fmt1(v)}"><i style="height:${Math.max(2, Math.min(100, v / 15 * 100))}%"></i></span>`; }).join("")}</div><span class="muted">${[0, 1, 2, 3, 4].map((n) => fmt1(p.s[n] || 0)).join(" · ")}</span>`;
+    const clause = (p) => { const c = clauseOf(p, X ? X.A : null); return c ? `${c.k}${c.k === "M-NTC" && c.n ? ` (${c.n})` : ""}${c.on ? "" : " (later)"}` : "none"; };
+    return [
+      ["Team", (p) => [`${tm(p) ? esc(tm(p)) : "unsigned"}${p.status === "prospect" ? " (prospect)" : p.farm || p.status === "other" ? " (minors)" : ""}`]],
+      ["Position, age", (p) => [`${posOf(p)}, ${Math.floor(p.age)}`]],
+      ["Type", (p) => [p.grp === "G" ? "goalie" : (tagOf(p) || "").trim() || "–"]],
+      ["Trade value", (p) => { const v = X && D.rv >= 17 && D !== SITE_D ? p.value - clCost(p, "bal") : p.value; return [`<b>${fmt1(v)}</b>`, v, 1]; }],
+      ["On the ice", (p) => (X ? [`${sgn(rpLive(p))} goals per 82`, rpLive(p), 1] : p.pvalue != null ? [`${fmt1(p.pvalue)} on-ice value`, p.pvalue, 1] : ["–"])],
+      ["This season", (p) => { const [h, v] = line(p); return [h, v, 1]; }],
+      ["Next five seasons", (p) => [proj(p), p.s.slice(0, 5).reduce((a, v, n) => a + (v || 0) * Math.pow(0.9, n), 0), 1]],
+      ["Cap hit", (p) => { const a = aavOf(p); return a == null ? ["–"] : [`${money(a)}${p.elc ? " (entry-level)" : ""}${p.exp ? `, through ${p.exp - 1}–${String(p.exp).slice(2)}` : ""}`]; }],
+      ["Fair cap hit", (p) => (p.fair != null ? [money(p.fair)] : ["–"])],
+      ...(X ? [] : [["Contract grade", (p) => [p.cgrade || "–"]]]),
+      ["Then", (p) => [p.exp ? p.fa || "free agent" : "–"]],
+      ["Trade protection", (p) => [clause(p)]],
+      ["Traits", (p) => [traitText(traitsOf(p)) || "–"]],
+    ];
+  }
+  function cmpHtml(ids, X, base) {
+    const ps = ids.map((id) => PBY[id]).filter(Boolean), rows = cmpRows(X), link = (p) => (X ? gmp(p) : `<a href="#/player/${p.id}">${esc(p.name)}</a>`);
+    const opts = PL.players.filter((p) => p.status !== "other" || p.cgp > 0).slice().sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 1200).map((p) => `<option value="${esc(`${p.name} (${(X ? X.W.teamOf[p.id] : null) || p.team || "FA"})`)}"></option>`).join("");
+    const body = ps.length ? `<div class="tablewrap"><table class="cmp"><thead><tr><th class="l sticky1"></th>${ps.map((p) => `<th class="l">${link(p)} <button class="linkbtn" data-cmpx="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></th>`).join("")}</tr></thead><tbody>${rows.map(([l, f]) => { const cells = ps.map(f), nums = cells.map((x) => (x[2] && x[1] != null && isFinite(x[1]) ? x[1] : null)), grp = (i) => (l === "This season" || l === "On the ice" ? ps[i].grp === "G" : 0), best = (i) => { const o = nums.filter((v, j) => v != null && grp(j) === grp(i)); return o.length > 1 && nums[i] === Math.max(...o); }; return `<tr><td class="l sticky1"><b>${l}</b></td>${cells.map((x, i) => `<td class="l${nums[i] != null && best(i) ? " cmpbest" : ""}">${x[0]}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>` : `<p class="small">Add a player below, or tap "Compare with others" on any player's page.</p>`;
+    return `${base}<h1>Compare players</h1><p class="lede">Up to four players side by side${X ? " in your game" : ""}. The best of them in each row is highlighted. "Next five seasons" is projected point shares above a call-up, by season.</p>
+      ${body}<div class="controls" style="margin-top:10px"><input class="search" list="cmpl" id="cmpadd" placeholder="Add a player: type a name" aria-label="Add a player to compare"><datalist id="cmpl">${opts}</datalist>${ps.length ? ` <button class="more" id="cmpclr">Clear</button>` : ""}</div>`;
+  }
+  function wireCmp(gm, X) {
+    const add = document.getElementById("cmpadd"), names = new Map(PL.players.map((p) => [`${p.name} (${(X ? X.W.teamOf[p.id] : null) || p.team || "FA"})`, p.id]));
+    const redraw = () => (gm ? renderGM() : renderCompare());
+    if (add) add.onchange = () => { const id = names.get(add.value) || (PL.players.find((p) => p.name.toLowerCase() === add.value.trim().toLowerCase()) || {}).id; if (id) { cmpSet(gm, cmpGet(gm).filter((x) => x !== id).concat(id)); redraw(); } };
+    app.querySelectorAll("[data-cmpx]").forEach((b) => { b.onclick = () => { cmpSet(gm, cmpGet(gm).filter((x) => x !== +b.dataset.cmpx)); redraw(); }; });
+    const clr = document.getElementById("cmpclr"); if (clr) clr.onclick = () => { cmpSet(gm, []); redraw(); };
+  }
+  /* Most similar players right now (like the similarity scores on Hockey-Reference): same position group, closest by
+     age, trade value, next season's projection and scoring rate (or save % for goalies), each measured in its spread
+     across the league; a different player type adds a little distance. */
+  let SIMC = null;
+  function similarOf(p, n = 3) {
+    if (!p || p.grp == null || !p.s) return [];
+    if (!SIMC || SIMC.PL !== PL) SIMC = { PL, sd: {} };
+    const pool = PL.players.filter((q) => q.grp === p.grp && q.id !== p.id && (q.status === "roster" || q.status === "other") && (q.cgp || 0) >= 40 && q.s && q.value != null);
+    const rate = (q) => (q.grp === "G" ? (q.sv != null && q.gp >= 5 ? q.sv : 0.9) : q.gp >= 10 ? (q.pts || 0) / q.gp * 82 : (q.cgp ? (q.cp || 0) / q.cgp * 82 : 0)), f = (q) => [q.age, q.value, q.s[1] || 0, rate(q)];
+    const key = p.grp; if (!SIMC.sd[key]) { const xs = pool.map(f); SIMC.sd[key] = [0, 1, 2, 3].map((k) => { const m = xs.reduce((a, x) => a + x[k], 0) / Math.max(1, xs.length); return Math.max(1e-6, Math.sqrt(xs.reduce((a, x) => a + (x[k] - m) ** 2, 0) / Math.max(1, xs.length))); }); }
+    const sd = SIMC.sd[key], fp = f(p), w = [1.2, 1.5, 1, p.grp === "G" ? 0.6 : 1], st = styleOf(p);
+    return pool.map((q) => { const fq = f(q); let d = fq.reduce((a, v, k) => a + w[k] * ((v - fp[k]) / sd[k]) ** 2, 0); const sq = styleOf(q); if (st && sq && st.t !== sq.t) d += 0.35; return [d, q]; }).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+  }
+  function similarCard(p, gm, tm) {
+    const l = similarOf(p); if (!l.length) return "";
+    const link = (q) => (gm ? gmp(q) : `<a href="#/player/${q.id}">${esc(q.name)}</a>`);
+    return `<div class="card small"><b>Most similar players right now:</b> ${l.map((q) => `${link(q)}${tagOf(q)} <span class="muted">(${esc((tm ? tm(q) : q.team) || "FA")}, ${Math.floor(q.age)}, value ${fmt1(q.value)})</span>`).join(", ")}. <a href="${gm ? "#/gm/compare" : "#/compare"}" data-simcmp="${[p.id].concat(l.map((q) => q.id)).join(",")}" data-simgm="${gm ? 1 : 0}">Compare all four</a><div class="muted" style="margin-top:4px">Closest by age, trade value, next season's projection and ${p.grp === "G" ? "save percentage" : "scoring rate"}.</div></div>`;
+  }
+  const wireSim = () => app.querySelectorAll("[data-simcmp]").forEach((a) => { a.onclick = () => { cmpSet(a.dataset.simgm === "1", a.dataset.simcmp.split(",").map(Number)); }; });
+  function renderCompare() {
+    setTab("players");
+    const q = (location.hash.split("?")[1] || "").match(/p=([\d,]+)/); if (q) { cmpSet(false, q[1].split(",").map(Number)); history.replaceState(null, "", "#/compare"); }
+    app.innerHTML = cmpHtml(cmpGet(false), null, `<a class="back" href="javascript:history.back()">← Back</a>`); wireCmp(false, null);
+  }
+  function gmCompare(c) {
+    const X = { A: c.A, W: c.W, z: c.z, t: c.t };
+    return { html: cmpHtml(cmpGet(true), X, `<a class="back" href="javascript:history.back()">← Back</a>`), wire: () => wireCmp(true, X) };
+  }
   function renderPlayer(id) {
     setTab("players");
     const p = PBY[id];
@@ -1320,10 +1392,10 @@
       <div class="stats">
         ${Object.entries(MODES).map(([k, m]) => `<div class="stat"><div class="k">${m.label}</div><div class="v">${fmt1(pVal(p, k))}</div><div class="s">${k === "bal" ? "standard value" : k === "win" ? "this season and next count most" : "future counts most"}</div></div>`).join("")}
       </div>
-      ${p.status === "fa" ? `<p><a class="btn" href="#/sign?p=${p.id}">Try a contract for him</a> <a class="btn" href="#/fa">All free agents</a></p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a></p>`}
-      ${aboutCard(p)}
+      ${p.status === "fa" ? `<p><a class="btn" href="#/sign?p=${p.id}">Try a contract for him</a> <a class="btn" href="#/fa">All free agents</a> ${cmpBtn(p, false)}</p>` : `<p><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Put ${esc(p.name)} in a trade</a> <a class="btn" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades for him</a> ${cmpBtn(p, false)}</p>`}
+      ${aboutCard(p)}${similarCard(p, false)}
       <p class="small muted">Based on ${basis}. Projections include the chance he gets hurt, plays less or leaves the NHL, so they fall off with age. Seasons beyond 2031–32 are counted in the value but not shown.</p>`;
-    putCareer(p, realNow(p)); window.scrollTo(0, 0);
+    putCareer(p, realNow(p)); wireCmpBtns(); wireSim(); window.scrollTo(0, 0);
   }
 
 
@@ -4367,11 +4439,12 @@
     c.room = roomWith(teamCap(t).space - (c.W.capDelta[t] || 0), reliefOf(A, c.W, t, c.pos));
     ownerGoals(c);
     LIVE = c.phase !== "summer" && prgOn(A) && c.pos > 0 ? { X: A, d: Math.min(stopDay(c.pos), spanOf().last) } : null;
-    const sub = path[0] || "", pages = { "": gmHome, team: gmTeam, needs: gmNeeds, trades: gmTrades, draft: gmDraft, league: gmLeague, moves: gmMoves, t: gmOther, p: gmPlayer, fa: gmFA, review: gmReview, history: gmHistory, find: gmFind }, page = pages[sub] || gmHome;
+    const sub = path[0] || "", pages = { "": gmHome, team: gmTeam, needs: gmNeeds, trades: gmTrades, draft: gmDraft, league: gmLeague, moves: gmMoves, t: gmOther, p: gmPlayer, fa: gmFA, review: gmReview, history: gmHistory, find: gmFind, compare: gmCompare }, page = pages[sub] || gmHome;
     const body = page(c, path);
-    const tab = sub === "t" ? "league" : sub === "review" ? "moves" : sub;
+    const tab = sub === "t" ? "league" : sub === "review" ? "moves" : sub === "compare" ? "find" : sub;
     app.innerHTML = gmHead(c, tab) + body.html + (sub === "" ? newsHtml(c) : "");
     const on = app.querySelector(".gmnav a.on"); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.offsetLeft - (on.parentElement.clientWidth - on.offsetWidth) / 2);
+    const nav = app.querySelector(".gmnav"); if (nav) { const fade = () => { nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4); nav.classList.toggle("less", nav.scrollLeft > 4); }; fade(); nav.onscroll = fade; }      // a fade at the edge shows there are more tabs to swipe to
     const sum = [gmLabel(), gmWhen(c), c.me && c.me.gp ? `${recOf(c.me)}, ${ptOf(c.me)} points` : ""]; if (JSON.stringify(g.sum) !== JSON.stringify(sum)) { g.sum = sum; g.t1 = Date.now(); gmSave(g); }
     wireGM(c);
     if (body.wire) within(gmData(A), () => body.wire());
@@ -4513,7 +4586,7 @@
       <div class="controls">${sel("who", "Where", [["all", "Anywhere"], ["nhl", "On an NHL roster"], ["farm", "In the minors"], ["kid", "Prospects"], ["fa", "Free agents"], ["mine", "Your organization"], ["other", "Other teams"]])} <select class="search" data-fsr="tm" aria-label="Team"><option value="">Any team</option>${D.teams.slice().sort((a, b) => cmp(a.name, b.name)).map((x) => `<option value="${x.team}" ${F.tm === x.team ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
       <div class="controls">${sel("amin", "Age from", [[0, "Age from any"], [20, "From 20"], [23, "From 23"], [26, "From 26"], [29, "From 29"], [32, "From 32"]])} ${sel("amax", "Age up to", [[0, "to any"], [19, "to 19"], [21, "to 21"], [23, "to 23"], [26, "to 26"], [29, "to 29"], [32, "to 32"]])} ${sel("cap", "Cap hit up to", [[0, "Any cap hit"], [1, "Cap hit to $1M"], [2, "to $2M"], [3.5, "to $3.5M"], [5, "to $5M"], [7.5, "to $7.5M"]])}</div>
       <div class="controls">${sel("sort", "Sort by", [["val", "Highest trade value"], ["now", "Best right now"], ["pts", "Most points this season"], ["young", "Youngest"]])}${fsOn(F) ? ` <button class="linkbtn" id="fsclr">Clear filters</button>` : ""}</div>`;
-    return { html: `<h1 style="margin-bottom:6px">Find a player</h1><input class="search wide" id="fq" type="search" placeholder="A name (or leave it empty and use the filters)" value="${esc(q)}" autocomplete="off" aria-label="Player name">${ctl}<div id="fres">${findRes(c, q)}</div>`,
+    return { html: `<h1 style="margin-bottom:6px">Find a player</h1><p class="small muted" style="margin:0 0 6px">${(c.g.watch || []).length ? `<a href="#/gm">Your watch list</a> (${(c.g.watch || []).length}) is on Home · ` : ""}<a href="#/gm/compare">Compare players side by side</a></p><input class="search wide" id="fq" type="search" placeholder="A name (or leave it empty and use the filters)" value="${esc(q)}" autocomplete="off" aria-label="Player name">${ctl}<div id="fres">${findRes(c, q)}</div>`,
       wire: () => {
         const el = document.getElementById("fq"); if (!el) return;
         const redo = () => { const y = window.scrollY; renderGM(); window.scrollTo(0, y); }, set = (o) => { Object.assign(fsOf(), { n: FSR.n }, o); redo(); };
@@ -4611,6 +4684,8 @@
       <p class="btnrow" style="margin-bottom:0"><button class="btn" id="newsok">OK</button>${hurt.length ? ` <a class="more" style="text-decoration:none" href="#/gm/team">See the lines</a>` : ""}</p></div></div>`;
   }
   function wireGM(c) {
+    wireCmpBtns(); wireSim();
+    app.querySelectorAll("[data-watch]").forEach((b) => { b.onclick = () => { const id = +b.dataset.watch, l = c.g.watch || []; c.g.watch = l.includes(id) ? l.filter((x) => x !== id) : l.concat(id).slice(-20); gmSave(c.g); const y = window.scrollY; renderGM(); window.scrollTo(0, y); }; });
     const { g, A } = c, on = (sel, f) => app.querySelectorAll(sel).forEach((el) => { el.onclick = (e) => f(el, e); }), ctx = ctxOf(A), sv = (f) => { ctx(() => f(A)); gmSave(g); renderGM(); };
     on("[data-play]", (el) => gmPlay(c, +el.dataset.play));
     on("[data-allp]", () => { gmv.allp = 1; renderGM(); });
@@ -4704,7 +4779,7 @@
       ${rosterCard(c)}${capOutCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
           <p class="small muted">Prospects ${ordinal(V.rank[t].pros)}, draft picks ${ordinal(V.rank[t].picks)} of 32.</p><p style="margin-bottom:0"><a href="#/gm/needs">See your needs and who could fix them</a></p></div>
         <div class="card"><h2 style="margin-top:0">To do</h2><ul class="alist"><li>${offers.length ? `<a href="#/gm/trades"><b>${offers.length} trade offer${offers.length === 1 ? "" : "s"}</b></a> to answer` : `<a href="#/gm/trades/find">Find a player</a> or put one on the <a href="#/gm/trades/block">trade block</a>`}</li><li><a href="#/gm/team">Set your lines</a>${miss ? ` <b>(${miss} empty spot${miss === 1 ? "" : "s"})</b>: you can still play, a man short in ${miss === 1 ? "that spot" : "those spots"}, or call someone up under My team → Players` : ""}</li>${c.room < 0 ? `<li>You're ${money(-c.room)} over the cap: move a contract</li>` : ""}${exp.length ? `<li>${exp.length} contract${exp.length === 1 ? "" : "s"} end this summer: ${exp.sort((a, b) => b.value - a.value).slice(0, 4).map(gmp).join(", ")}${exp.length > 4 ? "…" : "."} <a href="#/gm/team/cap">Talk to them</a></li>` : ""}<li><a href="#/gm/fa">Free agents</a> still unsigned</li></ul></div></div>
-      ${pos === 0 ? progHtml(c, 0) : ""}${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) : ""}${start ? newsCard(t) : ""}
+      ${pos === 0 ? progHtml(c, 0) : ""}${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) + racesCard(c) : ""}${watchCard(c)}${start ? newsCard(t) : ""}
       <div class="grid2">${c.me && c.me.res.length ? `<div class="card"><h2 style="margin-top:0">Last games</h2>${gamesList(c.me, 8)}<p class="small muted" style="margin-bottom:0">Last ten: ${lastTen(c.me)} · streak ${streak(c.me)}</p></div>` : ""}${leadersOf(c, t, 5) ? `<div class="card"><h2 style="margin-top:0">Your leaders</h2>${leadersOf(c, t, 6)}</div>` : ""}</div>
       ${big.length ? `<div class="card"><h2 style="margin-top:0">Biggest trades so far</h2><ul class="alist small">${big.map((m) => `<li>${aiText(m)}</li>`).join("")}</ul><p style="margin-bottom:0"><a href="#/gm/trades">All ${moves.length} trades, with lines before and after</a></p></div>` : ""}` };
   }
@@ -4810,6 +4885,22 @@
     if (po) { const P = playoffsOf(X, run), cup = P && P.series[14].w, w = P && best(Object.entries(P.S).map(([id, q]) => ({ p: PBY[id], q })).filter((x) => x.p && tm(x.p) === cup), (x) => (x.p.grp === "G" ? 12 + 1.4 * gs(x) : pt(x) + x.q.g / 10)); put("smythe", w, w && w.p.grp === "G" ? gline : skLine); }
     out.push(["pres", 0, "", top, `${recOf(T[top])}, ${ptOf(T[top])} points`]);
     return out;
+  }
+  // the races so far (same formulas as the awards, top three each), for the Home page during the season
+  function racesOf(X, run) {
+    const z = run && statsOf(X, run); if (!z) return null;
+    const tm = (p) => run.W.teamOf[p.id] || p.team, T = z.T, tg = Math.max(1, ...Object.values(T).map((t) => t.gp || 0)), pc = (p) => { const t = T[tm(p)]; return t && t.gp ? (2 * t.w + t.otl) / (2 * t.gp) : 0.55; };
+    const l = Object.entries(z.S).map(([id, q]) => ({ p: PBY[id], q })).filter((x) => x.p && x.q.gp >= Math.max(5, 0.4 * tg)), sk = l.filter((x) => x.p.grp !== "G"), gl = l.filter((x) => x.p.grp === "G" && x.q.gp >= 0.4 * tg);
+    const G = Object.entries(z.S).filter(([id]) => PBY[id] && PBY[id].grp === "G").map((x) => x[1]), la = G.reduce((a, q) => a + q.ga, 0) / Math.max(1, G.reduce((a, q) => a + q.sa, 0)), gs = (x) => x.q.sa * la - x.q.ga, pt = (x) => x.q.g + x.q.a;
+    const top = (xs, f) => xs.map((x) => [f(x), x]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]), gline = (q) => `${q.w} wins, ${svOf(q)}`;
+    if (tg < 10) return null;
+    return [["hart", top(sk, (x) => 1.3 * x.q.g + x.q.a + 80 * (pc(x.p) - 0.55)), skLine], ["ross", top(sk, (x) => pt(x) + x.q.g / 1000), skLine], ["rocket", top(sk, (x) => x.q.g - x.q.gp / 1000), (q) => `${q.g} goals in ${q.gp}`],
+      ["norris", top(sk.filter((x) => x.p.grp === "D"), (x) => pt(x) + 0.4 * x.q.pm), skLine], ["vezina", top(gl, (x) => gs(x) + x.q.w), gline],
+      ["calder", top(l.filter((x) => isRookie(x.p)), (x) => (x.p.grp === "G" ? 20 + 1.5 * gs(x) : pt(x) + (x.p.grp === "D" ? 10 : 0))), (q) => (q.w != null && q.sa ? gline(q) : skLine(q))]].map(([k, xs, f]) => ({ k, xs: xs.map((x) => ({ p: x.p, t: tm(x.p), line: x.p.grp === "G" ? gline(x.q) : f(x.q) })) })).filter((r) => r.xs.length);
+  }
+  function racesCard(c) {
+    const R = racesOf(c.A, c.run); if (!R || !R.length) return "";
+    return `<details class="card" ${R.some((r) => r.xs.some((x) => x.t === c.t)) ? "open" : ""}><summary><b>Award races</b> <span class="muted small">· the leaders so far, by the same formulas as the awards</span></summary>${R.map((r) => { const [, l, n] = TROPHIES.find(([k]) => k === r.k); return `<p class="small" style="margin:8px 0 2px"><b>${l}</b> <span class="muted">(${n})</span></p><ol class="alist small" style="margin:0">${r.xs.map((x) => `<li class="${x.t === c.t ? "me" : ""}">${gmp(x.p)} <span class="muted">${esc(x.t)} · ${esc(x.line)}</span></li>`).join("")}</ol>`; }).join("")}</details>`;
   }
   const awardRow = (a, t) => { const [, l, n] = TROPHIES.find(([k]) => k === a[0]), mine = a[3] === t; return `<li class="${mine ? "me" : ""}"><b>${l}</b> <span class="muted">(${n})</span>: ${a[1] ? `${PBY[a[1]] ? gmp(PBY[a[1]]) : esc(a[2])}, ${mine ? "<b>yours</b>" : esc(a[3])}` : `${mine ? "<b>you</b>" : esc(tname(a[3]))}`} <span class="muted">· ${esc(a[4])}</span></li>`; };
   function awardsCard(c) {
@@ -5064,6 +5155,15 @@
     if (top[0] === "age") return v > 0 ? "young and developing" : `slowing down at ${Math.floor(p.age)}`;
     if (top[0] === "perf" || (D.rv < 5 && pts && (v > 0 ? good : poor))) return pts;
     return v > 0 ? `${p.grp === "G" ? "looks sharper than his numbers" : "better without the puck"}${pts && poor ? `, though ${p.grp === "G" ? "the goals don't show it" : "he isn't scoring"} (${pts})` : ""}` : `${p.grp === "G" ? "rebounds and positioning have slipped" : "his play without the puck has slipped"}${pts && good ? `, though ${p.grp === "G" ? "the goals don't show it" : "he's scoring"} (${pts})` : ""}`;
+  }
+  // players you're following (ZenGM-style watch list): where they are, what they cost, when they can move
+  function watchCard(c) {
+    const l = (c.g.watch || []).map((id) => PBY[id]).filter(Boolean); if (!l.length) return "";
+    const M = c.phase === "summer" && c.A.mkt, out = M ? new Set(mktLeft(M).map((p) => p.id)) : null, signedNow = M ? Object.fromEntries(M.log.map((x) => [x.p, x])) : {};
+    const row = (p) => { const a = c.W.teamOf[p.id] || p.team, sg = c.W.signed[p.id], aav = sg ? sg.aav : p.aav, cl = D.rv >= 16 ? clauseOf(p, c.A) : null, fa = out && out.has(p.id), got = signedNow[p.id];
+      const where = got ? `signed with ${got.t === c.t ? "<b>you</b>" : esc(got.t)}: ${money(got.aav)} × ${got.y}` : fa ? "<b>a free agent now</b>" : a === c.t ? "<b>yours</b>" : a ? esc(a) : "unsigned";
+      return `<li>${gmp(p)}${tagOf(p)} <span class="muted">(${posOf(p)}, ${Math.floor(p.age)})</span> · ${where}${!fa && !got && aav != null ? ` · ${money(aav)}${p.exp ? ` to ${p.exp}` : ""}${p.exp === YR() + 1 && !p.ext && c.phase !== "summer" ? " <b>(contract up this summer)</b>" : ""}` : ""} · value ${fmt1(p.value)}${cl && cl.on ? ` · ${cl.k}` : ""}</li>`; };
+    return `<div class="card"><h2 style="margin-top:0">Your watch list</h2><ul class="alist small">${l.map(row).join("")}</ul><p class="small muted" style="margin-bottom:0">Add or remove players on their pages (☆).</p></div>`;
   }
   function trendCard(c) {                           // who's getting better and worse on your team, and why
     if (!LIVE || c.pos <= 0 || c.phase === "summer") return "";
@@ -5750,7 +5850,7 @@
      Before the lottery the order is projected from the standings (the lottery can move the 16 teams out of the
      playoffs). "Still there" plays the picks before yours 400 times the way the computer teams draft: close to
      the board, but not exactly by it. */
-  function draftOdds(p) { const m = p.s.slice(1, 11).reduce((a, v) => a + v, 0), cv = spreadOf(m) * (p.spread || 1); return [beats(10, m, cv), beats(50, m, cv), beats(90, m, cv)]; }
+  function draftOdds(p) { const m = p.s.slice(1, 11).reduce((a, v) => a + (v || 0), 0), cv = spreadOf(m) * (p.spread || 1); return [beats(10, m, cv), beats(50, m, cv), beats(90, m, cv)]; }
   function stillThere(list, n, rounds = 400) {    // chance each of the first ranks is still on the board at pick n
     const k = Math.min(list.length, n + 40), hits = new Array(k).fill(0), rnd = mulberry32(hash32(`still|${n}|${list.length}`));
     for (let r = 0; r < rounds; r++) {
@@ -5847,8 +5947,9 @@
     const yrs = [0, 1, 2, 3, 4], vmax = Math.max(1, ...yrs.map((n) => p.s[n] || 0));
     return { html: `${back}<h1>${esc(p.name)}</h1><p class="lede">${posOf(p)}${p.hand ? `, ${handText(p)}` : ""} · age ${Math.floor(p.age)} · ${a && team(a) ? `<a href="#/gm/t/${a}">${esc(tname(a))}</a>` : "unsigned"}${p.status === "prospect" ? " (prospect)" : p.farm ? " (minors)" : ""}${p.draft && p.draft[0] ? ` · drafted ${p.draft[0]}, #${p.draft[2]}${p.draft[3] ? ` by ${p.draft[3]}` : ""}` : ""}${p.made ? " · made-up player" : ""}</p>
       <div class="stats tight">${q && q.gp ? (p.grp === "G" ? stat("This season", `${q.w}-${q.l}-${q.otl}`, `${svOf(q)} save %, ${(q.ga / q.gp).toFixed(2)} GAA, ${q.so} shutouts`) : stat("This season", `${q.g + q.a} pts`, `${q.g} G, ${q.a} A in ${q.gp} games, ${signed(q.pm)}${q.fot >= 20 ? `, ${pct(q.fow / q.fot, 1)} on faceoffs (${q.fot})` : ""}`)) : ""}${stat("Trade value", fmt1(p.value), pickEquiv(p.value).replace("About the same as", "like"))}${p.rp != null ? stat("On the ice", sgn(rpLive(p)), trend(c, p) ? `goals per 82 games, ${trend(c, p)} this season` : "goals per 82 games") : p.status === "prospect" ? stat("If he played now", sgn(kidRp(p)), "goals per 82 games") : ""}${poOn(c) && poStats(c)[id] ? (() => { const z = poStats(c)[id]; return p.grp === "G" ? stat("Playoffs", `${z.w}-${z.l}`, `${svOf(z)} save %, ${(z.ga / z.gp).toFixed(2)} GAA`) : stat("Playoffs", `${z.g + z.a} pts`, `${z.g} G, ${z.a} A in ${z.gp} games`); })() : ""}${stat("Contract", aav != null ? money(aav * (r ? 1 - r.pct / 100 : 1)) : "–", sg ? `signed through ${YR() + sg.y}` : p.exp ? `through ${p.exp}${p.ext ? `, then ${money(p.ext[0])} through ${p.ext[2]}` : ""}${p.fa && !p.ext ? `, then ${p.fa}` : ""}` : p.status === "prospect" ? "not signed yet" : "length unknown")}</div>
-      ${c.nx ? `<p class="small muted">Drafted this summer: he joins your prospects for ${seasonLabel(YR())}.</p>` : playerActs(c, p, a, mine, sg)}
+      ${c.nx ? `<p class="small muted">Drafted this summer: he joins your prospects for ${seasonLabel(YR())}.</p>` : playerActs(c, p, a, mine, sg)}<p class="btnrow" style="margin:4px 0 10px">${mine ? "" : `<button class="more" data-watch="${p.id}">${(c.g.watch || []).includes(p.id) ? "★ On your watch list" : "☆ Add to your watch list"}</button> `}${cmpBtn(p, true)}</p>
       ${profileCard(p)}${D.rv >= 16 && p.aav != null && p.status !== "prospect" && !p.elc ? `<div class="card small" style="margin-top:0">${clauseLine(p, A) || `<b>Trade protection:</b> none${clEligible(p) ? "" : " (a player can only have a clause once he could be an unrestricted free agent: 27 by July 1, or seven seasons)"}.`}</div>` : ""}
+      ${similarCard(p, true, (q) => c.W.teamOf[q.id] || q.team)}
       ${injOn(A) && c.pos > 0 ? (() => { const d = c.over ? spanOf().last + 1 : stopDay(c.pos), l = hurtOf(A, p).filter((x) => x[0] < d), h = hurtNow(c, p); return `<div class="card small"><b>${h ? `Hurt: ${esc(injName(A, p, h))}, ${backText(h)}.` : "Healthy."}</b>${l.length ? ` Injuries this season: ${l.map((x) => `${esc(injName(A, p, x))}, ${dayText(gmDate(x[0]))}${x[1] <= d ? ` to ${dayText(gmDate(x[1]))}` : " on"}`).join("; ")}.` : " No injuries this season."}</div>`; })() : ""}
       ${scoutCard(c, p)}
       <div class="card"><h2 style="margin-top:0">Projection</h2>${yrs.map((n) => `<div class="nrow p5"><div>${seasonLabel(YR() + n)}${n === 0 && MID() ? " (rest)" : ""}</div><span class="nbar"><i style="width:${Math.round(100 * (p.s[n] || 0) / vmax)}%"></i></span><div class="num">${fmt1(p.s[n] || 0)}</div></div>`).join("")}<p class="small muted" style="margin-bottom:0">Point shares above a call-up. Each summer in your game his age and the season he's had move this.</p>${p.dv != null && (p.fm || p.da != null) ? `<p class="small" style="margin-bottom:0"><b>Last summer:</b> ${p.da != null ? `${sgn(p.da)} a season from age, ` : ""}${sgn(p.dv)} from how he's developing${p.fm ? ` (${formText(p)})` : ""}.</p>` : ""}</div>
@@ -5891,7 +5992,7 @@
   function scoutCard(c, p) {
     if (!p.s || p.grp == null) return "";
     const young = p.status === "prospect" || (p.cgp < 82 && p.age < 24) || isFarm(c.W, p); if (!young || p.age >= 26) return "";
-    const m = mTot(p), [a, b, z] = m > 0 ? draftOdds(p) : [0, 0, 0], fut = p.s.slice(1, 11), peak = Math.max(0, ...fut), pk = fut.indexOf(peak) + 1, eta = fut.findIndex((v) => v >= READY[p.grp]) + 1;
+    const m = mTot(p), [a, b, z] = m > 0 ? draftOdds(p) : [0, 0, 0], fut = p.s.slice(1, 11).map((v) => v || 0), peak = Math.max(0, ...fut), pk = fut.indexOf(peak) + 1, eta = fut.findIndex((v) => v >= READY[p.grp]) + 1;
     const no = p.draft && p.draft[2], kd = p.draft ? Math.max(0, YR() - p.draft[0]) : 0, usual = no ? slotSeries(Math.min(224, no)).s.slice(kd + 1, kd + 11).reduce((x, v) => x + v, 0) : null, ratio = usual ? m / Math.max(0.1, usual) : null;
     const signed = p.aav != null || !!p.sgd || !!(c.A.sgn || {})[p.id], inS = c.phase === "season", cur = inS && !onTeam(c.W, p) || (inS && isFarm(c.W, p)) ? msNow(c.A, p, signed, 1) : null, nextLg = p.status === "roster" && !isFarm(c.W, p) ? null : cur ? cur.t : LG_NAME[msLeague(p, p.age + 1, isX19(c.A, p, YR() + 1) ? 2 : signed)], vh = (p.vh || []).concat([[YR() + (c.phase === "summer" ? 1 : 0), Math.round(p.value * 10) / 10]]).filter((x, i, l) => Number.isFinite(x[1]) && l.findIndex((y) => y[0] === x[0]) === i);
     const kind = p.spread >= 1.25 ? "A boom-or-bust prospect: the same average as others at his level, with a wider range." : p.spread && p.spread <= 0.75 ? "A safer prospect: a narrower range than others at his level." : "";
@@ -6088,7 +6189,7 @@
     const luck = sn.pts - sn.avg, html = `<div class="card" id="stage"><h2 style="margin-top:0">Summer ${S.y1}</h2>
         <ol class="steps">${["Draft", "Your contracts", "Free agency", "Next season"].map((l, i) => `<li class="${i < step ? "done" : i === step ? "on" : ""}">${l}</li>`).join("")}</ol>
         <p class="small" style="margin-bottom:0"><b>${gmLabel()}:</b> ${sn.pts} points, projected ${sn.xp}. ${ROUND_TXT[sn.r]}. ${Math.abs(luck) >= 6 ? `${luck > 0 ? "A bit of luck helped" : "Luck was against you"}: the same team averages ${sn.avg}. ` : ""}${sn.mgl != null ? `Your players missed ${sn.mgl} games hurt, ${ordinal(sn.mgr)} most in the league${Math.abs(sn.ipt) >= 1 ? `, worth about ${Math.abs(sn.ipt)} point${Math.abs(sn.ipt) === 1 ? "" : "s"} ${sn.ipt < 0 ? "less" : "more"} than an average team's injuries` : ""}. ` : ""}Season grade ${badge(gradeOfScore(seasonScore(sn)))} · <a href="#/gm/review">Full review</a> · <a href="#/gm/league/playoffs">Bracket and lottery</a></p></div>
-      ${ownerCard(c)}${M ? osinCard(c, S, M) : ""}${callsCard(c, S)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : dueCard(c, S, M) + contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done || S.quals.size ? contractsCard(c, S, M, C) : "") + dueCard(c, S, M) : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
+      ${ownerCard(c)}${M ? osinCard(c, S, M) : ""}${callsCard(c, S)}${watchCard(c)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : dueCard(c, S, M) + contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done || S.quals.size ? contractsCard(c, S, M, C) : "") + dueCard(c, S, M) : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
     return { html, wire: () => wireSummer(c) };
   }
   function callsCard(c, S) {                        // other teams' calls at this point of the summer
@@ -6132,12 +6233,13 @@
     const { A, t } = c, traded = new Set((A.sm || []).flatMap((m) => (m.type === "trade" ? (m.a === t ? m.ga : m.gb) : []))), sheet = {}; (A.sm || []).forEach((m) => { if (m.type === "sheet" && m.in) sheet[m.p] = m; });
     const list = S.mineExp.slice().sort((a, b) => (b.s[1] || 0) - (a.s[1] || 0)), X = {}; list.forEach((p) => { X[p.id] = talkOf(c, p, S); });
     const open = (p) => !A.resign[p.id] && !S.test.has(p.id) && !traded.has("p" + p.id) && isUfa(p), undecided = list.filter(open).length, qo = (p) => (S.T[t].ros.find((r) => r.p.id === p.id && r.qo) || {}).hit;
+    const left = C && C.T[t] ? S.capN - C.T[t].cap : null, after = (p, x) => { if (left == null || !x || !x.ask || x.done || x.no || x.tk.off) return ""; const y = left - x.ask(x.want) + (qo(p) || 0); return `<div class="small ${y < 0 ? "loss" : "muted"}">${y < 0 ? `Signing him at that price would put you ${money(-y)} over the cap.` : `Signing him at that price leaves ${money(y)} of cap room.`}</div>`; };      // so you see the cap before you agree
     const row = (p) => {
       const x = X[p.id], q = S.quals.has(p.id) && !sheet[p.id] && !traded.has("p" + p.id), st = traded.has("p" + p.id) ? "Traded" : sheet[p.id] ? (sheet[p.id].ok ? `Left for ${esc(tname(sheet[p.id].t))} on an offer sheet` : `Matched ${esc(tname(sheet[p.id].t))}: ${money(sheet[p.id].aav)} × ${sheet[p.id].y}`) : M && !x ? (S.test.has(p.id) ? "Tested the market" : q ? "" : "Let go") : "";
       const undo = x && x.done && (!M || x.d === M.day) ? `<button class="linkbtn" data-untk="${p.id}">undo</button>` : "", let0 = !M && !(x && x.done) && (!isUfa(p) || A.resign[p.id] === "let") && !st ? `<button class="linkbtn ${A.resign[p.id] === "let" ? "on" : ""}" data-rs="${p.id}" data-v="let">${A.resign[p.id] === "let" ? "Letting him go (undo)" : "Let him go"}</button>` : "";
-      return `<div class="fa mk"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${isUfa(p) ? "UFA" : "RFA"} · value ${fmt1(p.s[1] || 0)} next season</span>${st ? `<div class="small">${st}</div>` : A.resign[p.id] === "let" && !M ? "" : talkHtml(c, p, x, S)}${q && !(x && x.done) ? `<div class="small muted">If you don't agree: yours for one year at ${money(qo(p))}${M && M.day >= SHEET_DAYS ? "" : ", but other teams can send him an offer sheet"}.</div>` : ""}</div><div class="fabid wrap">${st || A.resign[p.id] === "let" ? "" : talkBtns(p, x)}${let0}${undo}</div></div>`;
+      return `<div class="fa mk"><div class="faname"><b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${isUfa(p) ? "UFA" : "RFA"} · value ${fmt1(p.s[1] || 0)} next season</span>${st ? `<div class="small">${st}</div>` : A.resign[p.id] === "let" && !M ? "" : talkHtml(c, p, x, S)}${st || A.resign[p.id] === "let" ? "" : after(p, x)}${q && !(x && x.done) ? `<div class="small muted">If you don't agree: yours for one year at ${money(qo(p))}${M && M.day >= SHEET_DAYS ? "" : ", but other teams can send him an offer sheet"}.</div>` : ""}</div><div class="fabid wrap">${st || A.resign[p.id] === "let" ? "" : talkBtns(p, x)}${let0}${undo}</div></div>`;
     };
-    return `<div class="card" id="contracts"><h2 style="margin-top:0">Your expiring contracts</h2>
+    return `<div class="card" id="contracts"><h2 style="margin-top:0">Your expiring contracts</h2>${left != null ? `<p class="small"><b>${seasonLabel(S.y1)} cap room right now: <span class="${left < 0 ? "loss" : ""}">${money(left)}</span></b> <span class="muted">(the contracts you have for next season, the players you've re-signed and the qualifying offers you'd make)</span></p>` : ""}
       ${S.done.some((x) => x.a === t) ? `<p class="small"><b>Retiring:</b> ${S.done.filter((x) => x.a === t).map((x) => nameOf(x.p)).join(", ")}.</p>` : ""}
       ${list.length ? `<p class="small">${M ? (S.quals.size && !M.done ? "Free agency is open. You can still sign your restricted free agents." : "Free agency has opened, so these are final.") : "Accept what a player asks, or negotiate: his real price is a little under it, and you get three tries. Unrestricted free agents (UFA) you don't sign go to market, where you can still bid. Restricted ones (RFA) stay yours unless you let them go."}</p>${list.map(row).join("")}` : `<p class="small muted">No contracts end this summer.</p>`}
       ${M ? "" : `<p style="margin-bottom:0"><button class="btn" id="openfa">Open free agency</button>${undecided ? ` <span class="small muted">${undecided} unsigned UFA${undecided === 1 ? "" : "s"} will go to market.</span>` : ""}${((n) => (n ? ` <span class="small muted">${n} restricted free agent${n === 1 ? "" : "s"} you haven't signed or let go will be yours for one year at the qualifying offer.</span>` : ""))(list.filter((p) => !isUfa(p) && !A.resign[p.id] && !traded.has("p" + p.id)).length)}</p>`}</div>`;
@@ -6725,6 +6827,7 @@
     if ((m = h.match(/^#\/team\/([A-Z]{3})/))) renderTeam(m[1]);
     else if ((m = h.match(/^#\/player\/(\d+)/))) renderPlayer(+m[1]);
     else if (h.startsWith("#/players")) renderPlayers();
+    else if (h.startsWith("#/compare")) renderCompare();
     else if (h.startsWith("#/fa")) renderFA();
     else if (h.startsWith("#/insights")) renderInsights();
     else if (h.startsWith("#/sign")) renderSign();
