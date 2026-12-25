@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612250113";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612250252";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1662,7 +1662,7 @@
         ${abbr ? `${gm && key === "b" ? `<div class="small">They're trading as a <b>${{ win: "win-now", bal: "balanced", reb: "rebuilding" }[mode]}</b> team: ${gc.phase === "summer" ? "by the strength of next season's roster" : `${pctSmart(team(abbr).playoff_prob)} to make the playoffs`}.</div>` : `${gm ? `<div class="small muted" style="margin-bottom:4px">Your direction</div>` : ""}<div class="seg modeseg" role="group" aria-label="Team type">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${key}" data-m="${k}" aria-pressed="${mode === k}">${m.short}</button>`).join("")}</div>`}
         ${capBox(key)}
         <div class="small muted" style="margin:6px 0 8px">${esc(team(abbr).name)} sends:</div>
-        <div class="chips">${assets.map((x) => `<span class="chip"><span><b>${esc(x.label)}</b>${x.kind === "p" && PBY[+x.id] ? tagOf(PBY[+x.id]) + (gm && D.rv >= 16 && gc.A ? clauseTag(PBY[+x.id], gc.A) : "") : ""}<small>${esc(x.sub)} · ${fmt1(x.val("bal"))}${gm && key === "b" && x.kind === "p" && PBY[+x.id] && fitNow(gc, PBY[+x.id]) ? ` · for you: ${fitNow(gc, PBY[+x.id])}` : ""}</small></span>${x.kind === "p" && PBY[+x.id].aav != null && PBY[+x.id].yl ? `<select class="retsel" data-ret="${x.kind + x.id}" aria-label="Salary retained by ${esc(team(abbr).name)}" title="Share of his cap hit ${esc(team(abbr).name)} keeps paying"><option value="0">No retention</option>${[25, 50].map((r) => `<option value="${r}" ${x.ret === r ? "selected" : ""}>Retain ${r}%</option>`).join("")}</select>` : ""}<button aria-label="Remove ${esc(x.label)}" data-rm="${key}" data-code="${x.kind + x.id}">×</button></span>`).join("") || `<span class="muted small">Nothing yet.</span>`}</div>
+        <div class="chips">${assets.map((x) => `<span class="chip"><span><b>${x.kind === "p" && PBY[+x.id] ? `<a href="${gm ? "#/gm/p/" : "#/player/"}${x.id}">${esc(x.label)}</a>` : esc(x.label)}</b>${x.kind === "p" && PBY[+x.id] ? tagOf(PBY[+x.id]) + (gm && D.rv >= 16 && gc.A ? clauseTag(PBY[+x.id], gc.A) : "") : ""}<small>${esc(x.sub)} · ${fmt1(x.val("bal"))}${gm && key === "b" && x.kind === "p" && PBY[+x.id] && fitNow(gc, PBY[+x.id]) ? ` · for you: ${fitNow(gc, PBY[+x.id])}` : ""}</small></span>${x.kind === "p" && PBY[+x.id].aav != null && PBY[+x.id].yl ? `<select class="retsel" data-ret="${x.kind + x.id}" aria-label="Salary retained by ${esc(team(abbr).name)}" title="Share of his cap hit ${esc(team(abbr).name)} keeps paying"><option value="0">No retention</option>${[25, 50].map((r) => `<option value="${r}" ${x.ret === r ? "selected" : ""}>Retain ${r}%</option>`).join("")}</select>` : ""}<button aria-label="Remove ${esc(x.label)}" data-rm="${key}" data-code="${x.kind + x.id}">×</button></span>`).join("") || `<span class="muted small">Nothing yet.</span>`}</div>
         ${TS.open === key ? picker : `<button class="more" data-open="${key}">+ Add player or pick</button>`}` : ""}
       </div>`;
     };
@@ -1678,6 +1678,8 @@
       const summer = gm && gc.phase === "summer", no = gm ? dealProblems({ them: TS.b, gives: TS.gb, gets: TS.ga, vg: rb.gives, vt: rb.gets, before: (roomOf.b || [0])[0], after: (roomOf.b || [0, 0])[1] }) : [], mineOver = gm && roomOf.a && roomOf.a[1] < -1e-6 && roomOf.a[1] < roomOf.a[0] - 1e-6 && !(summer && roomOf.a[1] > -0.1 * capIn(YR()));
       if (mineOver) no.push(`You'd be ${money(-roomOf.a[1])} over the cap${summer ? ", past the 10% the league allows in the summer" : ""}.`);
       if (gm && D.rv >= 16 && gc.A) { const w = clauseBlock(gc.A, TS.ga, TS.b) || clauseBlock(gc.A, TS.gb, TS.a); if (w) no.push(w); }
+      // protected players who'd agree to this move, said out loud so it doesn't look like the clause was ignored (David, Dec 24: Hronek's NMC)
+      const waive = gm && D.rv >= 16 && gc.A ? [[TS.ga, TS.b], [TS.gb, TS.a]].flatMap(([cs, dest]) => cs.filter((x) => x[0] === "p" && PBY[+x.slice(1)]).map((x) => { const p = PBY[+x.slice(1)], r = clauseOk(gc.A, p, dest); return r.ok && r.c && r.c.on ? `${esc(p.name)} has a ${CL_NAME[r.c.k].toLowerCase()}${r.ask ? ` and agrees to go to ${esc(tname(dest))} (players say yes to contenders more often than to rebuilding teams; one answer a season for each team)` : `, but ${esc(tname(dest))} aren't on his list`}.` : ""; })).filter(Boolean) : [];
       const balA = sideSum(TS.a, TS.ga, "bal"), balB = sideSum(TS.b, TS.gb, "bal");
       const gap = balA - balB;                 // >0: A sends more
       let even = "";
@@ -1709,6 +1711,7 @@
         <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
         <div class="small muted">Expected point shares above replacement each season, with contracts and free-agency risk counted (before the quality-over-quantity adjustment). A win-now team weights the left side most; a rebuilding team, the right.</div>
         ${tradeChart()}
+        ${waive.length ? `<p class="small muted" style="margin:10px 0 0">${waive.join(" ")}</p>` : ""}
         <p style="margin:12px 0 0">${gm ? `<button class="btn" id="togm" ${no.length ? "disabled" : ""}>${no.length ? "They'd say no" : "Make this trade"}</button>${!no.length && ra.g.r < -0.15 ? ` <span class="small loss">It's a ${ra.g.r < -0.3 ? "big " : ""}loss for you.</span>` : ""}` : `<button class="more" id="share">Copy link to this trade</button>`} <span class="small muted" id="shared"></span></p>
       </div>`;
     }
@@ -1873,7 +1876,7 @@
           const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${r.mO}&mb=${c.mT}&ga=${[FS.target].concat(c.assets.map((a) => a.kind + a.id)).join(".")}`;
           return `<div class="card">
             <div class="small muted">${esc(tname(c.T))} (${MODES[c.mT].label}) takes ${many ? "them" : "him"} if ${esc(tname(FS.owner))} adds</div>
-            <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
+            <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${a.kind === "p" && PBY[+a.id] ? `<a href="#/player/${a.id}">${esc(a.label)}</a>` : esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
             <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
             <p style="margin:8px 0 0"><a class="linkbtn" href="${link}">Open in trade builder</a></p></div>`;
         }).join("") : `<p class="muted">No team with enough cap room would do it for an add-on of two pieces or fewer.</p>`) : groups.map(({ h, r: g }) => `${h ? `<h3 style="margin:14px 0 4px">${h}</h3>` : ""}${g.list.length ? g.list.slice(0, per).map((c) => {
@@ -1881,7 +1884,7 @@
           const link = `#/trade?a=${FS.owner}&b=${c.T}&ma=${g.mO}&mb=${c.mT}&ga=${FS.target}&gb=${c.assets.map((a) => a.kind + a.id).join(".")}`;
           return `<div class="card">
             <div class="small muted">${esc(tname(c.T))} (${MODES[c.mT].label}) sends</div>
-            <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
+            <ul class="alist" style="margin:4px 0 8px">${c.assets.map((a) => `<li><b>${a.kind === "p" && PBY[+a.id] ? `<a href="#/player/${a.id}">${esc(a.label)}</a>` : esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`).join("")}</ul>
             <div class="small">Grades: ${esc(tname(FS.owner))} <b>${gO.letter}</b> (${gO.word}${g.mO !== autoMode(FS.owner) ? `, as a ${MODES[g.mO].label.toLowerCase()} team` : ""}) · ${esc(tname(c.T))} <b>${gT.letter}</b> (${gT.word})</div>
             <p style="margin:8px 0 0"><a class="linkbtn" href="${link}">Open in trade builder</a></p></div>`;
         }).join("") : `<p class="muted small">No fair package of this kind${FS.by === "all" ? "" : " from that team"} with up to three pieces.</p>`}`).join("")}`;
@@ -3081,7 +3084,7 @@
     const y = lastYear(p), soon = y && y <= YR() + 1; if (p.status !== "prospect") return null;
     if ((X.sgn || {})[p.id] || p.sgd) return { ok: 1, short: "signed", say: "Signed to an entry-level deal. It starts when he joins the team." };
     if (y == null) return p.aav != null ? { ok: 1, short: "signed", say: `Signed: ${money(p.aav)}${p.exp ? ` through ${p.exp}` : ""}.` } : null;
-    if (!y) return { short: "any time", say: "Not signed. There's no deadline: he plays in Russia or Switzerland, so you keep his rights." };
+    if (!y) return { short: "no deadline", say: `Not signed. There's no deadline to sign him: ${p.ml && p.ml[0] ? `he plays in the ${esc(p.ml[0] === "NL" ? "Swiss National League" : p.ml[0] === "SL" ? "Swiss League" : p.ml[0])}, and ` : ""}players drafted from Russia and Switzerland keep their draft team's rights indefinitely (there's no player transfer agreement with the NHL there).` };
     return { y, soon, short: String(y), say: `Not signed. ${soon ? `<b class="loss">This summer is your last chance:</b> sign him` : "Sign him"} by ${signDate(p, y)}${p.rc ? " (he's in college)" : ""} or you lose his rights.` };
   }
   function summerW(W, sm) {
@@ -4310,7 +4313,8 @@
     L.moved.delete("p" + pid);
     const got0 = p.status === "prospect" ? [] : shopList(L, odds, mine, p, rnd, `${pos}-s${pid}`), got = D.rv >= 4 ? within(gmBundle(X), () => shopMore(X, pid, got0, `${pos}-s${pid}`, odds)) : got0;
     X.shop = { ...(X.shop || {}), [pos]: ((X.shop || {})[pos] || []).concat(pid) };
-    const ok = got.filter((o) => !(pos > 0 && injOn(X) && (o.get || []).concat(o.give || []).some((a) => a[0] === "p" && a !== "p" + pid && PBY[+a.slice(1)] && hurtAt(X, PBY[+a.slice(1)], stopDay(pos)))));      // no hurt players in what comes back
+    const ok = got.filter((o) => !(pos > 0 && injOn(X) && (o.get || []).concat(o.give || []).some((a) => a[0] === "p" && a !== "p" + pid && PBY[+a.slice(1)] && hurtAt(X, PBY[+a.slice(1)], stopDay(pos))))      // no hurt players in what comes back
+      && !(D.rv >= 16 && (!clauseFree(X, o.give || [], o.from) || !clauseFree(X, o.get || [], X.team))));      // nor a team a protected player won't go to
     list.unshift(...ok);
     return ok.length;
   }
@@ -4364,8 +4368,9 @@
       L.moved.delete("p" + pid);
       const got = p.status === "prospect" ? [] : shopList(L, odds, X.team, p, rnd, `${box.st}-s${pid}`); return D.rv >= 4 ? shopMore(X, pid, got, `${box.st}-s${pid}`, odds) : got;
     });
-    box.shop = (box.shop || []).concat(pid); box.list.unshift(...got);
-    return got.length;
+    const ok = D.rv >= 16 ? got.filter((o) => clauseFree(X, o.give || [], o.from) && clauseFree(X, o.get || [], X.team)) : got;      // only teams a protected player would go to
+    box.shop = (box.shop || []).concat(pid); box.list.unshift(...ok);
+    return ok.length;
   }
 
   /* ---- Your summer trades ---- */
@@ -4614,9 +4619,21 @@
     const k = kidsOf(c, c.t).filter((x) => x.p.grp === "G" && !x.no)[0] || null;
     return { n, k };
   }
+  // a team dresses 18 skaters and 2 goalies (NHL rule 5.1); you can't play on with fewer healthy skaters on your NHL roster
+  // (David, Dec 24: he traded everyone away and played with 5 forwards and 5 defencemen). Any mix of forwards and
+  // defencemen counts, as in the league; the best men you can call up are offered, the short position first.
+  function skaterGap(c) {
+    if (c.phase !== "season") return null;
+    const N = linesNow(c.A, c.W, c.pos), on = N.ros.filter((p) => p.grp && p.grp !== "G" && !isFarm(c.W, p)).concat((N.bench || []).map((id) => PBY[id]).filter((p) => p && p.grp !== "G"));
+    if (on.length >= 18) return null;
+    const need = 18 - on.length, nF = on.filter((p) => p.grp === "F").length, nD = on.filter((p) => p.grp === "D").length, short = (g) => (g === "D" ? 6 - nD : 12 - nF);
+    const ks = kidsOf(c).filter((x) => x.p.grp && x.p.grp !== "G" && !x.no).sort((a, b) => (short(b.p.grp) > 0) - (short(a.p.grp) > 0) || b.r - a.r).slice(0, need);
+    return { n: on.length, need, nF, nD, ks };
+  }
   function gmPlay(c, to) {                          // play on to a stop (or the end), with the lines you've set
     const { g, A, pos, segs } = c, ctx = ctxOf(A);
     { const gg = ctx(() => goalieGap(c)); if (gg && gg.k) { alertBox(`You have ${gg.n ? "only one healthy goalie" : "no healthy goalie"}: every team dresses two. Call one up first (Home or My team → Players): an emergency recall is allowed over the cap.`); return; } }
+    { const sg = ctx(() => skaterGap(c)); if (sg) { alertBox(`You have ${sg.n} healthy skaters (${sg.nF} forwards, ${sg.nD} defencemen): every team dresses 18. ${sg.ks.length ? `Call up ${sg.need} first: the button is on Home.` : "Sign free agents first (Free agents tab): nobody in your system can come up."}`); return; } }
     if (overCap(c)) { alertBox(`You're ${money(-(c.room + emergOf(c)))} over the cap. Get under it before you play on: the ways are on Home.`); return; }
     { const n = ctx(() => overRoster(c)); if (n) { alertBox(`You have ${n} player${n === 1 ? "" : "s"} too many. Send ${n === 1 ? "one" : n} down first.`); const el = document.getElementById("cuts"); if (el) { el.scrollIntoView(); window.scrollBy(0, -110); } return; } }
     if (!A.seed) A.seed = 1 + Math.floor(Math.random() * 1e9);
@@ -4750,6 +4767,9 @@
     const bs = document.getElementById("blksel"); if (bs) bs.onchange = () => { if (!bs.value) return; const b = document.createElement("button"); b.dataset.blk = bs.value; b.hidden = true; app.appendChild(b); wireGM(c); b.click(); };
     // call-ups, men sent down and extensions
     const sure = (el, t) => { if (el.dataset.sure) return true; el.dataset.sure = 1; el.textContent = t; return false; }, push = (m) => { ctx(() => { A.moves.push({ ...m, t: c.t, at: c.pos }); }); gmSave(g); renderGM(); };
+    on("[data-upall]", () => { const sg = ctx(() => skaterGap(c)); if (!sg) return; let room = c.room; const got = [], skip = [];
+      sg.ks.forEach((k) => { const em = ctx(() => emergFor(c, k.p)); if (k.cost > room + 1e-9 && k.cost > 0 && !em) { skip.push(k.p.name); return; } ctx(() => { A.moves.push({ ...(em ? { ...k.m, er: 1 } : k.m), t: c.t, at: c.pos }); }); room -= Math.max(0, k.cost); got.push(k.p.name); });
+      gmSave(g); renderGM(); alertBox(`${got.length ? `Up with the team: ${got.join(", ")}. Your coach puts them in the lines unless you set them yourself.` : ""}${skip.length ? ` Not enough cap room for ${skip.join(", ")}: trade or send down a contract, or sign a cheap free agent.` : ""}`); });
     on("[data-up]", (el) => { const k = ctx(() => kidsOf(c).find((x) => x.p.id === +el.dataset.up)); if (!k || k.no) return; if (ctx(() => D.rv >= 5 && c.pos >= dlIdx()) && A.moves.filter((m) => (m.type === "up" || m.el) && m.at >= ctx(() => dlIdx()) && !m.jrr && !m.er).length >= 4 && !k.m.jrr && !ctx(() => emergFor(c, k.p))) { alertBox("Only four regular call-ups are allowed after the deadline, and you've used them. Emergency recalls and players coming from junior don't count."); return; } const em = k.cost > c.room + 1e-9 && k.cost > 0 && ctx(() => emergFor(c, k.p));
       if (k.cost > c.room + 1e-9 && k.cost > 0 && !em) { alertBox(`He'd cost ${money(k.cost)} against the cap and you have ${money(c.room)}. A hurt player's cap hit still counts while he's out (only long-term injured reserve, for a man out 10+ games and 24+ days, gives room), and you still have enough healthy ${k.p.grp === "G" ? "goalies (2)" : k.p.grp === "D" ? "defencemen (6)" : "forwards (12)"} that this isn't an emergency recall. You can play on as you are: the next man up plays. Or make room by sending someone down (his page) or trading a contract.`); return; }
       push(ctx(() => emergFor(c, k.p)) ? { ...k.m, er: 1 } : k.m); alertBox(em ? `${k.p.name} is up on an emergency recall: you were short of healthy ${k.p.grp === "G" ? "goalies" : k.p.grp === "D" ? "defencemen" : "forwards"}, so the CBA lets him come up over the cap until your hurt players are back. Put him in your lines under My team.` : `${k.p.name} is up with the team. Put him in your lines under My team.`); });
@@ -4790,6 +4810,7 @@
     const start = pos === 0 && !MID(), gg = goalieGap(c);
     return { html: `<div class="card" id="stage"><h2 style="margin-top:0">${stopTitle(pos)}</h2>
         <div class="stats tight">${start ? (projOf(team(t)) ? stat("Projected points", Math.round(projOf(team(t))), rank32(rankIn(D.teams.map(projOf), projOf(team(t)))) + " of 32") : "") : stat("Record", recOf(c.me), `${ptOf(c.me)} points, ${ordinal(place)} in the ${esc(DIV[div] || div)}`)}${stat("Playoff chances", pctSmart(c.odds), c.mode === "win" ? "win-now team" : c.mode === "reb" ? "rebuilding team" : "in between")}${stripOf(c, t)}${stat("Lineup strength", ordinal(V.rank[t].all), "of 32 teams")}${stat("Cap room", money(c.room), c.room < 0 ? "over the cap" : "this season")}</div>
+        ${((sg) => (sg ? `<p class="small" style="margin:10px 0 0"><b class="loss">You have ${sg.n} healthy skaters (${sg.nF} forwards, ${sg.nD} defencemen); every team dresses 18.</b> ${sg.ks.length ? `<button class="linkbtn" data-upall="1">Call up ${sg.ks.length === 1 ? esc(sg.ks[0].p.name) : `the best ${sg.ks.length}: ${sg.ks.map((k) => esc(k.p.name)).join(", ")}`}</button>${sg.ks.length < sg.need ? ` and sign ${sg.need - sg.ks.length} free agent${sg.need - sg.ks.length === 1 ? "" : "s"}` : ""}` : `Sign free agents (<a href="#/gm/fa">Free agents</a>): nobody in your system can come up.`}</p>` : ""))(skaterGap(c))}${((u) => (u > 0.05 ? `<p class="small" style="margin:10px 0 0"><b class="loss">Your payroll is ${money(u)} under the salary floor of ${money(floorIn(YR()))}.</b> Every team has to spend at least the floor, and your moves have taken you under it: add salary by trading for a contract or signing a free agent.</p>` : ""))(c.phase === "season" && c.room > teamCap(c.t).space + 0.25 ? floorIn(YR()) - (capIn(YR()) - c.room) : 0)}
         ${overCap(c) ? `<p class="small" style="margin:10px 0 0"><b class="loss">You're ${money(-(c.room + emergOf(c)))} over the cap, so you can't play on.</b> <a href="#capout">See the ways to get under it</a> below.</p>` : ""}${gg ? `<p class="small" style="margin:10px 0 0"><b class="loss">You have ${gg.n ? "only one healthy goalie" : "no healthy goalie"}; every team dresses two.</b> ${gg.k ? `Call one up before you play on (an emergency recall, allowed over the cap): <button class="linkbtn" data-up="${gg.k.p.id}">Call up ${esc(gg.k.p.name)}</button> <span class="muted">(${gg.k.how})</span>` : "Nobody in your system can come up: sign a free-agent goalie (Free agents) or trade for one. You can play on meanwhile."}</p>` : ""}<p style="margin:10px 0 0" class="btnrow"><button class="btn" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${pos + 1}">${pos < segs - 1 ? `Play to ${stopName(pos + 1)}` : "Play to the end of the season"}</button> ${pos < dl - 1 ? `<button class="more" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${dl}">To the deadline</button>` : ""} ${pos < segs - 1 ? `<button class="more" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${segs}">To the end</button>` : ""}</p>${D.rv >= 9 && injOn(c.A) ? ((v) => `<p class="small muted" style="margin:6px 0 0">${["Doesn't pause for injuries", "Pauses the day after one of your players is hurt for a week or more", "Pauses the day after any of your players is hurt"][v]}${v && r11(c.A, c.pos) ? ", and the day he's healthy again" : ""}. <button class="linkbtn" data-ist="${(v + 1) % 3}">Change</button></p>`)(c.A.ist == null ? 1 : c.A.ist) : ""}</div>
       ${rosterCard(c)}${capOutCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
           <p class="small muted">Prospects ${ordinal(V.rank[t].pros)}, draft picks ${ordinal(V.rank[t].picks)} of 32.</p><p style="margin-bottom:0"><a href="#/gm/needs">See your needs and who could fix them</a></p></div>
@@ -5373,7 +5394,8 @@
   // would the other team do it, and where it leaves your cap (call inside the league trades are made in)
   function dealCheck(c, them, gives, gets, ret = {}) {       // ret: share of a cap hit kept by the team sending him (code -> 25 or 50)
     const mT = autoMode(them), f = (x) => 1 - (ret[x] || 0) / 100, sum = (cs) => cs.reduce((a, x) => a + (x[0] === "p" && PBY[+x.slice(1)] && PBY[+x.slice(1)].status !== "prospect" ? (PBY[+x.slice(1)].aav || 0) * f(x) : 0), 0), val = (cs) => packageValue(cs.map((x) => assetVal(x)[mT] + (ret[x] ? retVal(PBY[+x.slice(1)], ret[x], mT) : 0))), b = teamCap(them).space, me = teamCap(c.t).space, d = sum(gets) - sum(gives);
-    return { no: dealProblems({ them, gives, gets, vg: val(gives), vt: val(gets), before: b, after: b - d }), room: me + d, was: me };
+    const cb = c.A && D.rv >= 16 ? clauseBlock(c.A, gets, them) || clauseBlock(c.A, gives, c.t) : "";        // a protected player who won't go there (gets: your pieces, going to them; gives: theirs, coming to you)
+    return { no: dealProblems({ them, gives, gets, vg: val(gives), vt: val(gets), before: b, after: b - d }).concat(cb ? [cb] : []), room: me + d, was: me };
   }
   /* What a fair trade looks like: what other teams would pay for one of yours (sell), or what
      you'd have to give for one of theirs. Every package listed is one they'd say yes to. */
@@ -5391,7 +5413,7 @@
           const best = isP && !sell && PL.players.filter((q) => q.team === own && q.status !== "fa" && q.value > p.value).length === 0 && p.value >= 20 && p.age < 31;
           return `<p class="small">${r.dump ? (sell ? "His contract costs more than he gives, and no team with the room would take him, even with a pick or prospect added." : "His contract costs more than he gives, but they have nothing fair to add to it.") : best ? `${who} is their best player. They'd only move him for a clear win, and nothing you have gets there.` : sell ? `No team would give a fair package for ${who} right now${bf.want !== "any" || bf.from !== "all" ? " with those filters. Try Anything fair, or every team" : ""}.` : `Nothing you have makes a deal for ${who} that's fair for both teams right now.`}</p>`;
         }
-        const txt = (x) => x.assets.map((a) => `${esc(a.label)} <span class="muted">(${fmt1(a.val("bal"))})</span>`).join(" + "), href = (z) => `#/gmtrade?a=${c.t}&b=${z.T}&ma=${c.mode}&ga=${z.give.join(".")}&gb=${z.get.join(".")}`;
+        const txt = (x) => x.assets.map((a) => `${a.kind === "p" && PBY[+a.id] ? gmp(PBY[+a.id]) : esc(a.label)} <span class="muted">(${fmt1(a.val("bal"))})</span>`).join(" + "), href = (z) => `#/gmtrade?a=${c.t}&b=${z.T}&ma=${c.mode}&ga=${z.give.join(".")}&gb=${z.get.join(".")}`;
         const head = r.dump ? (sell ? `His contract costs more than he gives. These teams would take him if you add:` : `His contract costs more than he gives, so ${esc(tname(own))} would add this for you to take him:`) : sell ? `Deals these teams would say yes to for ${who}:` : `${esc(tname(own))} would say yes to any one of these:`;
         return `<p class="small" style="margin:6px 0 2px">${head}</p><ul class="alist small">${l.map((z) => `<li>${sell ? `<b>${esc(tname(z.T))}:</b> ` : ""}${txt(z.x)} <a href="${href(z)}">Open this trade</a>${z.k.room < -1e-6 && z.k.room < z.k.was ? ` <span class="loss">(puts you ${money(-z.k.room)} over the cap)</span>` : ""}</li>`).join("")}</ul>`;
       } finally { MYDIR = null; }
@@ -5481,7 +5503,7 @@
           const pk = k.codes.filter((x) => x[0] === "k"), why = pk.length > 3 ? "Teams rarely take more than three picks in one trade, so take one out." : r.dump ? `Together these are worth less than nothing in trade value, and no team with the room would take them even with a sweetener.${give && !Object.keys(R).length && sel0().some((a) => a.kind === "p" && canKeepOn(c, PBY[+a.id])) ? " Keeping part of a salary might change that." : ""}` : give ? `${k.want !== "any" ? "Try “anything fair”, or a" : "A"}dd a piece or take one out: a package of three pieces or fewer has to come out even for both teams.` : "Nothing you have adds up to it fairly in three pieces or fewer. Take something out, or build the trade yourself.";
           return `<div class="card"><p class="small" style="margin:0"><b>No team would do a fair deal for that${give && k.by !== "all" ? " there" : ""}.</b> ${why}</p></div>`;
         }
-        const V = (cs, m) => packageValue(cs.map((x) => assetVal(x)[m] + (R[x] ? retVal(PBY[+x.slice(1)], R[x], m) : 0))), li = (a) => `<li><b>${esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`;
+        const V = (cs, m) => packageValue(cs.map((x) => assetVal(x)[m] + (R[x] ? retVal(PBY[+x.slice(1)], R[x], m) : 0))), li = (a) => `<li><b>${a.kind === "p" && PBY[+a.id] ? gmp(PBY[+a.id]) : esc(a.label)}</b> <span class="muted small">${esc(a.sub)} · ${fmt1(a.val("bal"))}</span></li>`;
         return `<p class="small">${r.dump ? (give ? "Together these cost more than they give. These teams would take them if you add:" : `${esc(tname(own))} would add this for you to take them:`) : give ? `${l.length} team${l.length === 1 ? "" : "s"} would say yes. What each sends:` : `${esc(tname(own))} would say yes to any one of these:`}</p>${l.map((z) => `<div class="card pkr">${give ? `<div class="small muted">${esc(tname(z.T))} (${MODES[autoMode(z.T)].label})</div>` : ""}<ul class="alist" style="margin:4px 0 6px">${z.x.assets.map(li).join("")}</ul><div class="small">Your grade ${badge(letterOf(gradeR(V(z.gt, c.mode), V(z.gv, c.mode))))} · cap room after ${over(z) ? `<b class="loss">${money(z.k.room)}</b>` : money(z.k.room)} · <a href="#/gmtrade?a=${c.t}&b=${z.T}&ma=${c.mode}&ga=${z.gv.join(".")}&gb=${z.gt.join(".")}${retQ()}">Open this trade</a></div></div>`).join("")}`;
       } finally { MYDIR = null; TS = was; }
     });
@@ -6305,7 +6327,7 @@
     CH = {}; if (!M.done) list.filter(isOpen).forEach((p) => { CH[p.id] = winScores(S, M, T0, p); });
     const ptsLast = (p) => { const q = c.z && c.z.S[p.id]; return !q || !q.gp ? "" : p.grp === "G" ? ` · ${q.w} wins, ${svOf(q)}` : ` · ${q.g + q.a} points in ${q.gp}`; };
     const row = (p) => {
-      const b = M.best[p.id], my = M.my[p.id], y = my ? my.y : M.yrs[p.id], head = `<b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${esc(S.W.teamOf[p.id] || p.team || p.last_team || "unsigned")} · value ${fmt1(p.s[1] || 0)}${ptsLast(p)}${M.done ? "" : ` · expected about ${money(pay(p))}`}</span>`;
+      const b = M.best[p.id], my = M.my[p.id], y = my ? my.y : M.yrs[p.id], head = `<b>${nameOf(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(ageNext(p))} · ${esc(S.W.teamOf[p.id] || p.team || p.last_team || "unsigned")} · value ${fmt1(p.s[1] || 0)}${ptsLast(p)}${M.done ? "" : ` · going rate about ${money(pay(p))}`}</span>`;
       if (M.done) return `<div class="fa"><div class="faname">${head}<div class="small">Unsigned. Would take <b>${money(lateAsk(S, M, p))} × 1</b></div></div><div class="fabid">${cut.has(p.id) ? "" : `<button class="linkbtn" data-late="${p.id}" ${left < lateAsk(S, M, p) - 1e-9 ? "disabled" : ""}>Sign him</button>`}</div></div>`;
       const them0 = (b && b.t !== t ? [[b.t, b.aav, b.y]] : []).concat((M.of || {})[p.id] || []);
       if (!isOpen(p)) return `<div class="fa"><div class="faname">${head}<div class="small">Wants ${M.yrs[p.id]} year${M.yrs[p.id] === 1 ? "" : "s"} · ${them0.length ? `best offer ${them0[0][0]} ${money(them0[0][1])} × ${them0[0][2]}${them0.length > 1 ? `, ${them0.length - 1} more team${them0.length > 2 ? "s" : ""} in` : ""}` : "no offers yet"}</div></div><div class="fabid">${cut.has(p.id) ? `<span class="small muted">You bought him out</span>` : `<button class="linkbtn" data-fopen="${p.id}">Make an offer</button>`}</div></div>`;
@@ -6322,7 +6344,7 @@
     };
     const log = (xs) => `<ul class="alist small">${xs.map((x) => `<li>${nameOf(PBY[x.p])} to ${x.t === t ? "<b>you</b>" : esc(tname(x.t))}: ${money(x.aav)} × ${x.y}</li>`).join("")}</ul>`, today = M.log.filter((x) => x.d === M.day).sort((a, b) => b.aav - a.aav), me = M.log.filter((x) => x.t === t);
     return `<div class="card" id="market"><h2 style="margin-top:0">Free agency: ${M.done ? "closed" : MKT_DAYS[M.day]}</h2>
-      ${M.day === 0 ? `<p class="small">${M.ids.length} players reached the market. Make your offers, then go to the next day: the other teams answer, and a player signs when nobody tops his best offer.</p>` : today.length ? `<p class="small"><b>${today.length} signing${today.length === 1 ? "" : "s"}${M.done ? " since the last day" : " today"}</b>${today.length > 6 ? ", the biggest:" : ":"}</p>${log(today.slice(0, 6))}` : `<p class="small">${M.done ? "The market has closed." : "No signings today."}</p>`}
+      ${M.day === 0 ? `<p class="small">${M.ids.length} players reached the market. The going rate is what a typical interested team would pay; when several teams want the same player, bidding pushes the price above it, and the Low / Medium / High prices show what it takes to get him. Make your offers, then go to the next day: the other teams answer, and a player signs when nobody tops his best offer.</p>` : today.length ? `<p class="small"><b>${today.length} signing${today.length === 1 ? "" : "s"}${M.done ? " since the last day" : " today"}</b>${today.length > 6 ? ", the biggest:" : ":"}</p>${log(today.slice(0, 6))}` : `<p class="small">${M.done ? "The market has closed." : "No signings today."}</p>`}
       ${M.done && list.length ? `<p class="small">Players still out there will come to camp on a one-year deal.</p>` : ""}
       ${me.length ? `<p class="small"><b>You signed:</b> ${me.map((x) => { const d = dealOf(PBY[x.p], x.aav, x.y, 1, endAdj(A, PBY[x.p])); return `${nameOf(PBY[x.p])} (${money(x.aav)} × ${x.y}${x.cl && x.cl[0] ? `, ${clShort(x.cl)}` : ""}) ${badge(dealLetter(d.r))}${x.late ? ` <button class="linkbtn" data-unlate="${x.p}">undo</button>` : ""}`; }).join(", ")}</p>` : ""}
       ${M.done ? "" : `<p class="btnrow"><button class="btn" id="mktnext">Go to ${MKT_DAYS[M.day + 1]}</button> <button class="more" id="mktend">Finish the summer</button> <a class="more" style="text-decoration:none" href="#cap" id="tocap">Clear cap room</a></p><p class="small">Room left: <b>${money(left - bids)}</b>${bids ? ` after your standing offers (${money(bids)})` : ""}.</p>`}
