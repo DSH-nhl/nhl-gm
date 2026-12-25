@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612250252";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612250309";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1711,7 +1711,7 @@
         <h3 style="margin:16px 0 2px">What each team gets, season by season</h3>
         <div class="small muted">Expected point shares above replacement each season, with contracts and free-agency risk counted (before the quality-over-quantity adjustment). A win-now team weights the left side most; a rebuilding team, the right.</div>
         ${tradeChart()}
-        ${waive.length ? `<p class="small muted" style="margin:10px 0 0">${waive.join(" ")}</p>` : ""}
+        ${waive.length ? `<p class="small muted" style="margin:10px 0 0">${waive.join(" ")}</p>` : ""}${((n) => (n != null && n < 18 ? `<p class="small" style="margin:8px 0 0"><b class="loss">You'd have ${n} skaters on your NHL roster.</b> A team dresses 18, so you'd have to call up ${18 - n} (or sign free agents) before you play on.</p>` : ""))(gm && gc.W && gc.phase === "season" ? (() => { const W = gc.W, sk = (p) => p && p.grp && p.grp !== "G" && p.status === "roster" && !isFarm(W, p), mine = PL.players.filter((p) => (W.teamOf[p.id] || p.team) === TS.a && sk(p)).length, out = TS.ga.filter((x) => x[0] === "p" && sk(PBY[+x.slice(1)])).length, inn = TS.gb.filter((x) => x[0] === "p" && sk(PBY[+x.slice(1)])).length; return mine - out + inn; })() : null)}
         <p style="margin:12px 0 0">${gm ? `<button class="btn" id="togm" ${no.length ? "disabled" : ""}>${no.length ? "They'd say no" : "Make this trade"}</button>${!no.length && ra.g.r < -0.15 ? ` <span class="small loss">It's a ${ra.g.r < -0.3 ? "big " : ""}loss for you.</span>` : ""}` : `<button class="more" id="share">Copy link to this trade</button>`} <span class="small muted" id="shared"></span></p>
       </div>`;
     }
