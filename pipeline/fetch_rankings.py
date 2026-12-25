@@ -46,7 +46,7 @@ def main():
             if d and d.get("draftYear") == y and d.get("rankings"):
                 cats[str(c)] = [[r.get("lastName"), r.get("firstName"), r.get("positionCode"), r.get("heightInInches"),
                                  r.get("weightInPounds"), r.get("birthDate"), r.get("birthCountry"), r.get("lastAmateurClub"),
-                                 r.get("lastAmateurLeague"), r.get("midtermRank"), r.get("finalRank")] for r in d["rankings"]]
+                                 r.get("lastAmateurLeague"), r.get("midtermRank"), r.get("finalRank"), r.get("shootsCatches")] for r in d["rankings"]]
             time.sleep(0.3)
         if cats:
             have[str(y)] = cats

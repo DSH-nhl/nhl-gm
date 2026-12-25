@@ -105,7 +105,7 @@ def main():
                 m = drafted(r, y)
                 done = career(m["playerId"], y) if m and m.get("playerId") else (0.0 if career(0, y) is not None else None)
                 out.append(dict(y=y, c=int(c), rank=int(r[which]), name=f"{r[1]} {r[0]}", pos="G" if c in "34" else r[2] or "F", h=r[3], w=r[4], b=r[5],
-                                nat=r[6], club=nice(r[7]), lg=r[8], out=done,
+                                nat=r[6], club=nice(r[7]), lg=r[8], out=done, hand=r[11] if len(r) > 11 and r[11] in ("L", "R") else None,
                                 pick=m["overallPickNumber"] if m and m["draftYear"] == y else None, by=m["triCode"] if m and m["draftYear"] == y else None))
         return out
 
@@ -156,7 +156,8 @@ def main():
             r["v"] = float(np.exp(np.array(feats(r)) @ b))
         l.sort(key=lambda r: -r["v"])
         return [dict(n=k + 1, name=r["name"], pos=r["pos"], list=CATS[r["c"]], rank=r["rank"], age=round(age(r), 1), h=r["h"], w=r["w"], nat=r["nat"],
-                     club=r["club"], lg=r["lg"], v=round(r["v"], 1), eq=as_pick(r["v"]), **near(k + 1), pick=r["pick"], by=r["by"]) for k, r in enumerate(l[:n])]
+                     club=r["club"], lg=r["lg"], v=round(r["v"], 1), eq=as_pick(r["v"]), **near(k + 1), pick=r["pick"], by=r["by"],
+                     **({"hand": r["hand"]} if r["hand"] else {})) for k, r in enumerate(l[:n])]      # shoots/catches, when Central Scouting gives it
 
     now = dt.datetime.now(dt.timezone.utc)
     coming = now.year + (1 if now.month >= 8 else 0)
