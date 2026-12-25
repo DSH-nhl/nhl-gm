@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 20;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612252307";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612252344";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -4751,7 +4751,7 @@
         return best != null && !stopDays().includes(best) ? best : null; });
       if (x != null) { A.xs = (A.xs || []).concat(x).sort((u, v) => u - v); to = pos + 1; segs2 = ctx(() => stopDays().length + 1); }
     }
-    if (ctx(() => D.rv) >= 20 && to > pos && pos < segs2) {      // rule 20: a pause when a college or junior prospect of yours can join (schoolDone)
+    if (ctx(() => D.rv) >= 9 && to > pos && pos < segs2) {      // a pause when a college or junior prospect of yours can join (schoolDone), in every game with extra stops
       const y = ctx(() => { const d0 = stopDay(pos), d1 = to > stopDays().length ? spanOf().last + 1 : stopDay(to), l = schoolDone(A, gmNow(A).W, d0 + 1, Math.min(d1, spanOf().last)).filter((z) => !stopDays().includes(z.day)); return l.length ? l[0].day : null; });
       if (y != null) { A.xs = (A.xs || []).concat(y).sort((u, v) => u - v); to = pos + 1; segs2 = ctx(() => stopDays().length + 1); }
     }
@@ -5979,12 +5979,12 @@
     return Math.round((Date.parse(`${YR() + 1}-${md}T12:00:00Z`) - Date.parse(D.sim.day0 + "T12:00:00Z")) / 864e5);
   }
   const colWord = (X, p) => gmDate(colEnd(X, p)).toLocaleDateString([], { month: "long", day: "numeric", timeZone: "UTC" });
-  /* Rule 20: after the deadline the season used to run to its end in one go, so a college or junior player whose season
-     was over could never be added. Now it pauses the day a prospect of yours who'd be worth it can join: one who's
-     ready (projects to give a regular's share next season) or whose rights run out this summer. Like an injury pause,
-     the extra stop draws nothing and moves no trade. */
+  /* After the deadline the season used to run to its end in one go, so a college or junior player whose season was over
+     could never be added. Now it pauses the day a prospect of yours who'd be worth it can join: one who's ready
+     (projects to give a regular's share next season) or whose rights run out this summer. Like an injury pause, the
+     extra stop draws nothing and moves no trade, so running games get it too (any game from rule 9 on). */
   function schoolDone(A, W, d0, d1) {
-    if (D.rv < 20) return [];
+    if (D.rv < 9) return [];                                           // every game with injury pauses (rule 9): the stop changes nothing else
     const out = [];
     PL.players.forEach((p) => {
       const dn = (W.down || {})[p.id]; if (dn && dn.jr && dn.t === A.team) { const day = jrEnd(A, p); if (day >= d0 && day < d1) out.push({ p, day, k: "junior" }); return; }      // one you sent back to junior
