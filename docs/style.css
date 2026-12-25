@@ -353,3 +353,11 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .gmnav.less { -webkit-mask-image: linear-gradient(to left, #000 86%, transparent); mask-image: linear-gradient(to left, #000 86%, transparent); }
 .gmnav.more.less { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
 @media (min-width: 900px) { .races { columns: 3; column-gap: 24px; } .race { break-inside: avoid; } }
+/* trade value by season in your game */
+.vhbars { display: flex; gap: 8px; align-items: flex-end; margin: 8px 0 4px; overflow-x: auto; }
+.vhbars > div { display: flex; flex-direction: column; align-items: center; min-width: 44px; }
+.vhbars span { height: 56px; width: 22px; display: flex; align-items: flex-end; }
+.vhbars i { display: block; width: 100%; background: var(--s2); border-radius: 3px 3px 0 0; }
+.vhbars i.neg { background: var(--loss, #c0392b); opacity: .6; }
+.vhbars b { font-size: 12px; margin-top: 2px; }
+.vhbars em { font-size: 11px; font-style: normal; color: var(--ink-2); }
