@@ -4,7 +4,7 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const BUILD = "202612250106";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612250113";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -5191,13 +5191,14 @@
     return v > 0 ? `${p.grp === "G" ? "looks sharper than his numbers" : "better without the puck"}${pts && poor ? `, though ${p.grp === "G" ? "the goals don't show it" : "he isn't scoring"} (${pts})` : ""}` : `${p.grp === "G" ? "rebounds and positioning have slipped" : "his play without the puck has slipped"}${pts && good ? `, though ${p.grp === "G" ? "the goals don't show it" : "he's scoring"} (${pts})` : ""}`;
   }
   // players you're following (ZenGM-style watch list): where they are, what they cost, when they can move
-  function watchCard(c) {
+  function watchCard(c, S) {                       // S: the summer, when there is one (who re-signed, who retired)
     const l = (c.g.watch || []).map((id) => PBY[id]).filter(Boolean); if (!l.length) return "";
+    const stay = (p) => { if (!S || p.exp !== S.y1) return ""; if ((S.done || []).some((x) => x.p.id === p.id)) return " · <b>retiring</b>"; for (const [a, x] of Object.entries(S.T)) { const r = x.ros.find((z) => z.p.id === p.id); if (r && r.re) return ` · ${r.re === 1 ? "re-signed" : "kept (restricted)"} by ${a === c.t ? "<b>you</b>" : esc(a)}: ${money(r.hit)}`; } return ""; };
     const M = c.phase === "summer" && c.A.mkt, out = M ? new Set(mktLeft(M).map((p) => p.id)) : null, signedNow = M ? Object.fromEntries(M.log.map((x) => [x.p, x])) : {};
     const row = (p) => { const a = c.W.teamOf[p.id] || p.team, sg = c.W.signed[p.id], aav = sg ? sg.aav : p.aav, cl = D.rv >= 16 ? clauseOf(p, c.A) : null, fa = out && out.has(p.id), got = signedNow[p.id];
       const mv = c.phase === "season" && c.run ? (c.run.moves || []).filter((x) => x.ga.concat(x.gb).includes("p" + p.id)).pop() : null, mvT = mv ? ` <span class="muted">(traded ${mv.date.toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" })} from ${esc(mv.ga.includes("p" + p.id) ? mv.a : mv.b)})</span>` : "";
-      const where = got ? `signed with ${got.t === c.t ? "<b>you</b>" : esc(got.t)}: ${money(got.aav)} × ${got.y}` : fa ? "<b>a free agent now</b>" : (a === c.t ? "<b>yours</b>" : a ? esc(a) : "unsigned") + mvT;
-      return `<li>${gmp(p)}${tagOf(p)} <span class="muted">(${posOf(p)}, ${Math.floor(p.age)})</span> · ${where}${!fa && !got && aav != null ? ` · ${money(aav)}${p.exp ? ` to ${p.exp}` : ""}${p.exp === YR() + 1 && !p.ext && c.phase !== "summer" ? " <b>(contract up this summer)</b>" : ""}` : ""} · value ${fmt1(p.value)}${cl && cl.on ? ` · ${cl.k}` : ""}${((h) => (h ? ` · <span class="loss">hurt</span>, ${backText(h)}` : ""))(injOn(c.A) ? hurtNow(c, p) : null)}</li>`; };
+      const where = got ? `signed with ${got.t === c.t ? "<b>you</b>" : esc(got.t)}: ${money(got.aav)} × ${got.y}` : fa ? "<b>a free agent now</b>" : (a === c.t ? "<b>yours</b>" : a ? esc(a) : "unsigned") + mvT + stay(p), st = stay(p);
+      return `<li>${gmp(p)}${tagOf(p)} <span class="muted">(${posOf(p)}, ${Math.floor(p.age)})</span> · ${where}${!fa && !got && !st && aav != null ? ` · ${money(aav)}${p.exp ? ` to ${p.exp}` : ""}${p.exp === YR() + 1 && !p.ext && c.phase !== "summer" ? " <b>(contract up this summer)</b>" : ""}` : ""} · value ${fmt1(p.value)}${cl && cl.on ? ` · ${cl.k}` : ""}${((h) => (h ? ` · <span class="loss">hurt</span>, ${backText(h)}` : ""))(injOn(c.A) ? hurtNow(c, p) : null)}</li>`; };
     return `<div class="card"><h2 style="margin-top:0">Your watch list</h2><ul class="alist small">${l.map(row).join("")}</ul><p class="small muted" style="margin-bottom:0">Add or remove players on their pages (☆).</p></div>`;
   }
   function trendCard(c) {                           // who's getting better and worse on your team, and why
@@ -6237,7 +6238,7 @@
     const luck = sn.pts - sn.avg, html = `<div class="card" id="stage"><h2 style="margin-top:0">Summer ${S.y1}</h2>
         <ol class="steps">${["Draft", "Your contracts", "Free agency", "Next season"].map((l, i) => `<li class="${i < step ? "done" : i === step ? "on" : ""}">${l}</li>`).join("")}</ol>
         <p class="small" style="margin-bottom:0"><b>${gmLabel()}:</b> ${sn.pts} points, projected ${sn.xp}. ${ROUND_TXT[sn.r]}. ${Math.abs(luck) >= 6 ? `${luck > 0 ? "A bit of luck helped" : "Luck was against you"}: the same team averages ${sn.avg}. ` : ""}${sn.mgl != null ? `Your players missed ${sn.mgl} games hurt, ${ordinal(sn.mgr)} most in the league${Math.abs(sn.ipt) >= 1 ? `, worth about ${Math.abs(sn.ipt)} point${Math.abs(sn.ipt) === 1 ? "" : "s"} ${sn.ipt < 0 ? "less" : "more"} than an average team's injuries` : ""}. ` : ""}Season grade ${badge(gradeOfScore(seasonScore(sn)))} · <a href="#/gm/review">Full review</a> · <a href="#/gm/league/playoffs">Bracket and lottery</a></p></div>
-      ${ownerCard(c)}${M ? osinCard(c, S, M) : ""}${callsCard(c, S)}${watchCard(c)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : dueCard(c, S, M) + contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done || S.quals.size ? contractsCard(c, S, M, C) : "") + dueCard(c, S, M) : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
+      ${ownerCard(c)}${M ? osinCard(c, S, M) : ""}${callsCard(c, S)}${watchCard(c, S)}${M ? `<details class="card"><summary>Your ${S.y1} draft</summary>${(c.A.board ? draftBoard(c, S) : draftCard(A, S, true, false)).replace('<div class="card"', "<div")}</details>` : c.A.board ? draftBoard(c, S) : draftCard(A, S, false, false)}${onClock ? capPanel(c, S, M, C) : M ? "" : dueCard(c, S, M) + contractsCard(c, S, M, C) + capPanel(c, S, M, C)}${M ? marketMini(c, S, M, C) + capPanel(c, S, M, C) + (M.done || S.quals.size ? contractsCard(c, S, M, C) : "") + dueCard(c, S, M) : ""}${M ? nextCard(c, S, M, C) : ""}${awardsCard(c)}`;
     return { html, wire: () => wireSummer(c) };
   }
   function callsCard(c, S) {                        // other teams' calls at this point of the summer
