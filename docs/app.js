@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 23;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612261745";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612261812";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -6742,7 +6742,7 @@
         const why = ctx(() => {
           const left = s0.capN - mktTeams(s0, M)[s0.t].cap - Object.entries(M.my).reduce((a, [k, o]) => a + (+k === id ? 0 : o.aav), 0);
           if (!(aav >= s0.minN - 1e-9) || aav > 0.2 * s0.capN + 1e-9) return `An offer has to be between ${money(s0.minN)} and ${money(0.2 * s0.capN)}.`;
-          if (left < s0.minN) return "You're out of cap room. Withdraw an offer, or clear room: trade a player, buy one out or give one away.";
+          if (left < s0.minN) return `You're out of cap room. Withdraw an offer, or clear room: trade a player (Trades → Packages finds a team to take a contract)${!M.ids.length || M.day === 0 || M.day === 7 ? " or buy one out" : ""}.`;
           if (aav > left + 1e-9) return `You have ${money(left)} of room left${Object.keys(M.my).length ? " after your other offers" : ""}.`;
           return "";
         });
