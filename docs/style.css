@@ -361,3 +361,4 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .vhbars i.neg { background: var(--loss, #c0392b); opacity: .6; }
 .vhbars b { font-size: 12px; margin-top: 2px; }
 .vhbars em { font-size: 11px; font-style: normal; color: var(--ink-2); }
+.tnew { font-size: 0.72em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent, #2563eb); border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; vertical-align: 1px; }
