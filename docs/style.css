@@ -160,6 +160,7 @@ th.sortable { cursor: pointer; }
 table.ranks td { padding-top: 5px; padding-bottom: 5px; }
 .show-sm { display: none; }
 table.ranks td.l { white-space: normal; }
+@media (max-width: 640px) { td.l.dwrap { white-space: normal; min-width: 172px; } }
 @media (max-width: 640px) {
   .show-sm { display: inline; }
   table.ranks td, table.ranks th { padding-left: 6px; padding-right: 6px; }
