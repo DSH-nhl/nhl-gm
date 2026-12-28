@@ -171,7 +171,7 @@ def build():
     ff.write_text(json.dumps(fa))
     with (tmp / "pipeline" / "ownership.py").open("a") as f:
         f.write(f"\n\nAS_OF = {OPENING!r}\n_back = {PICKS_BACK!r}\nCONDITIONS = [c for c in CONDITIONS if 'Larkin' not in c['text']]\n"
-                "TRADED = [(y, r, o, _back.get((y, r, o), w), n) for y, r, o, w, n in TRADED if _back.get((y, r, o), w) != o]\n_resolve = resolve\n\n\n"
+                "TRADED = [(y, r, o, _back.get((y, r, o), w), n) for y, r, o, w, n in TRADED if _back.get((y, r, o), w) != o]\nRULES = [x for x in RULES if x['if'].get('top', [0, ''])[1] != 'MTL']\n_resolve = resolve\n\n\n"
                 "def resolve(own, slot, later, rng):\n    o = _resolve(own, slot, later, rng)\n    for y in YEARS:\n        o[(y, 1, 'MTL')] = 'MTL'\n    return o\n")
 
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NHLGM_AS_OF": OPENING}
