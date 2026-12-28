@@ -359,7 +359,15 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .vhbars > div { display: flex; flex-direction: column; align-items: center; min-width: 44px; }
 .vhbars span { height: 56px; width: 22px; display: flex; align-items: flex-end; }
 .vhbars i { display: block; width: 100%; background: var(--s2); border-radius: 3px 3px 0 0; }
-.vhbars i.neg { background: var(--loss, #c0392b); opacity: .6; }
+.vhbars i.neg { background: #cf2f30; opacity: .6; }
 .vhbars b { font-size: 12px; margin-top: 2px; }
 .vhbars em { font-size: 11px; font-style: normal; color: var(--ink-2); }
 .tnew { font-size: 0.72em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent, #2563eb); border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; vertical-align: 1px; }
+
+/* the summer's to-do list on GM Home */
+.todo { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 2px; }
+.card > .todo:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.card > .todo:first-child h3 { margin-top: 0; }
+.todo h3 { margin: 10px 0 4px; }
+.todo .alist { margin-bottom: 0; }
+.todo li.hot::marker { color: #cf2f30; }

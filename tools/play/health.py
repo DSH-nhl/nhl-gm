@@ -1,6 +1,6 @@
 """Does the league stay healthy over many seasons? Plays TEAM through SEASONS seasons (no injuries unless asked) and prints
 one line a season: scoring, spread of the standings, ages, pay, rosters, talent. Flags what a real league wouldn't show.
-    python3 tools/play/health.py TEAM [seasons] [inj 0/1]"""
+    python3 tools/play/health.py TEAM [seasons] [inj 0/1] [app.js]        app.js: an older build, to see whether an oddity is new"""
 import sys, shutil, tempfile, time
 from gm import *
 
@@ -17,7 +17,7 @@ STATS = r"""(() => { const c = HC; return ctxOf(c.A)(() => {
     age: mean(ros.map((p) => p.age)), u22: ros.filter((p) => p.age < 22).length, o35: ros.filter((p) => p.age >= 35).length, men: ros.length / 32, val: ros.reduce((a, p) => a + Math.max(0, p.value), 0) / 32, now: ros.reduce((a, p) => a + Math.max(0, (p.s[0] || 0)), 0) / 32, star: ros.filter((p) => p.s[1] >= 6).length, payMean: mean(pay) / capIn(YR()), payMin: Math.min(...pay) / capIn(YR()), min: hits.filter((h) => h < 0.0095).length / hits.length, big: hits.filter((h) => h >= 0.08).length, heat: D.heat || 1, fa: fa.length, faBest: Math.max(0, ...fa.map((p) => worth3(p))), pro: pro.length, proVal: pro.reduce((a, p) => a + Math.max(0, p.value), 0) / 32, n: PL.players.length, made: ros.filter((p) => p.made).length, trades: (run.moves || []).filter((m) => m.type === "trade" && !m.waiv).length, ext: (run.all || []).filter((m) => m.type === "ext" && m.ai).length, odd: PL.players.filter((p) => !(p.value > -60 && p.value < 120) || !(p.age > 15 && p.age < 50) || (p.aav != null && !(p.aav > 0))).map((p) => p.name).slice(0, 5), bad: bad.slice(0, 6) };
 }); })()"""
 d = tempfile.mkdtemp(prefix="gm"); t0 = time.time(); rows = []
-with GM(d) as g:
+with GM(d, app=sys.argv[4] if len(sys.argv) > 4 else None) as g:
     g.new(team, inj=inj, start=True)
     for y in range(seasons):
         for i in range(70):
