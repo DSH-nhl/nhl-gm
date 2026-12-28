@@ -479,12 +479,12 @@
     "id": 2026020618,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "ANA",
     "away": "COL",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020636,
@@ -1438,12 +1438,12 @@
     "id": 2026020616,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "NJD",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 1,
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020639,
@@ -4337,12 +4337,12 @@
     "id": 2026020613,
     "date": "2026-12-27",
     "type": 2,
-    "state": "PRE",
+    "state": "OFF",
     "home": "CBJ",
     "away": "EDM",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 4,
+    "last_period": "OT"
    },
    {
     "id": 2026020626,
@@ -6266,7 +6266,7 @@
     "id": 2026020612,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "CHI",
     "away": "PHI",
     "home_score": 3,
@@ -7236,12 +7236,12 @@
     "id": 2026020618,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "ANA",
     "away": "COL",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "REG"
    },
    {
     "id": 2026020633,
@@ -8206,12 +8206,12 @@
     "id": 2026020615,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "MTL",
     "away": "DAL",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 2,
+    "last_period": "OT"
    },
    {
     "id": 2026020627,
@@ -10179,12 +10179,12 @@
     "id": 2026020613,
     "date": "2026-12-27",
     "type": 2,
-    "state": "PRE",
+    "state": "OFF",
     "home": "CBJ",
     "away": "EDM",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 4,
+    "last_period": "OT"
    },
    {
     "id": 2026020622,
@@ -14070,12 +14070,12 @@
     "id": 2026020615,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "MTL",
     "away": "DAL",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 3,
+    "away_score": 2,
+    "last_period": "OT"
    },
    {
     "id": 2026020626,
@@ -15040,12 +15040,12 @@
     "id": 2026020616,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "NJD",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 1,
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020634,
@@ -16969,12 +16969,12 @@
     "id": 2026020617,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "NYI",
     "away": "OTT",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 2,
+    "away_score": 1,
+    "last_period": "REG"
    },
    {
     "id": 2026020637,
@@ -17939,12 +17939,12 @@
     "id": 2026020614,
     "date": "2026-12-27",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "STL",
     "away": "NYR",
-    "home_score": 0,
-    "away_score": 2,
-    "last_period": null
+    "home_score": 2,
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020629,
@@ -18920,12 +18920,12 @@
     "id": 2026020617,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "NYI",
     "away": "OTT",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 2,
+    "away_score": 1,
+    "last_period": "REG"
    },
    {
     "id": 2026020627,
@@ -19901,7 +19901,7 @@
     "id": 2026020612,
     "date": "2026-12-27",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "CHI",
     "away": "PHI",
     "home_score": 3,
@@ -23781,12 +23781,12 @@
     "id": 2026020614,
     "date": "2026-12-27",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "STL",
     "away": "NYR",
-    "home_score": 0,
-    "away_score": 2,
-    "last_period": null
+    "home_score": 2,
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020633,
