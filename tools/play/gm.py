@@ -115,7 +115,7 @@ class GM:
         self.js("(t) => { document.getElementById('gmt').value = t; G.click(document.getElementById('gmgo')); }", team)
         self.page.wait_for_function("document.getElementById('stage')")
 
-    def home(self): self.js("() => window.__seed(4242)"); self.go("#/gm"); self.page.wait_for_function("document.querySelector('.gmhead')")
+    def home(self): self.js("""() => { let k = 0; try { k = +(localStorage.getItem("__homes") || 0) + 1; localStorage.setItem("__homes", k); } catch (e) { /* no storage */ } window.__seed(4242 + 7919 * k); }"""); self.go("#/gm"); self.page.wait_for_function("document.querySelector('.gmhead')")
 
     def play(self, to=None):
         """play to the next stop (or stop number `to`); returns seconds and what had to be fixed first"""
@@ -226,6 +226,8 @@ class GM:
                   const need = campOf(S, M).T[c.t].cap - S.capN; l.sort((a, b) => (b.hit >= need ? 1 : 0) - (a.hit >= need ? 1 : 0) || (a.hit >= need ? a.hit - b.hit : b.hit - a.hit)); for (const r of l) { const v = shedWhy(r.p); if (v < -3) continue; const to = Object.keys(T).filter((a) => a !== c.t && S.capN - T[a].cap >= r.hit).sort((a, z) => T[a].cap - T[z].cap)[0]; if (to) { A.shed = (A.shed || []).concat({ p: r.p.id, to }); return "gave " + r.p.name + " to " + to; } } return ""; }); })()""")
                 self.T("gmSave(HC.g)"); did.append(r or "nobody to move")
                 if not r: break
+            elif over_floor < 0 and self.js("() => !!G.$('#floorsum a[href^=\"#/gmtrade\"]')"):
+                h = self.js("() => G.$('#floorsum a[href^=\"#/gmtrade\"]').getAttribute('href')"); self.go(h); self.page.wait_for_timeout(30); ok = self.js("() => G.twice('#togm')"); did.append("took a contract to reach the floor: " + str(ok) + " " + "; ".join(self.js("() => G.boxes()"))[:120])
             elif over_floor < 0: self.js("() => { G.go('#/gm/fa'); G.click(G.$('[data-late]')); G.boxes(); }"); did.append("signed a leftover")
             else: break
         did.append("STUCK in the summer: " + self.js("() => (G.$('#year2') || {}).disabled + ' ' + G.boxes().join(' ')")); return did
