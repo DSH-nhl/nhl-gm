@@ -13100,12 +13100,12 @@
     "id": 2026020619,
     "date": "2026-12-28",
     "type": 2,
-    "state": "FUT",
+    "state": "FINAL",
     "home": "MIN",
     "away": "VGK",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020654,
@@ -28631,12 +28631,12 @@
     "id": 2026020619,
     "date": "2026-12-28",
     "type": 2,
-    "state": "FUT",
+    "state": "FINAL",
     "home": "MIN",
     "away": "VGK",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 3,
+    "last_period": "OT"
    },
    {
     "id": 2026020631,
