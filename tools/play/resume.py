@@ -43,6 +43,7 @@ def run(app, patch, reload):
     shutil.rmtree(d, ignore_errors=True)
     return snaps, times, log
 
+if old and not rv: import re; rv = re.search(r"const RV_NOW = (\d+);", pathlib.Path(old).read_text()).group(1)      # both on the older build's rules
 a = run(old, rvp(old) + ([] if old else OFF), False); b = run(None, rvp(None), True)
 bad = 0
 for i, (x, y) in enumerate(zip(a[0], b[0])):

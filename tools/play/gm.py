@@ -29,9 +29,10 @@ window.G = (() => {
     const did = [];
     for (let i = 0; i < 25; i++) {
       if ($("#news")) { click($("#newsok")); continue; }
-      const up = $("#stage [data-up]"), all = $("#stage [data-upall]"), cut = $("#autocut");
+      const up = $("#stage [data-up]"), all = $("#stage [data-upall]"), cut = $("#autocut"), fs = $("#stage [data-fsign]");
       if (up) { click(up); did.push("goalie up"); const b = boxes(); if (b.length) did.push(b[0].slice(0, 90)); continue; }
       if (all) { click(all); did.push("call-ups"); boxes(); continue; }
+      if (fs) { did.push("signed: " + fs.textContent); click(fs); boxes(); continue; }
       if (cut) { click(cut); did.push("cuts"); boxes(); continue; }
       const co = $("#capout [data-down]"); if (co) { const id = co.dataset.down; twice(`#capout [data-down="${id}"]`); did.push("cap: down " + id); boxes(); continue; }
       break;
@@ -144,6 +145,26 @@ class GM:
         self.go("#/gm/team/cap"); r = self.js("(n) => { const l = G.$$('#exts [data-tkt]'); const b = l[n % Math.max(1, l.length)]; if (!b) return ''; const id = b.dataset.tkt; G.twice(`#exts [data-tkt='${id}']`); return 'extended ' + id; }", n)
         return r and r + ": " + "; ".join(self.js("() => G.boxes()"))
 
+    def unstick(self, why):
+        """a way out of a block, as the page suggests; True if something was done"""
+        if "salary floor" in why:
+            for _ in range(6):
+                self.home(); h = self.js("() => { const a = G.$('#floorout a[href^=\"#/gmtrade\"]'); return a ? a.getAttribute('href') : G.$('#floorout') ? 'fa' : ''; }")
+                if not h: return True
+                if h != "fa": self.go(h); ok = self.js("() => { const b = G.$('#togm'); const t = b ? b.textContent + (b.disabled ? ' (off) ' + (G.$('.nodeal') || {}).innerText : '') : 'no button'; if (b && !b.disabled) G.click(b); G.boxes(); return t; }"); self.last = ok
+                if h == "fa" or "off" in ok or "no button" in ok:
+                    if not self.sign_fa(): return False
+            return False
+        if "healthy skaters" in why: self.last = "signed " + self.sign_fa(); return self.last != "signed "
+        return False
+
+    def answers(self):
+        """offer sheets and arbitration awards waiting for a yes or no (matches the sheet, takes the one-year award, walks away from a big one)"""
+        self.js("""() => { for (let i = 0; i < 8; i++) { const a = G.$$('[data-arb]'); if (a.length) { const b = a.find((x) => /:0$/.test(x.dataset.arb)) || a[0]; G.twice(`[data-arb='${b.dataset.arb}']`); continue; } if (G.$('[data-osin]')) { G.twice("[data-osin='1']"); if (G.$('[data-osin]')) G.twice("[data-osin='0']"); continue; } break; } G.boxes(); }""")
+
+    def sign_fa(self, n=0):
+        self.go("#/gm/fa"); return self.T("""(() => { const c = HC, A = c.A; return ctxOf(A)(() => { const sg = skaterGap(c), l = PL.players.filter((p) => p.status === 'fa' && !c.W.signed[p.id] && p.grp && faPrice(A, p).need <= c.room + 1e-9 && (!sg || (p.grp === (sg.nF < 12 ? 'F' : 'D')))).sort((a, b) => sg ? rpOf(b) - rpOf(a) : faPrice(A, b).need - faPrice(A, a).need); const p = l[0]; if (!p) return ''; const v = faPrice(A, p).need; A.moves.push({ type: 'sign', p: p.id, t: c.t, aav: v, y: 1, at: c.pos }); gmSave(c.g); renderGM(); return p.name + ' ' + v; }); })()""")
+
     def callup(self, n=0):
         self.go("#/gm/team/roster"); r = self.js("(n) => { const l = G.$$('[data-up]'); const b = l[n % Math.max(1, l.length)]; if (!b) return ''; G.click(b); return 'call-up'; }", n)
         return r and r + ": " + "; ".join(self.js("() => G.boxes()"))[:120]
@@ -182,13 +203,13 @@ class GM:
         if self.js("() => !!G.$('#openfa')"): self.js("() => G.click(G.$('#openfa'))")
         for d in range(days):
             self.go("#/gm/fa")
-            if self.js("() => !!G.$('[data-osin]')"): self.home(); self.js("() => { G.twice(\"[data-osin='1']\"); if (G.$('[data-osin]')) G.twice(\"[data-osin='0']\"); G.boxes(); }"); continue
+            if self.js("() => !!G.$('[data-osin],[data-arb]')"): self.answers()
             if bids and d < 4: self.js("""(n) => { let done = 0; for (const id of G.$$('[data-fopen]').slice(0, 14).map((e) => e.dataset.fopen)) { if (done >= n) break; const o = G.$(`[data-fopen='${id}']`); if (!o) continue; G.click(o); const l = G.$$(`[data-lvp='${id}']`); if (!l.length) continue; G.click(l[l.length - 1]); G.click(G.$(`[data-bid='${id}']`)); if (!G.boxes().some((x) => /room|cap/i.test(x))) done++; } }""", bids)
             if not self.js("() => { const b = G.$('#mktnext'); return G.click(b); }"): break
             self.js("() => G.boxes()")
         for _ in range(6):
             self.home()
-            if self.js("() => !!G.$('[data-osin]')"): self.js("() => { G.twice(\"[data-osin='1']\"); if (G.$('[data-osin]')) G.twice(\"[data-osin='0']\"); G.boxes(); }"); continue
+            if self.js("() => !!G.$('[data-osin],[data-arb]')"): self.answers()
             if not self.js("() => G.click(G.$('#mktend'))"): break
 
     def summer_room(self): return self.T("(() => { const c = HC; return ctxOf(c.A)(() => { const S = summerOf(c.A, c.run), M = c.A.mkt || noMkt(), T = mktTeams(S, M)[c.t], left = S.capN - campOf(S, M).T[c.t].cap; return [left, campOf(S, M).T[c.t].cap - floorIn(S.y1)]; }); })()")
@@ -202,7 +223,7 @@ class GM:
             left, over_floor = self.summer_room()
             if left < 0:
                 r = self.T("""(() => { const c = HC, A = c.A; return ctxOf(A)(() => { const S = summerOf(A, c.run), M = A.mkt, T = mktTeams(S, M), l = T[c.t].ros.filter((r) => r.hit >= 1 && !r.rook).sort((a, b) => shedWhy(a.p) - shedWhy(b.p));
-                  for (const r of l) { const v = shedWhy(r.p); if (v < -3) continue; const to = Object.keys(T).filter((a) => a !== c.t && S.capN - T[a].cap >= r.hit).sort((a, z) => T[a].cap - T[z].cap)[0]; if (to) { A.shed = (A.shed || []).concat({ p: r.p.id, to }); return "gave " + r.p.name + " to " + to; } } return ""; }); })()""")
+                  const need = campOf(S, M).T[c.t].cap - S.capN; l.sort((a, b) => (b.hit >= need ? 1 : 0) - (a.hit >= need ? 1 : 0) || (a.hit >= need ? a.hit - b.hit : b.hit - a.hit)); for (const r of l) { const v = shedWhy(r.p); if (v < -3) continue; const to = Object.keys(T).filter((a) => a !== c.t && S.capN - T[a].cap >= r.hit).sort((a, z) => T[a].cap - T[z].cap)[0]; if (to) { A.shed = (A.shed || []).concat({ p: r.p.id, to }); return "gave " + r.p.name + " to " + to; } } return ""; }); })()""")
                 self.T("gmSave(HC.g)"); did.append(r or "nobody to move")
                 if not r: break
             elif over_floor < 0: self.js("() => { G.go('#/gm/fa'); G.click(G.$('[data-late]')); G.boxes(); }"); did.append("signed a leftover")

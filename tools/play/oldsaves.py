@@ -41,17 +41,23 @@ def make(root):
         except Exception as e: print("  couldn't make", name, str(e)[:300]); break
     return saves
 
+import re
+def same_rule():
+    """later seasons of a saved game move to the newest rule version; play both builds on the older one so only the code differs"""
+    find = lambda s: re.search(r"const RV_NOW = \d+;", s); a, b = find(pathlib.Path(before).read_text()), find((DOCS / "app.js").read_text())
+    return [(b.group(0), a.group(0))] if a and b and a.group(0) != b.group(0) else []
+
 def on(app, src, stage):
     """open the save on a build and play on; the states along the way"""
     d = tempfile.mkdtemp(prefix="gm"); shutil.rmtree(d); shutil.copytree(src, d); out, t = [], 0
-    with GM(d, app=app) as g:
+    with GM(d, app=app, patch=None if app else same_rule()) as g:
         g.reload(); out.append(("opened", g.dump(True)))
         def season(n):
             nonlocal t
             for i in range(n):
                 if i % 3 == 1: g.take_offer(i)
                 if i % 4 == 2: g.lines(i)
-                dt, did, j = g.play(); t = max(t, dt); out.append((f"stop {j['pos']}", g.dump()))
+                dt, did, j = g.play(); t = max(t, dt); s = [x for x in did if "STUCK" in x]; out.append((f"stop {j['pos']}" + (f" {s[0][:120]}" if s else ""), g.dump()))
                 if j["phase"] != "season" or any("STUCK" in x for x in did): break
         if stage in ("moves", "paused", "y2open", "y2mid"): season(60 if stage in ("paused", "y2mid") else 8)
         if g.info()["phase"] == "playoffs": g.playoffs("round"); out.append(("playoffs", g.dump()))
@@ -62,10 +68,12 @@ def on(app, src, stage):
 root = tempfile.mkdtemp(prefix="saves"); print(team, "injuries", inj, "saves made by", pathlib.Path(maker).name, flush=True); S = make(root); allok = True
 for st in STAGES:
     if st not in S: print(f"{st:9} no save"); allok = False; continue
-    a, ta, ea = on(before, S[st], st); b, tb, eb = on(None, S[st], st); bad = []
-    for (n, x), (_, y) in zip(a, b):
+    a, ta, ea = on(before, S[st], st); b, tb, eb = on(None, S[st], st); bad = []; na, nb = len(a), len(b)
+    note = ""
+    for (n, x), (m, y) in zip(a, b):
+        if "STUCK" in n and "STUCK" not in m: note = f"  (the older build couldn't play on at {n}; this one can, compared up to there)"; a = b = []; break
         r = diff(x, y)
         if r: bad = [n] + r[:6]; break
     same = not bad and len(a) == len(b); allok &= same and not eb
-    print(f"{st:9} {'SAME' if same else 'DIFFERENT'}  {len(a)}/{len(b)} states, slowest play {ta:.2f} -> {tb:.2f} s", *(["\n     "] + bad if bad else []), *(["\n   errors before:", ea] if ea else []), *(["\n   errors now:", eb] if eb else []), flush=True)
+    print(f"{st:9} {'SAME' if same else 'DIFFERENT'}{note}  {na}/{nb} states, slowest play {ta:.2f} -> {tb:.2f} s", *(["\n     "] + bad if bad else []), *(["\n   errors before:", ea] if ea else []), *(["\n   errors now:", eb] if eb else []), flush=True)
 shutil.rmtree(root, ignore_errors=True); print("ALL THE SAME" if allok else "LOOK ABOVE")
