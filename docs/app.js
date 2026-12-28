@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 29;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612280409";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612281414";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -2606,18 +2606,28 @@
   const STOP_DAYS = () => D.stops || [95, 31, 0];  // games started before December 17, 2026 keep the three stops they had
   // the stop on deadline day (injury pauses can add stops after it)
   const dlIdx = () => { const sd = stopDays(), i = sd.indexOf(deadlineDay()); return i >= 0 ? i + 1 : sd.length; };
-  const deadlineDay = () => (D.sim.days && D.sim.deadline ? Math.round((Date.parse(D.sim.deadline) - Date.parse(D.sim.day0)) / 864e5) : -1);
+  // the season's fixed dates, worked out once per season's calendar (Dec 28: these were recomputed tens of thousands of times a play)
+  const SDAY = new WeakMap();
+  const simc = () => { const m = D.sim; let x = SDAY.get(m); if (!x || x.dl0 !== m.deadline || x.d00 !== m.day0) { const t0 = Date.parse(m.day0 + "T12:00:00Z"), y = new Date(t0).getUTCMonth() >= 6 ? new Date(t0).getUTCFullYear() : new Date(t0).getUTCFullYear() - 1; x = { dl0: m.deadline, d00: m.day0, t0, dl: m.days && m.deadline ? Math.round((Date.parse(m.deadline) - Date.parse(m.day0)) / 864e5) : -1, f0: Math.round((Date.UTC(y, 11, 20, 12) - t0) / 864e5), f1: Math.round((Date.UTC(y, 11, 27, 12) - t0) / 864e5), sd: new Map() }; SDAY.set(m, x); } return x; };
+  const deadlineDay = () => simc().dl;
   // plus the extra stops a game made when one of your players got hurt (rule 9, `D.xs` from the game's `xs`)
   /* Rule 29: the holiday roster freeze (CBA 16.5(d); David, Dec 27). From 11:59 p.m. December 19 to 12:01 a.m.
      December 28 no player can be traded, put on waivers or loaned to the minors; call-ups and signings are allowed.
      A stop or a trading day that would fall in it moves to December 28, when it lifts (in some later seasons the stop
      62 days before the deadline lands on December 26). You can't trade or send a man down while it's on, unless
      you're over 23 men (the CBA lets a team loan a man then, without waivers, when one comes back from injury). */
-  const frzOn = (d) => { if (!(D.rv >= 29) || !D.sim || !D.sim.day0) return false; const x = gmDate(d); return x.getUTCMonth() === 11 && x.getUTCDate() >= 20 && x.getUTCDate() <= 27; };
-  const thaw = (d) => (frzOn(d) ? d + 28 - gmDate(d).getUTCDate() : d);
+  const frzOn = (d) => { if (!(D.rv >= 29) || !D.sim || !D.sim.day0) return false; const x = simc(); return d >= x.f0 && d <= x.f1; };
+  const thaw = (d) => (frzOn(d) ? simc().f1 + 1 : d);
   const FRZ_TXT = "The holiday roster freeze is on until December 28: no trades, waivers or send-downs (call-ups and signings are fine).";
-  const stopDays = () => { const l = STOP_DAYS().map((b) => thaw(deadlineDay() - b)).filter((d) => d >= (D.stops ? 5 : 1)); return D.xs && D.xs.length ? [...new Set(l.concat(D.xs))].sort((a, b) => a - b) : l; };
-  const gmDate = (n) => new Date(Date.parse(D.sim.day0 + "T12:00:00Z") + n * 864e5);
+  // read-only (frozen): the same list until the game adds a stop (D.xs grows) or the season changes
+  const stopDays = () => {
+    const c = simc(), xs = D.xs || null, n = xs ? xs.length : 0;
+    if (c.r && c.xs === xs && c.n === n && c.rv === D.rv && c.st === D.stops && (!n || c.last === xs[n - 1])) return c.r;
+    const l = STOP_DAYS().map((b) => thaw(deadlineDay() - b)).filter((d) => d >= (D.stops ? 5 : 1));
+    Object.assign(c, { xs, n, rv: D.rv, st: D.stops, last: n ? xs[n - 1] : null, r: Object.freeze(n ? [...new Set(l.concat(xs))].sort((a, b) => a - b) : l) });
+    return c.r;
+  };
+  const gmDate = (n) => new Date(simc().t0 + n * 864e5);
   const dayText = (d, long) => d.toLocaleDateString([], { month: long ? "long" : "short", day: "numeric", timeZone: "UTC" });
   /* ---- Injuries, if you chose them when you started the game ----
      Fit on games played by established regulars since 2010 (2,877 seasons of players
@@ -2771,7 +2781,9 @@
     const r = mulberry32(hash32(`drift|${tag}|${p.id}`)); r(); v = driftMean(p.age) + (p.grp === "G" ? 1.6 : 1.3) * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
     DRC.m.set(p.id, v); return v;
   }
-  const SEASON_DAYS = 193, segOf = (d) => stopDays().filter((x) => x <= d).length;
+  // how many stops come on or before day d (a binary search: this runs for every game of every replay)
+  const nLE = (a, d) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= d) lo = m + 1; else hi = m; } return lo; };
+  const SEASON_DAYS = 193, segOf = (d) => nLE(stopDays(), d);
   const pgOf = (X, id, seg) => { let v = 0; for (let k = 0; k < seg; k++) v += ((X.pg || {})[k] || {})[id] || 0; return v; };
   const setPf = (X, v) => Object.defineProperty(X, "pf", { value: v, configurable: true, writable: true, enumerable: false });      // steps by part of the season, [from his results, from the rest]; kept with the results, not with the save
   const pfOf = (X, id, seg, k) => { let v = 0; const l = X.pf || []; for (let n = 0; n < seg && n < l.length; n++) { const z = l[n][id]; if (z) v += k != null ? z[k] : z[0] + z[1]; } return v; };
@@ -4147,7 +4159,7 @@
     let W = null, R = null, Q = {}, at = -2, n = -1, J = null, slope = {}, mo = 1, mp = 1;
     const TM = {}, SPL = out.split = {}, FILL = out.fill = new Set();             // where each man's numbers so far were made: [team, his line when he left it]
     const moved = () => Object.keys(S).forEach((id) => { const p = PBY[id]; if (!p) return; const tm = W.teamOf[id] || p.team; if (TM[id] === undefined) TM[id] = tm; else if (TM[id] !== tm) { (SPL[id] = SPL[id] || []).push([TM[id], { ...S[id] }]); TM[id] = tm; } });
-    const inj = injOn(X), dyn = inj || prgOn(X), segAt = (d) => sd.filter((x) => x <= d).length, size = (a) => { Q[a].o = 1 + 0.6 * (Q[a].off / mo - 1); Q[a].q = 0.215 * (0.45 + 0.55 * Q[a].pp / mp); };
+    const inj = injOn(X), dyn = inj || prgOn(X), segAt = (d) => nLE(sd, d), size = (a) => { Q[a].o = 1 + 0.6 * (Q[a].off / mo - 1); Q[a].q = 0.215 * (0.45 + 0.55 * Q[a].pp / mp); };
     /* Rule 19: the first season's data has no minor leaguers on the other teams' rosters, so a team with men hurt
        dressed fewer than 18 skaters in its box scores. Now it calls up its best healthy players in the minors who are
        on NHL contracts (men it sent down first, then signed prospects and others playing in the AHL), only to fill the
