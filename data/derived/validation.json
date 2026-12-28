@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-25T00:38Z",
+ "generated_utc": "2026-12-28T14:34Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -7,13 +7,13 @@
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.0 hours old"
+   "detail": "3.4 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "0.0 hours old"
+   "detail": "3.4 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
@@ -22,7 +22,7 @@
    "detail": "all 32 teams match"
   },
   {
-   "check": "Player stats match the NHL (916 players compared, within two games)",
+   "check": "Player stats match the NHL (918 players compared, within two games)",
    "ok": true,
    "hard": true,
    "detail": "all match"
@@ -31,10 +31,10 @@
    "check": "The player-stats check covered the whole league",
    "ok": true,
    "hard": true,
-   "detail": "916 compared, the NHL lists 917 with games"
+   "detail": "918 compared, the NHL lists 919 with games"
   },
   {
-   "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (880 players)",
+   "check": "Faceoffs, hits, blocks, puck battles, PP/PK time and shootouts match the NHL (881 players)",
    "ok": true,
    "hard": true,
    "detail": "all match"
@@ -43,7 +43,7 @@
    "check": "League faceoffs and shootouts balance (every win is someone's loss)",
    "ok": true,
    "hard": true,
-   "detail": "34239 won of 68478 taken by all teams, estimated goals net +0.01, shootouts 47 won / 47 lost"
+   "detail": "35227 won of 70454 taken by all teams, estimated goals net -0.01, shootouts 48 won / 48 lost"
   },
   {
    "check": "Rosters match the NHL",
@@ -73,13 +73,13 @@
    "check": "Negative trade values come only from contracts",
    "ok": true,
    "hard": true,
-   "detail": "105 players with contracts worth less than nothing"
+   "detail": "103 players with contracts worth less than nothing"
   },
   {
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net -0.1 over NHL rosters"
+   "detail": "net +0.0 over NHL rosters"
   },
   {
    "check": "No duplicate players",
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 721, verified: 59, estimate: 10, none: 4, article: 2, release: 1"
+   "detail": "capsheet: 724, verified: 58, estimate: 14, none: 7, article: 2, release: 1"
   },
   {
    "check": "Contract dates follow the CBA",
@@ -108,11 +108,21 @@
  ],
  "contracts_to_check": [
   {
+   "id": 8486136,
+   "name": "Joshua Kotai",
+   "team": "NYI",
+   "value": 1.97,
+   "aav": null,
+   "est": false,
+   "src": null,
+   "exp": null
+  },
+  {
    "id": 8482947,
    "name": "Zakhar Bardakov",
    "team": "COL",
    "value": 1.46,
-   "aav": 2.26,
+   "aav": 2.25,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -121,7 +131,7 @@
    "id": 8484852,
    "name": "Melvin Fernstr\u00f6m",
    "team": "PIT",
-   "value": 1.08,
+   "value": 1.29,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -131,8 +141,8 @@
    "id": 8482132,
    "name": "Brett Berard",
    "team": "MTL",
-   "value": 1.04,
-   "aav": 1.83,
+   "value": 1.02,
+   "aav": 1.81,
    "est": true,
    "src": "table",
    "exp": 2027
@@ -141,8 +151,8 @@
    "id": 8479944,
    "name": "Zachary Aston-Reese",
    "team": "PHI",
-   "value": 0.99,
-   "aav": 1.91,
+   "value": 0.97,
+   "aav": 1.89,
    "est": true,
    "src": "article",
    "exp": 2028
@@ -151,7 +161,7 @@
    "id": 8482192,
    "name": "Isaak Phillips",
    "team": "WPG",
-   "value": 0.94,
+   "value": 0.93,
    "aav": 0.812,
    "est": false,
    "src": "release",
@@ -168,10 +178,10 @@
    "exp": 2027
   },
   {
-   "id": 8483675,
-   "name": "Kenny Connors",
-   "team": "LAK",
-   "value": 0.89,
+   "id": 8485545,
+   "name": "Michal Postava",
+   "team": "DET",
+   "value": 0.86,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
@@ -188,44 +198,34 @@
    "exp": 2027
   },
   {
-   "id": 8484935,
-   "name": "Oliver Okuliar",
+   "id": 8481019,
+   "name": "David Gustafsson",
    "team": "PIT",
-   "value": 0.82,
-   "aav": 0.85,
+   "value": 0.77,
+   "aav": 1.9,
    "est": true,
    "src": "article",
-   "exp": 2027
-  },
-  {
-   "id": 8485545,
-   "name": "Michal Postava",
-   "team": "DET",
-   "value": 0.8,
-   "aav": 0.975,
-   "est": true,
-   "src": "elc-max",
    "exp": 2027
   },
   {
    "id": 8481848,
    "name": "Jacob Gaucher",
    "team": "PHI",
-   "value": 0.79,
-   "aav": 1.53,
+   "value": 0.77,
+   "aav": 1.48,
    "est": true,
    "src": "table",
    "exp": 2027
   },
   {
-   "id": 8483704,
-   "name": "Dans Locmelis",
-   "team": "BOS",
-   "value": 0.78,
+   "id": 8483675,
+   "name": "Kenny Connors",
+   "team": "LAK",
+   "value": 0.76,
    "aav": 0.975,
    "est": true,
    "src": "elc-max",
-   "exp": 2028
+   "exp": 2027
   },
   {
    "id": 8482787,
@@ -258,6 +258,16 @@
    "exp": 2028
   },
   {
+   "id": 8484935,
+   "name": "Oliver Okuliar",
+   "team": "PIT",
+   "value": 0.7,
+   "aav": 0.85,
+   "est": true,
+   "src": "article",
+   "exp": 2027
+  },
+  {
    "id": 8481562,
    "name": "Domenick Fensore",
    "team": "COL",
@@ -266,16 +276,6 @@
    "est": true,
    "src": "article",
    "exp": 2027
-  },
-  {
-   "id": 8481564,
-   "name": "Ryan Johnson",
-   "team": "PIT",
-   "value": 0.66,
-   "aav": 0.775,
-   "est": false,
-   "src": "release",
-   "exp": 2028
   },
   {
    "id": 8484472,
@@ -288,24 +288,34 @@
    "exp": 2028
   },
   {
-   "id": 8483575,
-   "name": "Matt Murray",
-   "team": "NSH",
-   "value": 0.63,
-   "aav": 0.775,
-   "est": false,
-   "src": "article",
-   "exp": 2027
+   "id": 8483704,
+   "name": "Dans Locmelis",
+   "team": "BOS",
+   "value": 0.64,
+   "aav": 0.975,
+   "est": true,
+   "src": "elc-max",
+   "exp": 2028
   },
   {
-   "id": 8481019,
-   "name": "David Gustafsson",
+   "id": 8485138,
+   "name": "Viliam Kmec",
+   "team": "VGK",
+   "value": 0.64,
+   "aav": null,
+   "est": false,
+   "src": null,
+   "exp": null
+  },
+  {
+   "id": 8481564,
+   "name": "Ryan Johnson",
    "team": "PIT",
-   "value": 0.62,
-   "aav": 1.71,
-   "est": true,
-   "src": "article",
-   "exp": 2027
+   "value": 0.64,
+   "aav": 0.775,
+   "est": false,
+   "src": "release",
+   "exp": 2028
   },
   {
    "id": 8481569,
@@ -318,23 +328,33 @@
    "exp": 2027
   },
   {
-   "id": 8483841,
-   "name": "Xavier Parent",
-   "team": "NJD",
-   "value": 0.61,
-   "aav": 1.3,
-   "est": true,
-   "src": "table",
+   "id": 8483575,
+   "name": "Matt Murray",
+   "team": "NSH",
+   "value": 0.62,
+   "aav": 0.775,
+   "est": false,
+   "src": "article",
    "exp": 2027
   },
   {
    "id": 8476952,
    "name": "Dominic Toninato",
    "team": "CHI",
-   "value": 0.6,
-   "aav": 1.5,
+   "value": 0.61,
+   "aav": 1.51,
    "est": true,
    "src": "article",
+   "exp": 2027
+  },
+  {
+   "id": 8483841,
+   "name": "Xavier Parent",
+   "team": "NJD",
+   "value": 0.6,
+   "aav": 1.24,
+   "est": true,
+   "src": "table",
    "exp": 2027
   },
   {
@@ -362,7 +382,7 @@
    "name": "Justin Dowling",
    "team": "NYR",
    "value": 0.58,
-   "aav": 1.66,
+   "aav": 1.67,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -422,7 +442,7 @@
    "name": "Tyler Pitlick",
    "team": "MIN",
    "value": 0.51,
-   "aav": 1.5,
+   "aav": 1.51,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -441,8 +461,8 @@
    "id": 8481572,
    "name": "Ville Heinola",
    "team": "VGK",
-   "value": 0.48,
-   "aav": 1.61,
+   "value": 0.47,
+   "aav": 1.6,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -451,7 +471,7 @@
    "id": 8477541,
    "name": "Dakota Mermis",
    "team": "TOR",
-   "value": 0.47,
+   "value": 0.46,
    "aav": 0.812,
    "est": false,
    "src": "release",
@@ -461,7 +481,7 @@
    "id": 8482623,
    "name": "Josh Dunne",
    "team": "WSH",
-   "value": 0.47,
+   "value": 0.46,
    "aav": 0.85,
    "est": false,
    "src": "article",
@@ -478,30 +498,10 @@
    "exp": 2027
   },
   {
-   "id": 8475755,
-   "name": "Alexander Petrovic",
-   "team": "FLA",
-   "value": 0.44,
-   "aav": 0.875,
-   "est": false,
-   "src": "article",
-   "exp": 2028
-  },
-  {
-   "id": 8478967,
-   "name": "Lane Pederson",
-   "team": "LAK",
-   "value": 0.44,
-   "aav": 1.54,
-   "est": true,
-   "src": "article",
-   "exp": 2028
-  },
-  {
    "id": 8477971,
    "name": "Andreas Englund",
    "team": "CGY",
-   "value": 0.43,
+   "value": 0.44,
    "aav": 1.64,
    "est": true,
    "src": "article",
