@@ -1062,7 +1062,7 @@ def roster_strength(out, players_raw, panel, models):
     noise = var * k0 / (82 + k0)
     err = max(mse - noise, 1e-6)
     k = float(min(max(82 * noise / err, k0), 120.0))
-    return prior, {"k_games": round(k, 1), "coef": [a, b, c], "team_seasons": h["team_seasons"],
+    return prior, {"k_games": round(k, 1), "err_gd": round(math.sqrt(82 * noise / k), 1), "coef": [a, b, c], "team_seasons": h["team_seasons"],
                    "cv_r2": h["cv_r2"]["projection+off+def"], "sd": round(float(np.std(list(prior.values()))), 1)}
 
 

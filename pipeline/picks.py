@@ -47,6 +47,7 @@ N_SIMS = 10000
 SEED = 2027
 K_REGRESS = 35.0        # games of league-average "prior" in team strength
 PYTH_EXP = 2.05         # Pythagorean exponent for hockey
+ERR_GD = 26.4           # goals per 82 a team's true strength is off its roster estimate, luck taken out (players.py roster_strength works it out)
 HOME_EDGE = 0.18        # log-odds home advantage (~54.5% home win rate)
 P_OT = 0.23             # share of games decided in overtime or a shootout
 RHO = 0.55              # year-to-year carryover of team quality
@@ -149,11 +150,11 @@ def roster_prior():
     and how many games of results that estimate is worth (players.py)."""
     f = OUT / "teams.json"
     if not f.exists():
-        return {}, K_REGRESS
+        return {}, K_REGRESS, ERR_GD
     d = json.loads(f.read_text())
     info = d.get("roster_model") or {}
     pr = {a: t["roster_gd82"] for a, t in d.get("teams", {}).items() if t.get("roster_gd82") is not None}
-    return pr, float(info.get("k_games") or K_REGRESS)
+    return pr, float(info.get("k_games") or K_REGRESS), float(info.get("err_gd") or ERR_GD)
 
 
 def strength(teams, prior=None, k_prior=K_REGRESS):
@@ -172,24 +173,35 @@ def strength(teams, prior=None, k_prior=K_REGRESS):
     return r
 
 
-def simulate_season(teams, games, rating, rng):
+def strength_sd(teams, k_prior, err_gd):
+    """How far off each team's strength may still be, as log odds a game: the roster
+    estimate misses by err_gd goals per 82 (luck apart), and the games played so far
+    count for as many games as they are against k_prior. Until December 28, 2026 the
+    odds took the strength as known, so they were too sure of themselves: 26 goals is
+    about 8 points in the standings over a season, as much as luck."""
+    g = sum(t["gf"] for t in teams.values()) / max(1, sum(t["gp"] for t in teams.values())) or 3.1
+    return {a: err_gd * math.sqrt(k_prior / (k_prior + t["gp"])) * PYTH_EXP / (82 * g) for a, t in teams.items()}
+
+
+def simulate_season(teams, games, rating, rng, sd):
     names = sorted(teams)
     idx = {a: i for i, a in enumerate(names)}
     n = len(names)
     pts = np.tile(np.array([teams[a]["pts"] for a in names], float), (N_SIMS, 1))
     rw = np.tile(np.array([teams[a]["rw"] for a in names], float), (N_SIMS, 1))
+    off = rng.standard_normal((N_SIMS, n)) * np.array([sd[a] for a in names])      # each team's strength against the estimate, one draw a simulated season
     for h, a in games:
-        ph = 1 / (1 + math.exp(-(rating[h] - rating[a] + HOME_EDGE)))
+        hi, ai = idx[h], idx[a]
+        ph = 1 / (1 + np.exp(-(rating[h] - rating[a] + HOME_EDGE + off[:, hi] - off[:, ai])))
         home_win = rng.random(N_SIMS) < ph
         ot = rng.random(N_SIMS) < P_OT
-        hi, ai = idx[h], idx[a]
         pts[:, hi] += np.where(home_win, 2, np.where(ot, 1, 0))
         pts[:, ai] += np.where(~home_win, 2, np.where(ot, 1, 0))
         rw[:, hi] += home_win & ~ot
         rw[:, ai] += ~home_win & ~ot
     # tiebreak: points, then regulation wins, then random
     key = pts + rw * 1e-3 + rng.random((N_SIMS, n)) * 1e-6
-    return names, pts, key
+    return names, pts, key, off
 
 
 def playoffs(names, key_row, teams, rating, rng):
@@ -286,9 +298,9 @@ def draft_order_future(names, z, rng, blocked=frozenset()):
 def main():
     rng = np.random.default_rng(SEED)
     st, teams, games, sc = load()
-    prior, k_prior = roster_prior()
+    prior, k_prior, err_gd = roster_prior()
     rating = strength(teams, prior, k_prior)
-    names, pts, key = simulate_season(teams, games, rating, rng)
+    names, pts, key, off = simulate_season(teams, games, rating, rng, strength_sd(teams, k_prior, err_gd))
     n = len(names)
 
     own_mod.check_rules()                       # the conditions as data must match resolve()
@@ -310,7 +322,7 @@ def main():
         row = key[s]
         slot, later = {}, {}
         adv = {y: set(v) for y, v in LOTTERY_ADVANCES.items()}
-        s1, l1 = draft_order_2027(names, row, teams, rating, rng, blocked_for(2027, adv))
+        s1, l1 = draft_order_2027(names, row, teams, {a: rating[a] + off[s, i] for i, a in enumerate(names)}, rng, blocked_for(2027, adv))
         adv[2027] = {a for a in names if l1[a] <= 16 and s1[a] < l1[a]}
         for a in names:
             slot[(2027, a)] = s1[a]; later[(2027, a)] = l1[a]
@@ -390,7 +402,7 @@ def main():
         sim=dict(games=[list(g) for g in games], rw={a: teams[a]["rw"] for a in teams},
                  day0=min(sc["left"], default=None), days=[(dt.date.fromisoformat(d) - dt.date.fromisoformat(min(sc["left"]))).days for d in sc["left"]],
                  deadline=TRADE_DEADLINE),
-        settings=dict(k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
+        settings=dict(err_gd=round(err_gd, 1), k_regress=K_REGRESS, k_roster=round(k_prior, 1), roster_prior=bool(prior), pyth_exp=PYTH_EXP, home_edge=HOME_EDGE, p_ot=P_OT,
                       rho=RHO, discount=DISCOUNT, remaining_games=len(games)),
         conditions=[c["text"] for c in own_mod.CONDITIONS],
         rules=own_mod.rules_json(),             # the same conditions as data, settled by GM mode on its own draft order

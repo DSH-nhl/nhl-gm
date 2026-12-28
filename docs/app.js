@@ -4,8 +4,8 @@
    each later season counted 10% less. */
 (function () {
   "use strict";
-  const RV_NOW = 32;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612282010";                                 // set by tools/stamp.py; version.json holds the newest one
+  const RV_NOW = 33;                                            // the rule version new games start on (running games move to it each summer)
+  const BUILD = "202612282154";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1617,15 +1617,18 @@
     names.forEach((a, i) => { const t = team(a); ((confs[t.conf] = confs[t.conf] || {})[t.div] = confs[t.conf][t.div] || []).push(i); });
     const P = ratingSets.map((r) => Float64Array.from(S.games, (x) => 1 / (1 + Math.exp(-(r[x[0]] - r[x[1]] + st.home_edge)))));
     const made = ratingSets.map(() => new Float64Array(n)), ptsSum = ratingSets.map(() => new Float64Array(n));
+    // how far off each team's strength may still be (picks.py strength_sd), one draw a run, the same in both versions
+    const lg = D.teams.reduce((a, t) => a + t.gf, 0) / Math.max(1, D.teams.reduce((a, t) => a + t.gp, 0)) || 3.1, off = st.err_gd ? names.map((a) => st.err_gd * Math.sqrt(st.k_roster / (st.k_roster + team(a).gp)) * st.pyth_exp / (82 * lg)) : null, E = new Float64Array(n);
     const u = new Float64Array(G), v = new Float64Array(G), tie = new Float64Array(n), pts = new Float64Array(n), rw = new Float64Array(n);
     for (let s = 0; s < SIM_N; s++) {
       for (let j = 0; j < G; j++) { u[j] = rnd(); v[j] = rnd(); }
       for (let i = 0; i < n; i++) tie[i] = rnd();
+      if (off) for (let i = 0; i < n; i++) E[i] = Math.exp(off[i] * gauss(rnd));
       for (let k = 0; k < P.length; k++) {
         pts.set(pts0); rw.set(rw0);
         const pk = P[k];
         for (let j = 0; j < G; j++) {
-          const hw = u[j] < pk[j], ot = v[j] < st.p_ot, h = hi[j], a = ai[j];
+          const h = hi[j], a = ai[j], hw = u[j] < (off ? shift(pk[j], E[h] / E[a]) : pk[j]), ot = v[j] < st.p_ot;
           if (hw) { pts[h] += 2; if (ot) pts[a] += 1; else rw[h] += 1; }
           else { pts[a] += 2; if (ot) pts[h] += 1; else rw[a] += 1; }
         }
@@ -2472,14 +2475,16 @@
     const moved = new Set(Object.keys(W.teamOf).map((id) => "p" + id).concat(Object.keys(W.pickOwner).map((k) => "k" + k)));   // your trades stay put
     return { T, moved, mine, avail };
   }
+  const gauss = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()), shift = (p, k) => p * k / (1 - p + p * k);      // a chance p with its odds times k
   // chance each team makes the playoffs from a point in this season
-  function oddsFrom(pts0, rw0, left, P, rnd, N) {
-    const st = D.settings, n = D.teams.length, made = new Float64Array(n), groups = {};
+  function oddsFrom(pts0, rw0, left, P, rnd, N, sd) {      // sd: how far off each team's strength may be (rule 33), drawn once for every run
+    const st = D.settings, n = D.teams.length, made = new Float64Array(n), groups = {}, E = new Float64Array(n);
     D.teams.forEach((t, i) => { ((groups[t.conf] = groups[t.conf] || {})[t.div] = groups[t.conf][t.div] || []).push(i); });
     for (let s = 0; s < N; s++) {
       const pts = pts0.slice(), rw = rw0.slice();
+      if (sd) for (let i = 0; i < n; i++) E[i] = Math.exp(sd[i] * gauss(rnd));
       for (const g of left) {
-        const hw = rnd() < P[g.j], ot = rnd() < st.p_ot;
+        const hw = rnd() < (sd ? shift(P[g.j], E[g.h] / E[g.a]) : P[g.j]), ot = rnd() < st.p_ot;
         if (hw) { pts[g.h] += 2; if (ot) pts[g.a] += 1; else rw[g.h] += 1; } else { pts[g.a] += 2; if (ot) pts[g.h] += 1; else rw[g.a] += 1; }
       }
       const tie = pts.map(() => rnd()), by = (x, y) => pts[y] - pts[x] || rw[y] - rw[x] || tie[y] - tie[x];
@@ -2901,6 +2906,26 @@
     const mean = Object.values(A).reduce((t, v) => t + v, 0) / 32, last = spanOf().last;
     return { hurt: (a, d) => (J ? J.wound(a, d) : 0), wound: (a, d, known = Infinity) => (J ? J.wound(a, d, known) : 0) + (A[a] - mean) * Math.min(d, known, last) / SEASON_DAYS };
   }
+  /* Rule 33 (Dec 28, 2026): a team's year. The rosters' expected goal differential misses the real one by 37 goals a season
+     (10 seasons, 314 team-seasons, each season predicted from the ones before it), and luck in 82 games accounts for about 26
+     of that; the rest, 26 goals (8 points in the standings), is what nobody could know in September: a goalie's year, a coach,
+     players better or worse than their records. The game had none of it, so every season came out closer to the rosters than
+     a real one does: points were spread by 10 or 11 where the NHL's are by 14 to 15. Now each team draws a year on opening
+     night, the league's adding up to nothing. It's never shown as such: the odds, and the other teams' decisions, start from
+     the rosters and learn it from the results, the way the site's own standings model does (a good year of 26 goals is seen as
+     about 8 after 40 games and 13 after 82), and they allow for not knowing it.
+     What the results have shown by the end goes partly to the team's players (nextWorld): in the real numbers a third of what a
+     team does beyond its roster is in its players' projections a year later, which is also what keeps the league's rosters
+     as far apart as they are. The years themselves don't repeat (r = 0.10). */
+  const YRSD = 26.4, YRKEEP = 0.8;
+  const yearSd = (a) => { const st = D.settings, K = st.k_roster || st.k_regress; return YRSD * Math.sqrt((K + team(a).gp) / K); };      // in a season already under way, part of it is in the results so far
+  function yearsOf(X) {
+    if (!(D.rv >= 33)) return null;
+    const v = D.teams.map((t) => [t.team, normal(Math.floor(mix01(`year|${X.seed}|${YR()}|${t.team}`) * 4294967296))]), m = v.reduce((x, [, z]) => x + z, 0) / v.length;
+    return Object.fromEntries(v.map(([a, z]) => [a, (z - m) * yearSd(a)]));
+  }
+  const yearSds = () => { const R = teamRatings({}), R5 = teamRatings(Object.fromEntries(D.teams.map((t) => [t.team, 5]))); return D.teams.map((t) => yearSd(t.team) * (R5[t.team] - R[t.team]) / 5); };      // before a game is played, as log odds a game
+  const plusYear = (delta, TY) => { if (!TY) return delta; const o = { ...delta }; Object.keys(TY).forEach((a) => { o[a] = (o[a] || 0) + TY[a]; }); return o; };
   let LIVE = null;                                // the game and day whose progress counts in ratings (set while a page is drawn)
   const rpLive = (p) => rpOf(p) + (LIVE ? progAt(LIVE.X, p, LIVE.d) : 0);
   const STATE = new WeakMap();                    // a paused run's league state, for making offers
@@ -2951,22 +2976,29 @@
     const tilt = (d, i) => (fx[i] ? { ...d, [mine]: (d[mine] || 0) + fx[i] } : d);             // your own lines, from each stop on
     extsOf(g, from ? from.k : 0);
     let W = gmWorld({ moves: all }), k = from ? from.at : 0, seg = from ? from.seg : 0, log = from ? from.log : ""; if (from) W = from.W;
-    let R = teamRatings(tilt(W.delta, seg));
+    const TY = yearsOf(g), rate2 = (delta) => teamRatings(plusYear(tilt(delta, seg), TY));      // the results come from the rosters and the teams' years
+    let R = rate2(W.delta), R0 = TY ? teamRatings(tilt(W.delta, seg)) : R;                       // R0: what the rosters alone say
+    const seenY = TY ? (from && from.sy ? from.sy.map((v) => v.slice()) : [names.map(() => 0), names.map(() => 0)]) : null;      // wins above what the rosters promised, and how much they tell
     aexSync(all); const AX = from ? from.AX : aexPlan(g); let ax = from ? from.ax : 0;      // back to no extensions of theirs, then the season's plan
     const inj = injOn(g) || prgOn(g), edge = (x, d, J, known) => R[x[0]] - R[x[1]] + st.home_edge + slope[x[0]] * J.wound(x[0], d, known) - slope[x[1]] * J.wound(x[1], d, known);
     let J = null, slope = {}, PO = P;
-    const ready = () => { if (!inj) return; J = dayWorld(g, W); const R5 = teamRatings(tilt(Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) + 5])), seg)); names.forEach((a) => { slope[a] = (R5[a] - R[a]) / 5; }); };
-    const guess = (d) => { if (!inj) return P; PO = Float64Array.from(P); for (let i = k; i < games.length; i++) PO[games[i].j] = 1 / (1 + Math.exp(-edge(S.games[games[i].j], games[i].d, J, d))); return PO; };       // the odds at a stop know only the injuries so far
+    const ready = () => { if (!inj && !TY) return; if (inj) J = dayWorld(g, W); const R5 = rate2(Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) + 5]))); names.forEach((a) => { slope[a] = (R5[a] - R[a]) / 5; }); };
+    // what the results so far say about each team's year: the mean and its margin, as log odds a game
+    const yearNow = () => names.map((a, i) => { const v = (yearSd(a) * slope[a]) ** 2; return [v * seenY[0][i] / (1 + v * seenY[1][i]), Math.sqrt(v / (1 + v * seenY[1][i]))]; });
+    let KS = null; const seen = () => (TY ? Object.fromEntries(yearNow().map(([m, s], i) => [names[i], [Math.round(10 * m / slope[names[i]]) / 10, Math.round(10 * s / slope[names[i]]) / 10]])) : undefined);      // in goals per 82
+    const guess = (d) => {
+      if (TY) { const Y = yearNow(), off = names.map((a, i) => Y[i][0] - (R[a] - R0[a])); KS = Y.map((y) => y[1]); PO = Float64Array.from(P); for (let i = k; i < games.length; i++) { const x = S.games[games[i].j], e = (inj ? edge(x, games[i].d, J, d) : R[x[0]] - R[x[1]] + st.home_edge) + off[games[i].h] - off[games[i].a]; PO[games[i].j] = 1 / (1 + Math.exp(-e)); } return PO; }
+      if (!inj) return P; PO = Float64Array.from(P); for (let i = k; i < games.length; i++) PO[games[i].j] = 1 / (1 + Math.exp(-edge(S.games[games[i].j], games[i].d, J, d))); return PO; };       // the odds at a stop know only the injuries so far
     const L = from ? openL(from.L) : leagueState(W, mine, rnd); if (!from) L.from = g.tf || 0;
     const aexTo = (d) => { let n = 0; for (; ax < AX.length && AX[ax].d <= d; ax++) { const e = AX[ax], p = PBY[e.p], a = p && (W.teamOf[p.id] || p.team); if (!p || !a || a === mine || !team(a) || (p.ext && !p.aex)) continue; all.push({ type: "ext", ai: 1, p: e.p, t: a, aav: e.aav, y: e.y, day: e.d, date: gmDate(e.d) }); if (L.avail[e.p] != null) L.avail[e.p] = 1; (L.aexd = L.aexd || new Set()).add(e.p); n += 1; } if (n) aexSync(all); };      // rule 27
     const sr = prgOn(g) && D.rv >= 5 ? statRun(g, all, () => log, from ? from.sr : null) : null; if (sr) setPf(g, sr.pf);
-    const hold = (n, d) => { if (keep && sr && n >= (end ? segs : upto) - 1) snapPut(g, n, { seg, day: d, rnd: rnd.at(), pts: pts.slice(), rw: rw.slice(), gp: gp.slice(), P: P.slice(), at: k, log, W, all: all.slice(), ai: ai.map((m) => all.indexOf(m)), yours: all.flatMap((m, i) => (yours.has(m) ? [i] : [])), AX, ax, L: packL(L), sr: sr.save() }); };
+    const hold = (n, d) => { if (keep && sr && n >= (end ? segs : upto) - 1) snapPut(g, n, { seg, day: d, rnd: rnd.at(), pts: pts.slice(), rw: rw.slice(), gp: gp.slice(), P: P.slice(), at: k, log, W, all: all.slice(), ai: ai.map((m) => all.indexOf(m)), yours: all.flatMap((m, i) => (yours.has(m) ? [i] : [])), AX, ax, L: packL(L), sr: sr.save(), ...(TY ? { sy: seenY.map((v) => v.slice()) } : {}) }); };
     const rate = () => { ready(); for (let i = k; i < games.length; i++) { const x = S.games[games[i].j]; P[games[i].j] = 1 / (1 + Math.exp(-(R[x[0]] - R[x[1]] + st.home_edge))); } };
-    const update = () => { W = gmWorld({ moves: all }); R = teamRatings(tilt(W.delta, seg)); rate(); };
-    const playTo = (d) => { for (; k < games.length && games[k].d < d; k++) { const x = games[k]; if (inj) P[x.j] = 1 / (1 + Math.exp(-edge(S.games[x.j], x.d, J))); const hw = rnd() < P[x.j], ot = rnd() < st.p_ot; log += (hw ? 0 : 2) + (ot ? 1 : 0); gp[x.h] += 1; gp[x.a] += 1; if (hw) { pts[x.h] += 2; if (ot) pts[x.a] += 1; else rw[x.h] += 1; } else { pts[x.a] += 2; if (ot) pts[x.h] += 1; else rw[x.a] += 1; } } };
+    const update = () => { W = gmWorld({ moves: all }); R = rate2(W.delta); R0 = TY ? teamRatings(tilt(W.delta, seg)) : R; rate(); };
+    const playTo = (d) => { for (; k < games.length && games[k].d < d; k++) { const x = games[k]; if (inj) P[x.j] = 1 / (1 + Math.exp(-edge(S.games[x.j], x.d, J))); const hw = rnd() < P[x.j], ot = rnd() < st.p_ot; if (TY) { const p0 = shift(P[x.j], Math.exp(R0[names[x.h]] - R[names[x.h]] - R0[names[x.a]] + R[names[x.a]])), w = (hw ? 1 : 0) - p0, q = p0 * (1 - p0); seenY[0][x.h] += w; seenY[0][x.a] -= w; seenY[1][x.h] += q; seenY[1][x.a] += q; } log += (hw ? 0 : 2) + (ot ? 1 : 0); gp[x.h] += 1; gp[x.a] += 1; if (hw) { pts[x.h] += 2; if (ot) pts[x.a] += 1; else rw[x.h] += 1; } else { pts[x.a] += 2; if (ot) pts[x.h] += 1; else rw[x.a] += 1; } } };
     const poisson = (m) => { let n = 0, q = Math.exp(-m), u = rnd(), c = q; while (u > c && n < 60) { n += 1; q *= m / n; c += q; } return n; };
     const done = (x) => {
-      const you = gmWorld({ moves: used }), res = { key, end, log, W, all, moves: ai, pts, rw, gp, delta: Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) - (you.delta[a] || 0)])), ...x };
+      const you = gmWorld({ moves: used }), res = { key, end, log, W, all, moves: ai, pts, rw, gp, delta: Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) - (you.delta[a] || 0)])), ...(TY ? { yr: seen() } : {}), ...x };
       if (sr) { res.pf = sr.pf.slice(); setPf(g, res.pf); SC.set(res, sr.finish()); }
       STATE.set(res, L); extsOf(g, Infinity);
       store[slot] = res;
@@ -3015,12 +3047,12 @@
       if (stopsAt.includes(d)) {
         if (!here) { seg += 1; if (sr) { sr.feed(); sr.close(seg); } hold(seg, d); }
         if (sr) update();
-        if (seg === upto) return done({ day: d, odds: oddsFrom(pts, rw, games.slice(k), guess(d), mulberry32(g.seed + 977 * upto), 400) });
+        if (seg === upto) return done({ day: d, odds: oddsFrom(pts, rw, games.slice(k), guess(d), mulberry32(g.seed + 977 * upto), 400, KS) });
         const mv = at(seg);
         if (mv.length) { mv.forEach((m) => { if (m.type === "trade") { applyTrade(L, m); if (m.claim) { const dn = all.find((x) => x.type === "down" && x.ai && "p" + x.p === m.gb[0]); if (dn) L.T[m.b].space += dn.aav; } } else if (PBY[m.p] && m.type !== "ext") { if (m.type === "sign") L.T[m.t].ros.push(PBY[m.p]); L.T[m.t].space -= m.aav; } const y = { ...m, day: d }; all.push(y); yours.add(y); }); update(); } else if ((fx[seg] || 0) !== (fx[seg - 1] || 0)) update();
       }
       if (avg < 0) continue;                        // an extra stop for an injury: no trading day, and nothing drawn
-      const want = poisson(avg), odds = oddsFrom(pts, rw, games.slice(k), guess(d), rnd, 120);
+      const want = poisson(avg), odds = oddsFrom(pts, rw, games.slice(k), guess(d), rnd, 120, KS);
       let made = 0;
       for (let w = 0; w < want; w++) {
         const swap = rnd() < SWAP_SHARE;
@@ -3040,14 +3072,14 @@
     const pf = g.pofx && Object.values(g.pofx).some(Boolean) ? g.pofx : null;
     let gl = null;
     if (poGL(g)) {      // rule 12: your lines' change for each playoff game, against the round's starting value already in po
-      const R5g = teamRatings(tilt({ ...W.delta, [mine]: (W.delta[mine] || 0) + 5 }, seg)), slg = (R5g[mine] - R[mine]) / 5, ch = [];
+      const R5g = rate2({ ...W.delta, [mine]: (W.delta[mine] || 0) + 5 }), slg = (R5g[mine] - R[mine]) / 5, ch = [];
       Object.entries(g.pofx || {}).forEach(([r, v]) => ch.push([+r, 1, v])); Object.entries(g.pofg || {}).forEach(([k, v]) => { const [r, gm] = k.split(".").map(Number); ch.push([r, gm, v]); });
       ch.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
       const at = (r, k) => { let v = 0; ch.forEach((x) => { if (x[0] < r || (x[0] === r && x[1] <= k)) v = x[2]; }); return v; }, effR = (r) => { const k2 = pf ? Object.keys(pf).map(Number).filter((x) => x <= r).sort((x, y) => y - x)[0] : undefined; return k2 != null ? pf[k2] : 0; };
       const adj = {}; for (let r = 1; r <= 4; r++) adj[r] = [1, 2, 3, 4, 5, 6, 7].map((k) => slg * (at(r, k) - effR(r)));
       gl = { me: names.indexOf(mine), adj };
     }
-    if (pf) { const R5 = teamRatings(tilt({ ...W.delta, [mine]: (W.delta[mine] || 0) + 5 }, seg)), sl = (R5[mine] - R[mine]) / 5; po = [1, 2, 3, 4].map((r, i) => { const b0 = po ? po[i] : { ...R }, k2 = Object.keys(pf).map(Number).filter((x) => x <= r).sort((x, y) => y - x)[0]; return k2 != null ? { ...b0, [mine]: b0[mine] + sl * pf[k2] } : b0; }); }
+    if (pf) { const R5 = rate2({ ...W.delta, [mine]: (W.delta[mine] || 0) + 5 }), sl = (R5[mine] - R[mine]) / 5; po = [1, 2, 3, 4].map((r, i) => { const b0 = po ? po[i] : { ...R }, k2 = Object.keys(pf).map(Number).filter((x) => x <= r).sort((x, y) => y - x)[0]; return k2 != null ? { ...b0, [mine]: b0[mine] + sl * pf[k2] } : b0; }); }
     return done({ R: seasonSim(R, 4000, g.seed, { P, po, gl, hist: true, first: { pts, rw } }) });
   }
 
@@ -3243,19 +3275,20 @@
     const confs = {};
     names.forEach((a, i) => { const t = team(a); ((confs[t.conf] = confs[t.conf] || {})[t.div] = confs[t.conf][t.div] || []).push(i); });
     const out = { names, made: new Float64Array(n), pts: new Float64Array(n), champ: new Float64Array(n), first: new Float64Array(n), slot: new Float64Array(n), detail: null, hist: opt.hist ? names.map(() => new Array(32).fill(0)) : null };
-    let sNow = 0, gs = null;
+    let sNow = 0, gs = null; const E = opt.sd ? new Float64Array(n).fill(1) : null;      // opt.sd: how far off each team's strength may be (rule 33)
     const play = (a, b, rd) => { const q = opt.po ? opt.po[rd - 1] : r, gl = opt.gl;
       if (gl && sNow === 0 && (a === gl.me || b === gl.me)) {      // rule 12: your series is played a game at a time, each game with the lines you set before it
         rnd(); const gr = mulberry32(hash32(`pog|${seed}|${rd}`)), opp = a === gl.me ? b : a, base = q[names[gl.me]] - q[names[opp]], seq = []; let w = 0, l = 0;
         for (let k = 0; w < 4 && l < 4; k++) { const won = gr() < 1 / (1 + Math.exp(-(base + ((gl.adj[rd] || [])[k] || 0)))); seq.push(won ? 1 : 0); if (won) w++; else l++; }
         gs[rd] = { me: gl.me, seq }; return w === 4 ? [gl.me, opp] : [opp, gl.me];
       }
-      return rnd() < seriesP(1 / (1 + Math.exp(-(q[names[a]] - q[names[b]])))) ? [a, b] : [b, a]; };
+      return rnd() < seriesP(E ? shift(1 / (1 + Math.exp(-(q[names[a]] - q[names[b]]))), E[a] / E[b]) : 1 / (1 + Math.exp(-(q[names[a]] - q[names[b]])))) ? [a, b] : [b, a]; };
     for (let s = 0; s < N; s++) {
       sNow = s; if (s === 0) gs = {};
       const played = s === 0 && opt.first, pts = (played ? opt.first.pts : pts0).slice(), rw = (played ? opt.first.rw : rw0).slice();
+      if (E) for (let i = 0; i < n; i++) E[i] = Math.exp(opt.sd[i] * gauss(rnd));
       for (let j = 0; j < G && !played; j++) {
-        const hw = rnd() < P[j], ot = rnd() < st.p_ot, h = hi[j], a = ai[j];
+        const hw = rnd() < (E ? shift(P[j], E[hi[j]] / E[ai[j]]) : P[j]), ot = rnd() < st.p_ot, h = hi[j], a = ai[j];
         if (hw) { pts[h] += 2; if (ot) pts[a] += 1; else rw[h] += 1; } else { pts[a] += 2; if (ot) pts[h] += 1; else rw[a] += 1; }
       }
       const tie = names.map(() => rnd()), key = (i) => pts[i] + rw[i] * 1e-3 + tie[i] * 1e-6, byKey = (x, y) => key(y) - key(x);
@@ -3304,7 +3337,17 @@
   // entry-level deals: three seasons signed at 18-21, two at 22-23, one at 24; the maximum is the league minimum + $175k
   const elcDeal = (p, y1) => ({ aav: minIn(y1) + (p.draft && p.draft[1] === 1 ? 0.175 : p.draft && p.draft[1] <= 3 ? 0.1 : 0.05), y: ageNext(p) < 21.75 ? 3 : ageNext(p) < 23.75 ? 2 : 1 });
   // chance a player whose contract is up calls it a career (from 33 on). Since 2010, about 3 in 10 players 33 and older near a call-up's level were gone a year later, 1 in 12 solid regulars, and hardly any stars
-  const quits = (p) => { const a = ageNext(p), v = worth3(p) / crOf(p); return a < 33 ? 0 : Math.min(0.95, (v < 0.3 ? 0.45 : v < 1 ? 0.4 : v < 2 ? 0.15 : 0.05) * (a < 35 ? 0.7 : a < 37 ? 1.1 : a < 39 ? 1.6 : 2.4)); };
+  /* Rule 33: the last jobs on a roster go to younger men. Real teams give a fourth-line or third-pair job to a cheaper player
+     with some room to grow before a veteran who's worth the same: of the regulars with 18 to 30 points, 9% of those 23 to 26
+     are gone from the league a year later and 38% of those 34 to 36 (2021-22 to 2025-26); the game had 19% and 26%, and ten
+     years in, men 35 and up played 10% of the games (5 to 6%, 8% this season). In goals per 82, only for players near a
+     replacement's level (nothing from 4 up). */
+  const YOUTH = [[22, 0.6], [25, 0.7], [28, 0.6], [30, 0.35], [32, -0.3], [34, -1], [99, -1.5]];
+  const youth = (p, v) => (D.rv >= 33 && p.grp !== "G" ? Math.max(0, Math.min(1, 1 - v / 4)) * YOUTH.find(([a]) => Math.floor(ageNext(p)) <= a)[1] : 0);
+  /* Rule 33: men in their thirties stop a little sooner (of 100 games played at 33 to 35, 37 to 41 are left three years on in
+     the NHL; the game had 48 to 55), but one who's still good at 36 to 38 plays on more often. */
+  const quits = (p) => (D.rv >= 33 ? Math.min(0.95, quits0(p) * (ageNext(p) >= 36 && ageNext(p) < 39 && (p.rp || 0) >= 3 ? 0.8 : 1.3)) : quits0(p));
+  const quits0 = (p) => { const a = ageNext(p), v = worth3(p) / crOf(p); return a < 33 ? 0 : Math.min(0.95, (v < 0.3 ? 0.45 : v < 1 ? 0.4 : v < 2 ? 0.15 : 0.05) * (a < 35 ? 0.7 : a < 37 ? 1.1 : a < 39 ? 1.6 : 2.4)); };
   /* Summer moves of yours (g.sm): trades and buyouts. Picks and unsigned prospects
      change hands in the list of owners; players on contracts move between next
      season's rosters in mktTeams, so nothing the other teams had already decided
@@ -3411,7 +3454,7 @@
       if ((p.status !== "roster" && !sg && !farm(p)) || !T[a]) return;
       on.add(p.id);
       // one fixed draw per season: an unrestricted free agent re-signs as often as players of his value do; restricted ones are kept, unless they've shown nothing
-      const one = !!(g.board && sg && sg.y <= 1), open = one || (!sg && p.exp === y1 && !p.ext), spare = full && (worth3(p) < 0.12 || p.farm) && ageNext(p) >= 23;
+      const one = !!(g.board && sg && sg.y <= 1), open = one || (!sg && p.exp === y1 && !p.ext), spare = full && (D.rv >= 33 && ageNext(p) < 26.5 ? worth3(p) < 0.03 && !(p.rp > -1) : worth3(p) < 0.12 || p.farm) && ageNext(p) >= 23;
       if (full && open && u21(`quit|${g.seed}|${p.id}`) < quits(p)) { done.push({ p, a }); return; }
       const stays = open ? ((p.fa || "UFA") !== "UFA" ? !spare : (D.rv >= 27 ? stayU(g, p) : rr()) < (p.ctlw || 0.5) * (spare ? 0.2 : 1)) : null;
       if (sg && !one) { if (sg.y > 1) putN(a, p, sg.aav); return; }
@@ -3800,7 +3843,7 @@
     Object.entries(S.T).forEach(([a, x]) => { T[a] = { ros: x.ros.slice(), keep: x.keep }; });
     M.log.forEach((x) => { const p = PBY[x.p]; if (p) T[x.t].ros.push({ p, hit: x.aav }); });
     applySummer(T, S);
-    Object.values(T).forEach((x) => { x.cap = capOf(x, S); x.cnt = { F: 0, D: 0, G: 0 }; x.jobs = { F: [], D: [], G: [] }; x.ros.forEach((r) => { x.cnt[r.p.grp] += 1; x.jobs[r.p.grp].push(S.next(r.p)); }); Object.values(x.jobs).forEach((l) => l.sort((a, b) => b - a)); x.hold = 0; x.lead = { F: 0, D: 0, G: 0 }; });
+    Object.values(T).forEach((x) => { x.cap = capOf(x, S); x.cnt = { F: 0, D: 0, G: 0 }; x.jobs = { F: [], D: [], G: [] }; x.ros.forEach((r) => { x.cnt[r.p.grp] += 1; x.jobs[r.p.grp].push(S.next(r.p) + youth(r.p, S.next(r.p))); }); Object.values(x.jobs).forEach((l) => l.sort((a, b) => b - a)); x.hold = 0; x.lead = { F: 0, D: 0, G: 0 }; });
     return T;
   }
   const mktLeft = (M) => { const gone = new Set(M.log.map((x) => x.p)); return M.ids.filter((id) => !gone.has(id) && PBY[id]).map((id) => PBY[id]); };
@@ -3840,9 +3883,9 @@
   }
   // what a team would think of a free agent: his job there, how likely it is to call, its average price and the most it can pay
   function interest(S, M, x, p) {
-    const gr = p.grp, open = FA_TARGET[gr] - x.cnt[gr] - x.lead[gr], job = (k) => { const v = x.jobs[gr][k - 1 - x.lead[gr]]; return v != null ? v : -3; }, gain = S.next(p) - job(FA_JOB[gr]);
+    const gr = p.grp, open = FA_TARGET[gr] - x.cnt[gr] - x.lead[gr], job = (k) => { const v = x.jobs[gr][k - 1 - x.lead[gr]]; return v != null ? v : -3; }, me = S.next(p) + youth(p, S.next(p)), gain = me - job(FA_JOB[gr]);
     // a top job to fill, a hole to fill, an upgrade on someone they have, or a better spare than their last man (for cheap)
-    const [f, fit] = open > 0 ? [gain > 0 ? 1.04 : 0.92, MKT.fit] : gain > (gr === "G" ? 4 : 1.5) ? [0.94, MKT.upgrade] : S.next(p) > job(FA_LAST[gr]) + 0.5 ? [0.6, MKT.spare] : [0, 0];
+    const [f, fit] = open > 0 ? [gain > 0 ? 1.04 : 0.92, MKT.fit] : gain > (gr === "G" ? 4 : 1.5) ? [0.94, MKT.upgrade] : me > job(FA_LAST[gr]) + 0.5 ? [0.6, MKT.spare] : [0, 0];
     if (!f) return null;
     const spots = Math.max(0, Object.keys(FA_TARGET).reduce((acc, k) => acc + Math.max(0, FA_TARGET[k] - x.cnt[k] - x.lead[k]), 0) - 1);
     // in later summers, teams with lots of room pay up to 20% more (there's a salary floor, too), but nobody goes past 1.5 times the fair price
@@ -4168,21 +4211,30 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
      500th; the game had 140, 97, 91, 83, 69, 56, 42, 30 and 19. */
   const STR = [[0, 0.78], [12, 0.82], [20, 0.86], [30, 0.91], [42, 1.01], [56, 1.09], [85, 1.11], [100, 1.13], [999, 1.13]];
   const stretch = (v) => { const i = Math.max(1, STR.findIndex(([x]) => v < x)), [x0, y0] = STR[i - 1], [x1, y1] = STR[i]; return y0 + (y1 - y0) * (v - x0) / (x1 - x0); };
-  const iceRef = (p) => Math.min(YR() === 2026 && ((p.toi && p.gp >= 8) || p.mins) ? 26 : p.grp === "F" ? 21.8 : 25.5, minsOf(p));
+  /* Rule 33: his usual minutes follow the real spread. After the first season they were read off a straight line of his value
+     (13.1 + 0.43 x goals added), which put 45 forwards at 18 minutes a night and 5 at 20 (91 and 28 in the NHL since 2021-22).
+     Now a forward or defenceman of a given rank by value plays what the man of that rank by ice time really plays. */
+  const ICE33 = { F: [[-1, 8.5], [0.5, 9.8], [1, 10.7], [1.4, 11.9], [1.9, 12.9], [2.6, 13.8], [3.2, 14.6], [4, 15.5], [4.9, 16.3], [6.3, 17], [7.8, 17.9], [10.2, 18.8], [13, 19.8], [15, 20.3], [18, 20.9], [22, 21.4], [33, 22.7]],
+    D: [[-2, 13.5], [0.2, 14.7], [0.6, 16.2], [1.2, 17.3], [1.5, 18.1], [2, 19.1], [2.6, 19.8], [3.5, 20.5], [4.5, 21.2], [6.2, 22.1], [8.2, 23], [10, 23.8], [14.5, 24.8], [17, 25.4], [24, 26.6]] };
+  const along = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v < T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (v - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
+  const iceRef = (p) => (D.rv >= 33 && ICE33[p.grp] && !(YR() === 2026 && (p.mins || (p.toi && p.gp >= 8))) ? along(ICE33[p.grp], p.rp != null ? p.rp : kidRp(p)) : iceRef32(p));      // kidRp: what a call-up's rating becomes the day he's called up, so his earlier games don't change then
+  const iceRef32 = (p) => Math.min(YR() === 2026 && ((p.toi && p.gp >= 8) || p.mins) ? 26 : p.grp === "F" ? 21.8 : 25.5, minsOf(p));
   const ICEUP = { F: [3.5, 1.5, 0.8, 0.5], D: [2.5, 1.2, 0.6] };
+  const SLOT33 = { F: [19.5, 17.1, 13.8, 9.3], D: [23.3, 20.2, 16.4] }, ICEUP33 = { F: [3.9, 2, 1.6, 1], D: [2.9, 1.3, 1] }, slotNow = () => (D.rv >= 33 ? SLOT33 : SLOT);
   function iceOf(L) {
-    const out = new Map();
-    ["F", "D"].forEach((gr) => { const l = L[gr].flatMap((ids, i) => ids.filter(Boolean).map((id) => [id, i, PBY[id] ? Math.max(-1.5, Math.min(ICEUP[gr][i], 0.8 * (iceRef(PBY[id]) - SLOT[gr][i]))) : 0])), m = l.reduce((a, x) => a + x[2], 0) / Math.max(1, l.length); l.forEach(([id, i, v]) => out.set(id, SLOT[gr][i] + v - m)); });
+    const out = new Map(), n33 = D.rv >= 33, SL = slotNow(), UP = n33 ? ICEUP33 : ICEUP;
+    ["F", "D"].forEach((gr) => { const l = L[gr].flatMap((ids, i) => ids.filter(Boolean).map((id) => [id, i, PBY[id] ? Math.max(n33 ? -2.2 : -1.5, Math.min(UP[gr][i], (n33 ? 0.9 : 0.8) * (iceRef(PBY[id]) - SL[gr][i]))) : 0])), m = l.reduce((a, x) => a + x[2], 0) / Math.max(1, l.length); l.forEach(([id, i, v]) => out.set(id, SL[gr][i] + v - m)); });
     return out;
   }
   // one team's scoring weights in a given state of the league
-  function squad(a, W, L) {
-    const ice = D.rv >= 32 ? iceOf(L) : null, sk = [], at = (id, line, pair) => { const p = PBY[id], r = rateOf(p), ft = L.fit ? (line != null ? L.fit.F[line] : L.fit.D[pair]) || 0 : 0, m = ice ? ice.get(id) : line != null ? SLOT.F[line] : SLOT.D[pair], k = Math.min(1.35, Math.max(0.5, Math.pow(m / Math.max(6, ice ? iceRef(p) : minsOf(p)), 0.8))) * (ice ? stretch(r.g + r.a) : 1), u = L.PP[0].includes(id) ? 0 : L.PP[1].includes(id) ? 1 : -1; sk.push({ id, line, pair, m, g: r.g * k * (PGF ? PGF(p) : 1) * (1 + 0.08 * ft), a: r.a * k * (PGF ? PGF(p) : 1) * (1 + 0.08 * ft), u }); };
+  function squad(a, W, L, extra) {               // extra: men who may dress for a game or two (rule 33), rated in a fourth-line or third-pair job
+    const ice = D.rv >= 32 ? iceOf(L) : null, sk = [], made = (id, line, pair) => { const p = PBY[id], r = rateOf(p), ft = L.fit ? (line != null ? L.fit.F[line] : L.fit.D[pair]) || 0 : 0, m = ice ? (ice.has(id) ? ice.get(id) : line != null ? slotNow().F[line] : slotNow().D[pair]) : line != null ? SLOT.F[line] : SLOT.D[pair], k = Math.min(1.35, Math.max(0.5, Math.pow(m / Math.max(6, ice ? iceRef(p) : minsOf(p)), 0.8))) * (ice ? stretch(r.g + r.a) : 1), u = L.PP[0].includes(id) ? 0 : L.PP[1].includes(id) ? 1 : -1; return { id, line, pair, m, g: r.g * k * (PGF ? PGF(p) : 1) * (1 + 0.08 * ft), a: r.a * k * (PGF ? PGF(p) : 1) * (1 + 0.08 * ft) * (D.rv >= 33 && p.grp === "D" ? 1 + 0.25 * Math.max(0, 1 - (r.g + r.a) / 60) : 1), u }; }, at = (id, line, pair) => sk.push(made(id, line, pair));
     L.F.forEach((l, i) => l.forEach((id) => id && at(id, i, null))); L.D.forEach((l, i) => l.forEach((id) => id && at(id, null, i)));
-    const ppG = 50, w = (x) => x.g * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), tw = sk.reduce((t, x) => t + w(x), 0) || 1, wa = (x) => x.a * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), ta = sk.reduce((t, x) => t + wa(x), 0) || 1;
-    sk.forEach((x) => { x.pg = w(x); x.pa = wa(x); x.eg = Math.max(0.25 * x.g, x.g - ppG * w(x) / tw); x.ea = Math.max(0.25 * x.a, x.a - 1.75 * ppG * wa(x) / ta); });
-    const tg = sk.reduce((t, x) => t + x.g, 0) || 1, tas = sk.reduce((t, x) => t + x.a, 0) || 1; sk.forEach((x) => { x.xp = x.g / tg + 1.68 * x.a / tas; x.was = PGF ? PGF(PBY[x.id]) : 1; });       // his share of the points a goal brings
-    return { sk, off: sk.reduce((t, x) => t + x.g, 0) / 82, pp: [0.7, 0.3].reduce((t, q, i) => t + q * L.PP[i].reduce((b, id) => b + (id ? ppTal(PBY[id]) : 10), 0) / 5, 0), G: L.G, L };
+    const ppG = 50, n33 = D.rv >= 33, w = (x) => (n33 ? 20 * Math.pow(x.g / 20, 1.25) : x.g) * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), tw = sk.reduce((t, x) => t + w(x), 0) || 1, wa = (x) => (n33 ? 30 * Math.pow(x.a / 30, 1.25) : x.a) * (x.u === 0 ? 1 : x.u === 1 ? 0.45 : 0.02), ta = sk.reduce((t, x) => t + wa(x), 0) || 1;
+    const parts = (x) => { x.pg = w(x); x.pa = wa(x); x.eg = Math.max(0.25 * x.g, x.g - ppG * w(x) / tw); x.ea = Math.max(0.25 * x.a, x.a - 1.75 * ppG * wa(x) / ta); }; sk.forEach(parts);
+    const tg = sk.reduce((t, x) => t + x.g, 0) || 1, tas = sk.reduce((t, x) => t + x.a, 0) || 1; const own = (x) => { x.xp = x.g / tg + 1.68 * x.a / tas; x.was = PGF ? PGF(PBY[x.id]) : 1; }; sk.forEach(own);       // his share of the points a goal brings
+    const alt = extra ? { F: extra.F.map((id) => made(id, 3, null)), D: extra.D.map((id) => made(id, null, 2)), G: extra.G, nf: extra.nf, nd: extra.nd } : null; if (alt) alt.F.concat(alt.D).forEach((x) => { parts(x); own(x); });
+    return { sk, off: sk.reduce((t, x) => t + x.g, 0) / 82, pp: [0.7, 0.3].reduce((t, q, i) => t + q * L.PP[i].reduce((b, id) => b + (id ? ppTal(PBY[id]) : 10), 0) / 5, 0), G: L.G, L, ...(alt ? { alt } : {}) };
   }
   const blank = (p) => (p.grp === "G" ? { gp: 0, w: 0, l: 0, otl: 0, ga: 0, sa: 0, so: 0 } : { gp: 0, g: 0, a: 0, pm: 0, ppp: 0, sog: 0, toi: 0, fow: 0, fot: 0, hit: 0, blk: 0, pim: 0, tk: 0, gv: 0 });
   /* Hits, blocked shots, penalty minutes, takeaways and giveaways in your game (David, Dec 26: "track hits"). They
@@ -4226,7 +4278,9 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const so = ot && rnd() < 0.35;
     if (ot && !so) { if (home) x += 1; else y += 1; }
     const sides = [[H, A, x, lh, pp[0]], [A, H, y, la, pp[1]]], out = { gf: [x + (so && home ? 1 : 0), y + (so && !home ? 1 : 0)], ot, so, pp: [] };
-    const line = (T, gr, bad) => { const f = bad && T.L.fit ? T.L.fit[gr] : null, S = f ? SLOT[gr].map((v, i) => v * Math.max(0.5, 1 - 0.1 * (f[i] || 0))) : SLOT[gr], r = rnd() * (f ? S.reduce((x, v) => x + v, 0) : gr === "F" ? 59.5 : 60); let c = 0; for (let i = 0; i < S.length; i++) { c += S[i]; if (r <= c) return i; } return S.length - 1; };
+    const against = D.rv >= 33 ? { F: SLOT33.F.map((v) => v * Math.pow(v / 14.9, 0.3)), D: SLOT33.D.map((v) => v * Math.pow(v / 20, 0.3)) } : null, sum = (l) => l.reduce((x, v) => x + v, 0);      // rule 33: the best lines meet the best lines
+    const line = (T, gr, bad) => { if (against) { const f = bad && T.L.fit ? T.L.fit[gr] : null, S0 = bad ? against[gr] : SLOT33[gr], S = f ? S0.map((v, i) => v * Math.max(0.5, 1 - 0.1 * (f[i] || 0))) : S0, r = rnd() * sum(S); let c = 0; for (let i = 0; i < S.length; i++) { c += S[i]; if (r <= c) return i; } return S.length - 1; }
+      const f = bad && T.L.fit ? T.L.fit[gr] : null, S = f ? SLOT[gr].map((v, i) => v * Math.max(0.5, 1 - 0.1 * (f[i] || 0))) : SLOT[gr], r = rnd() * (f ? S.reduce((x, v) => x + v, 0) : gr === "F" ? 59.5 : 60); let c = 0; for (let i = 0; i < S.length; i++) { c += S[i]; if (r <= c) return i; } return S.length - 1; };
     sides.forEach(([T, O, n, lam, q], side) => {
       const opp = Math.max(1, pois(3, rnd)); let ppg = 0;
       { const pm = opp * 1.55; [0.65, 0.35].forEach((w, i) => ((T.L.PP || [])[i] || []).forEach((id) => { if (id) { const z = acc.S(id); z.ppm = (z.ppm || 0) + pm * w; } })); [0.6, 0.4].forEach((w, i) => ((O.L.PK || [])[i] || []).forEach((id) => { if (id) { const z = acc.S(id); z.pkm = (z.pkm || 0) + pm * w; } })); }      // special-teams minutes: about 1:33 a power play, first units 65% (PP) and 60% (PK); display and tags only
@@ -4239,8 +4293,12 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
         const as = []; if (rnd() < 0.94) { const z = pickW(T.sk, near, rnd); if (z) as.push(z); } if (as.length && rnd() < 0.79) { const z = pickW(T.sk, (v) => (as.includes(v) ? 0 : near(v)), rnd); if (z) as.push(z); }
         as.forEach((z) => { acc.S(z.id).a += 1; if (acc.p) acc.p(z.id); if (isPP) acc.S(z.id).ppp += 1; });
         if (!isPP) {
-          const on = new Set([s, ...as]), fl = s.line != null ? s.line : line(T, "F"), dp = s.pair != null ? s.pair : line(T, "D"), ofl = line(O, "F", 1), odp = line(O, "D", 1);
-          T.sk.forEach((z) => { if (on.has(z) || z.line === fl || z.pair === dp) acc.S(z.id).pm += 1; });
+          const on = new Set([s, ...as]), n33 = D.rv >= 33, fl = s.line != null ? s.line : line(T, "F"), dp = s.pair != null ? s.pair : line(T, "D"), ofl = line(O, "F", 1), odp = line(O, "D", 1);
+          /* Rule 33: three forwards and two defencemen. Every man who had a point used to be added to a whole line and a whole
+             pair, so up to eight players got a plus for a goal and five a minus: the best plus-minus in the league averaged
+             +69 (+54 in the NHL since 2021-22) and the worst -27 (-45). */
+          if (n33) { let nf = 0, nd = 0; on.forEach((z) => { if (z.line != null) nf += 1; else nd += 1; }); T.sk.forEach((z) => { if (on.has(z)) return; if (z.line != null && z.line === fl && nf < 3) { nf += 1; on.add(z); } else if (z.pair != null && z.pair === dp && nd < 2) { nd += 1; on.add(z); } }); on.forEach((z) => { acc.S(z.id).pm += 1; }); }
+          else T.sk.forEach((z) => { if (on.has(z) || z.line === fl || z.pair === dp) acc.S(z.id).pm += 1; });
           O.sk.forEach((z) => { if (z.line === ofl || z.pair === odp) acc.S(z.id).pm -= 1; });
           if (acc.ln) { if (T.L.me) { acc.ln(T.L.F[fl], 1); acc.ln(T.L.D[dp], 1); } if (O.L.me) { acc.ln(O.L.F[ofl], 0); acc.ln(O.L.D[odp], 0); } }
         }
@@ -4254,9 +4312,12 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
        into an empty net six times in ten (0.16 a team a game; in 2025-26 teams scored 3.08 and goalies were charged with
        2.89), teams take a shot and a half more, and the starter's share follows how much better he is: 52% to 78% of the
        games (20 men played 50 or more in 2025-26, and nobody more than 64). */
-    const n32 = D.rv >= 32, en = n32 && !ot && Math.abs(x - y) >= 2 && rnd() < 0.6 ? 1 : 0;
+    const n32 = D.rv >= 32, n33 = D.rv >= 33, en = n32 && !ot && Math.abs(x - y) >= 2 && rnd() < 0.6 ? 1 : 0;
     sides.forEach(([T, O, n, lam], side) => {
-      const win = side ? !home : home, ga = (side ? x : y) - (win ? 0 : en), shots = Math.max(ga + 8, pois((n32 ? 28.9 : 27.4) * Math.sqrt((side ? lh : la) / 3.1), rnd)), id = T.G[1] && rnd() < (n32 ? 1 - Math.max(0.52, Math.min(0.78, 0.6 + 0.025 * (rpOf(PBY[T.G[0]] || {}) - rpOf(PBY[T.G[1]] || {})))) : 0.3) ? T.G[1] : T.G[0];
+      const win = side ? !home : home, ga = (side ? x : y) - (win ? 0 : en), shots0 = n33 ? 0 : Math.max(ga + 8, pois((n32 ? 28.9 : 27.4) * Math.pow((side ? lh : la) / 3.1, 0.5), rnd)), id = T.G[1] && rnd() < (n32 ? 1 - Math.max(n33 ? 0.55 : 0.52, Math.min(n33 ? 0.77 : 0.78, (n33 ? 0.63 : 0.6) + 0.025 * (rpOf(PBY[T.G[0]] || {}) - rpOf(PBY[T.G[1]] || {})))) : 0.3) ? T.G[1] : T.G[0];
+      /* Rule 33: a goalie's own ability shows in his save percentage. Team strength counts goalies 0.3 (what predicts results), so a good
+         one's save percentage came out no better than anyone's and didn't repeat (year to year r = 0.00; 0.18 in the NHL). */
+      const shots = n33 ? Math.max(ga + 8, pois(28.9 * Math.pow((side ? lh : la) / 3.1, 0.8) * (1 + Math.max(-0.12, Math.min(0.12, 0.018 * rpOf(PBY[id] || {})))), rnd)) : shots0;
       out[side ? "sh" : "sa"] = shots;
       if (!id) return;
       if (acc.x) { const m = side ? lh : la; acc.x(id, m, ga, m); }
@@ -4291,19 +4352,19 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const out = { T, S, lg, team: X.team, games: [] };
     if (!all0) return { out };
     const LN2 = out.ln = {}, acc = { S: (id) => S[id] || (S[id] = blank(PBY[id])), ln: (ids, k) => { if (!ids || !ids.every(Boolean)) return; const q = LN2[lineKey(ids)] = LN2[lineKey(ids)] || [0, 0, 0]; q[k === 2 ? 0 : k ? 1 : 2] += 1; }, x: prgOn(X) ? (id, ex, act, was) => { const a = seg0[id] || (seg0[id] = [0, 0, 0]); a[0] += ex; a[1] += act; a[2] += 1; const b = XP[id] || (XP[id] = [0, 0, 0]); b[0] += was; b[1] += act; b[2] += 1; } : null, p: prgOn(X) ? (id) => { (seg0[id] || (seg0[id] = [0, 0, 0]))[1] += 1; (XP[id] || (XP[id] = [0, 0, 0]))[1] += 1; } : null }, XP = out.xp = {}, pf = [], days = D.sim.days || D.sim.games.map(() => 0), games = D.sim.games.map((x, j) => ({ j, h: x[0], a: x[1], d: days[j] })).sort((x, y) => x.d - y.d || x.j - y.j);
-    const sd = stopDays(); let seg0 = {}, all = [], cuts = [];
+    const sd = stopDays(), TY = yearsOf(X); let seg0 = {}, all = [], cuts = [];
     let seenN = -1;
     const sync = () => { if (seenN === all0.length && cuts.length) return; seenN = all0.length; all = all0.filter((m) => !(m.type === "ext" && m.ai)).map((m) => ({ ...m, day: m.day != null ? m.day : m.date ? Math.round((m.date - gmDate(0)) / 864e5) : -1 })); cuts = [...new Set(all.map((m) => m.day).concat(sd))].sort((a, b) => a - b); }; sync();
     let W = null, R = null, Q = {}, at = -2, n = -1, J = null, slope = {}, mo = 1, mp = 1, pd = null, jn = 0;      // pd: the day the scoring rates are from, jn: the parts of the season behind J
     const GLOG = out.log = {};                    // your men's games one by one: [game number in your team's results, goals, assists, +/-], goalies [game, goals against, shots]
     const TM = {}, SPL = out.split = {}, FILL = out.fill = new Set();             // where each man's numbers so far were made: [team, his line when he left it]
     const moved = () => Object.keys(S).forEach((id) => { const p = PBY[id]; if (!p) return; const tm = W.teamOf[id] || p.team; if (TM[id] === undefined) TM[id] = tm; else if (TM[id] !== tm) { (SPL[id] = SPL[id] || []).push([TM[id], { ...S[id] }]); TM[id] = tm; } });
-    const inj = injOn(X), dyn = inj || prgOn(X), segAt = (d) => nLE(sd, d), size = (a) => { Q[a].o = 1 + 0.6 * (Q[a].off / mo - 1); Q[a].q = 0.215 * (0.45 + 0.55 * Q[a].pp / mp); };
+    const n33y = D.rv >= 33, inj = injOn(X), dyn = inj || prgOn(X), segAt = (d) => nLE(sd, d), SPT = n33y ? Object.fromEntries(names.map((a) => [a, ["pp", "pk"].map((k) => Math.exp(0.1 * Math.max(-2.2, Math.min(2.2, normal(Math.floor(mix01(`${k}|${X.seed}|${YR()}|${a}`) * 4294967296))))))])) : null, size = (a) => { Q[a].o = 1 + 0.6 * (Q[a].off / mo - 1); Q[a].q = (SPT ? 0.225 * SPT[a][0] : 0.215) * (0.45 + 0.55 * Q[a].pp / mp); };      // rule 33: a power play and a penalty kill have good and bad years too (10% either way); the scores don't change, only how the goals come
     /* Rule 19: the first season's data has no minor leaguers on the other teams' rosters, so a team with men hurt
        dressed fewer than 18 skaters in its box scores. Now it calls up its best healthy players in the minors who are
        on NHL contracts (men it sent down first, then signed prospects and others playing in the AHL), only to fill the
        holes. Results come from team strength, which already counts a hurt man as replaced by a call-up. */
-    const fillOn = D.rv >= 19 && YR() === 2026, fillers = fillOn ? (() => { const by = {}; PL.players.forEach((p) => { if (p.grp && p.age >= 18 && p.aav != null && (p.status === "other" || p.status === "prospect") && p.ml && p.ml[0] === "AHL") (by[p.team] = by[p.team] || []).push(p); }); return by; })() : null;
+    const fillOn = D.rv >= 19 && YR() === 2026, n33 = D.rv >= 33, fillers = fillOn ? (() => { const by = {}; PL.players.forEach((p) => { if (p.grp && p.age >= 18 && p.aav != null && (p.status === "other" || p.status === "prospect") && p.ml && p.ml[0] === "AHL") (by[p.team] = by[p.team] || []).push(p); }); return by; })() : null;
     const aiRos = (a, out, d) => {
       const ros = rosterIn(W, a).filter((p) => !out.has(p.id)); if (!fillOn) return ros;
       const need = { F: 12, D: 6, G: 2 }; ros.forEach((p) => { need[p.grp] -= 1; }); if (need.F <= 0 && need.D <= 0 && need.G <= 0) return ros;
@@ -4314,10 +4375,39 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       add.forEach((p) => { FILL.add(p.id); });
       return ros.concat(add);
     };
+    /* Rule 33: the other teams use the men who aren't in their lineup. The same twelve forwards and six defencemen used to
+       dress every night unless one was hurt: 190 skaters played every game (about 100 in the NHL), 750 played at all (950),
+       and a rookie's first few games hardly happened (75 debuts a year, 118 in the NHL). Now a fourth-liner or a
+       third-pair defenceman sits out some nights, a spare or a man called up from the minors takes his place for a few
+       games in a row, and a third goalie gets a start now and then. Box scores only: results come from team strength. */
+    const pool = (a, ros, L, out) => {
+      const on = new Set(L.F.concat(L.D, [L.G]).flat().filter(Boolean)), r = (p) => (p.rp != null ? p.rp : kidRp(p)), hurt = (p) => out.has(p.id), free = ros.filter((p) => !on.has(p.id) && !hurt(p)), sp = free.filter((p) => !p.farm);
+      const farm = free.filter((p) => p.farm).concat(n33 ? (KIDS || (KIDS = kidsBy()))[a] || [] : [], fillOn ? (fillers[a] || []).filter((p) => (W.teamOf[p.id] || p.team) === a && !onTeam(W, p) && !W.signed[p.id]) : []).filter((p, i, l) => !on.has(p.id) && p.age >= 20 && (W.teamOf[p.id] || p.team) === a && l.indexOf(p) === i).sort((x, y) => r(y) + (y.age < 25 ? 0.8 : 0) - r(x) - (x.age < 25 ? 0.8 : 0));
+      const by = (l, g, n) => l.filter((p) => p.grp === g).slice(0, n).map(idOf), F = by(sp, "F", 2), Dd = by(sp, "D", 2);
+      // the backup is out and nobody in the minors can take the job: the best other goalie the team has rights to
+      const need = L.G[1] || farm.some((p) => p.grp === "G") ? [] : PL.players.filter((p) => p.grp === "G" && (p.status === "other" || p.status === "prospect") && p.age >= 20 && (W.teamOf[p.id] || p.team) === a && !W.signed[p.id] && !on.has(p.id) && !hurt(p)).sort((x, y) => r(y) - r(x)).slice(0, 1).map(idOf);
+      return { F: F.concat(by(farm, "F", 7)), D: Dd.concat(by(farm, "D", 4)), G: need.length ? need : by(farm, "G", 3), nf: F.length, nd: Dd.length };
+    };
+    let KIDS = null; const kidsBy = () => { const o = {}; PL.players.forEach((p) => { const sg = p.aav != null || !!p.sgd; if (p.status === "prospect" && p.grp && p.age >= 20 && (sg || p.grp === "G") && (YR() === 2026 && p.ml ? p.ml[0] : msLeague(p, p.age, sg)) === "AHL") (o[W.teamOf[p.id] || p.team] = o[W.teamOf[p.id] || p.team] || []).push(p); }); return o; };
+    const lines33 = (a, out, d) => { const ros = aiRos(a, out, d), L = autoLines(a, ros); return n33 && a !== X.team ? squad(a, W, L, pool(a, ros, L, out)) : squad(a, W, L); };
+    // the men who dress for one game: g0 is the team's game number
+    const rotate = (Q0, a, g0) => {
+      if (!Q0.alt || a === X.team) return Q0; const b = Math.floor(g0 / 4), u = (k) => mix01(`rot|${X.seed}|${YR()}|${a}|${k}`), swap = []; let G = Q0.G;
+      const turn = (g, share, spare, sits) => {
+        const c = Q0.alt[g], ns = g === "F" ? Q0.alt.nf : Q0.alt.nd; if (!c.length || u(`${g}|${b}`) >= share) return;
+        const farm = c.slice(ns), x = ns && (u(`${g}s|${b}`) < spare || !farm.length) ? c[Math.floor(u(`${g}w|${b}`) * ns)] : farm.length ? farm[Math.floor(Math.pow(u(`${g}w|${b}`), 1.3) * farm.length)] : null; if (!x) return;
+        const l = Q0.sk.filter((z) => (g === "F" ? z.line >= 2 : z.pair >= 1)).map((z) => [z, sits(z)]), tot = l.reduce((t, q) => t + q[1], 0); let v = u(`${g}o|${g0 >> 1}`) * tot; const o = l.find((q) => (v -= q[1]) <= 0); if (o) swap.push([o[0], x]);
+      };
+      turn("F", 0.72, 0.55, (z) => (z.line === 3 ? 1 : 0.25)); turn("D", 0.56, 0.55, (z) => (z.pair === 2 ? 1 : 0.12));
+      if (Q0.alt.G.length && u(`G|${b}`) < (Q0.G[1] ? 0.25 : 1)) G = [Q0.G[0], Q0.alt.G[Math.floor(u(`Gw|${b}`) * Q0.alt.G.length)]];
+      if (!swap.length && G === Q0.G) return Q0;
+      const to = new Map(swap.map(([o, x]) => [o.id, x.id])), sub = (l) => (l || []).map((ids) => (ids ? ids.map((id) => to.get(id) || id) : ids)), L = Q0.L;
+      return { ...Q0, G, sk: Q0.sk.map((z) => { const q = swap.find(([o]) => o === z); return q ? { ...q[1], line: z.line, pair: z.pair, u: -1 } : z; }), L: { ...L, F: sub(L.F), D: sub(L.D), PP: sub(L.PP), PK: sub(L.PK), G } };
+    };
     const mineL = (L) => ({ ...L, me: 1, fit: prgOn(X) ? { F: L.F.map((l) => (l.every(Boolean) ? fitOf(X, l, "F") : 0)), D: L.D.map((l) => (l.every(Boolean) ? fitOf(X, l, "D") : 0)) } : null });
     const dress = (a, d) => {                       // the lineup on one day, without the injured
       const gone = inj ? rostersOf(W)[a].filter((p) => hurtAt(X, p, d)).map(idOf) : [], bn = a === X.team && inj ? benchAt(X, W, d) : [], sig = gone.join() + (bn.length ? "|" + bn.join() : ""); if (Q[a] && Q[a].sig === sig && Q[a].W === W) return Q[a];
-      const out = new Set(gone), q = squad(a, W, a === X.team ? mineL(linesNow(X, W, segAt(d), out, d).L) : autoLines(a, aiRos(a, out, d))); q.sig = sig; q.W = W; q.gone = rostersOf(W)[a].filter((p) => out.has(p.id) && !p.farm).length; Q[a] = q; size(a); return q;
+      const out = new Set(gone), q = a === X.team ? squad(a, W, mineL(linesNow(X, W, segAt(d), out, d).L)) : lines33(a, out, d); q.sig = sig; q.W = W; q.gone = rostersOf(W)[a].filter((p) => out.has(p.id) && !p.farm).length; Q[a] = q; size(a); return q;
     };
     const pgOn = (d) => (prgOn(X) ? (p) => Math.max(0.7, Math.min(1.4, 1 + 2.2 * progAt(X, p, Math.max(0, d)) / Math.max(18, rateOf(p).g + rateOf(p).a))) : null);
     const copy = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)])), fill = (o, x, f) => Object.entries(x).forEach(([k, v]) => { o[k] = f(v); }), flat = (v) => ({ ...v }), list = (v) => v.slice();
@@ -4332,10 +4422,10 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       const day = cuts.filter((c) => c <= d).pop(); if (day === undefined ? at === -1.5 : at === day) return;
       const seg = segAt(d), ms = all.filter((m) => m.day <= d), W2 = gmWorld({ moves: ms }), fx = (X.fx || {})[seg] || 0;
       const seen = W && !(prgOn(X) && sd.includes(day)) ? new Set(all.filter((m) => m.day <= d && m.day > at).flatMap((m) => (m.type === "trade" ? [m.a, m.b] : [m.t])).concat(X.team)) : new Set(names);
-      if (W) moved(); W = W2; moved(); R = teamRatings(fx ? { ...W.delta, [X.team]: (W.delta[X.team] || 0) + fx } : W.delta);
+      if (W) moved(); W = W2; moved(); R = teamRatings(plusYear(fx ? { ...W.delta, [X.team]: (W.delta[X.team] || 0) + fx } : W.delta, TY));
       PGF = pgOn(d); pd = d;
-      if (dyn) { jn = (X.pf || []).length; J = dayWorld(X, W); const R5 = teamRatings(Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) + (a === X.team ? fx : 0) + 5]))); names.forEach((a) => { slope[a] = (R5[a] - R[a]) / 5; }); }
-      seen.forEach((a) => { Q[a] = squad(a, W, a === X.team ? mineL(linesNow(X, W, seg, NOBODY).L) : autoLines(a, aiRos(a, NOBODY, Math.max(0, d)))); Q[a].sig = ""; Q[a].W = W; Q[a].gone = 0; });
+      if (dyn) { jn = (X.pf || []).length; J = dayWorld(X, W); const R5 = teamRatings(plusYear(Object.fromEntries(names.map((a) => [a, (W.delta[a] || 0) + (a === X.team ? fx : 0) + 5])), TY)); names.forEach((a) => { slope[a] = (R5[a] - R[a]) / 5; }); }
+      KIDS = null; seen.forEach((a) => { Q[a] = a === X.team ? squad(a, W, mineL(linesNow(X, W, seg, NOBODY).L)) : lines33(a, NOBODY, Math.max(0, d)); Q[a].sig = ""; Q[a].W = W; Q[a].gone = 0; });
       at = day === undefined ? -1.5 : day;
       mo = names.reduce((x, a) => x + Q[a].off, 0) / 32; mp = names.reduce((x, a) => x + Q[a].pp, 0) / 32;
       names.forEach(size);
@@ -4344,10 +4434,10 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const feed = () => { sync(); const log = logOf(); while (n + 1 < games.length && n + 1 < log.length) {
       n += 1; const g = games[n]; close(segAt(g.d));
       state(g.d);
-      const wh = dyn ? J.wound(g.h, g.d) : 0, wa = dyn ? J.wound(g.a, g.d) : 0, H = inj ? dress(g.h, g.d) : Q[g.h], A = inj ? dress(g.a, g.d) : Q[g.a], rnd = mulberry32(hash32(`box|${X.seed}|${YR()}|${g.j}`)), x = R[g.h] - R[g.a] + st.home_edge + (dyn ? slope[g.h] * wh - slope[g.a] * wa : 0), rt = Math.exp(x / (st.pyth_exp || 2.05)), tot = lg * (H.o + A.o), lh = tot * rt / (1 + rt), la = tot / (1 + rt), res = +log[n];
+      const wh = dyn ? J.wound(g.h, g.d) : 0, wa = dyn ? J.wound(g.a, g.d) : 0, H = rotate(inj ? dress(g.h, g.d) : Q[g.h], g.h, T[g.h].gp), A = rotate(inj ? dress(g.a, g.d) : Q[g.a], g.a, T[g.a].gp), rnd = mulberry32(hash32(`box|${X.seed}|${YR()}|${g.j}`)), x = R[g.h] - R[g.a] + st.home_edge + (dyn ? slope[g.h] * wh - slope[g.a] * wa : 0), rt = Math.exp(x / (st.pyth_exp || 2.05)), tot = lg * (H.o + A.o), lh = tot * rt / (1 + rt), la = tot / (1 + rt), res = +log[n];
       const own = g.h === X.team ? H : g.a === X.team ? A : null, men = own ? own.sk.map((z) => z.id).concat((own.G || []).filter(Boolean)) : [], was = men.map((id) => { const q = S[id] || {}; return [q.gp || 0, q.g || 0, q.a || 0, q.pm || 0, q.ga || 0, q.sa || 0]; });
       const both = every ? [[g.h, H], [g.a, A]].map(([a, q]) => [a, q.sk.map((z) => z.id).concat((q.G || []).filter(Boolean)).map((id) => { const v = S[id] || {}; return [id, v.gp || 0, v.g || 0, v.a || 0, v.pm || 0, v.ga || 0, v.sa || 0]; })]) : null;
-      const def = (a) => 0.85 + 0.15 * Math.exp(-R[a] * 1.5), b = boxScore(H, A, lh, la, res, rnd, acc, [H.q * def(g.a), A.q * def(g.h)]);
+      const def = (a) => (0.85 + 0.15 * Math.exp(-R[a] * 1.5)) * (SPT ? SPT[a][1] : 1), b = boxScore(H, A, lh, la, res, rnd, acc, [H.q * def(g.a), A.q * def(g.h)]);
       foGame(H, A, mulberry32(hash32(`fo|${X.seed}|${YR()}|${g.j}`)), acc, T, g.h, g.a);
       [[g.h, g.a, 0], [g.a, g.h, 1]].forEach(([me, opp, i]) => {
         const t = T[me], won = i ? res >= 2 : res < 2; t.gp += 1; if (won) t.w += 1; else if (b.ot) t.otl += 1; else t.l += 1;
@@ -4359,12 +4449,12 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       if (own) { const n0 = T[X.team].res.length - 1; men.forEach((id, k) => { const q = S[id], v = was[k]; if (!q || (q.gp || 0) === v[0]) return; (GLOG[id] = GLOG[id] || []).push(PBY[id].grp === "G" ? [n0, q.ga - v[4], q.sa - v[5]] : [n0, q.g - v[1], q.a - v[2], q.pm - v[3]]); }); }
     } };
     const finish = () => {
-    Object.keys(S).forEach((id) => { const p = PBY[id]; if (!p || p.grp === "G") return; const real = YR() === 2026 && p.gp > 0 ? p.gp : 0, z = S[id], more = z.gp - real; if (more > 0) { const r = mulberry32(hash32(`sog|${X.seed}|${YR()}|${id}`)), extra = z.g - (real ? p.g || 0 : 0), m = more * (0.5 + rateOf(p).g / 82 / 0.14); z.sog += Math.max(extra, Math.round(m + Math.sqrt(m) * normal(hash32(`sg|${X.seed}|${id}|${z.gp}`)))); phAdd(z, p, z.toi - (real ? (p.toi || 0) * p.gp : 0), `ph|${X.seed}|${YR()}|${id}|${z.gp}`); } });
+    Object.keys(S).forEach((id) => { const p = PBY[id]; if (!p || p.grp === "G") return; const real = YR() === 2026 && p.gp > 0 ? p.gp : 0, z = S[id], more = z.gp - real; if (more > 0) { const r = mulberry32(hash32(`sog|${X.seed}|${YR()}|${id}`)), extra = z.g - (real ? p.g || 0 : 0), m = more * (0.5 + rateOf(p).g / 82 / 0.14) * (D.rv >= 33 ? 0.95 : 1); z.sog += Math.max(extra, Math.round(m + Math.sqrt(m) * normal(hash32(`sg|${X.seed}|${id}|${z.gp}`)))); phAdd(z, p, z.toi - (real ? (p.toi || 0) * p.gp : 0), `ph|${X.seed}|${YR()}|${id}|${z.gp}`); } });
     let WP = null;
     const poDress = (a, d, sg) => {                 // your playoff lines (set between rounds, or between games: sg), without the injured
       const ps = a === X.team ? poSigns(X) : [], WW = ps.length ? WP || (WP = gmWorld({ moves: all.concat(ps) })) : W, seg = sg != null ? sg : sd.length + 1;      // men signed for the playoffs (rule 22) dress from the game they signed before
       const hurt = new Set(inj ? rostersOf(WW)[a].filter((p) => hurtAt(X, p, d)).map(idOf) : []), out2 = new Set([...hurt, ...ps.filter((m) => m.at > seg + 1e-9).map((m) => m.p)]), q = squad(a, WW, mineL(linesNow(X, WW, seg, out2).L));
-      q.gone = rostersOf(WW)[a].filter((p) => hurt.has(p.id) && !p.farm).length; q.o = 1 + 0.6 * (q.off / mo - 1); q.q = 0.215 * (0.45 + 0.55 * q.pp / mp); return q;
+      q.gone = rostersOf(WW)[a].filter((p) => hurt.has(p.id) && !p.farm).length; q.o = 1 + 0.6 * (q.off / mo - 1); q.q = (SPT ? 0.225 * SPT[a][0] : 0.215) * (0.45 + 0.55 * q.pp / mp); return q;
     };
     Object.assign(out, { W, R, Q, poDress, dress: inj ? dress : (a) => Q[a], adj: (a, d) => (dyn ? R[a] + slope[a] * J.wound(a, d) : R[a]) });
     return out;
@@ -4466,14 +4556,16 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const owed = {}, owe = (a, y, v) => { (owed[a] = owed[a] || {})[y] = (owed[a][y] || 0) + v; };
     const disc = (v) => v.reduce((a, x, n) => a + (x || 0) * Math.pow(0.9, n), 0), kf = kc.keep_fit, stayW = (v) => (kf ? Math.min(0.9, Math.max(0.3, 1 / (1 + Math.exp(-(kf.a + kf.b10 * v / 10))))) : 0.5);
     // the lineup and one spare make the 23-man roster; the rest start in the minors
-    Object.entries(C.T).forEach(([a, x]) => { const up = new Set(lineupOf(x.ros, S)), more = x.ros.filter((r) => !up.has(r)).sort((p, q) => S.next(q.p) - S.next(p.p)); more.slice(0, Math.max(0, 23 - up.size)).forEach((r) => up.add(r)); x.ros.forEach((r) => { if (r.pick) up.add(r); }); x.ros.forEach((r) => { at[r.p.id] = { t: a, hit: r.hit, up: up.has(r), y: r.y || 0, rook: !!r.rook, cut: r.cut || 0, by: r.by, cl: r.cl, nt: r.nt }; }); });
+    Object.entries(C.T).forEach(([a, x]) => { const nx = (p) => S.next(p) + (a === S.t ? 0 : youth(p, S.next(p))), up = new Set(lineupOf(x.ros, D.rv >= 33 ? { next: nx } : S)), more = x.ros.filter((r) => !up.has(r)).sort((p, q) => nx(q.p) - nx(p.p)); more.slice(0, Math.max(0, 23 - up.size)).forEach((r) => up.add(r)); x.ros.forEach((r) => { if (r.pick) up.add(r); }); x.ros.forEach((r) => { at[r.p.id] = { t: a, hit: r.hit, up: up.has(r), y: r.y || 0, rook: !!r.rook, cut: r.cut || 0, by: r.by, cl: r.cl, nt: r.nt }; }); });
     M.log.forEach((x) => { deal[x.p] = x.cl ? { aav: x.aav, y: x.y, cl: x.cl } : { aav: x.aav, y: x.y }; });
+    // rule 33: part of what the results showed about each team this season goes to the men who played it, by ice time (yearsOf)
+    const showed = {}; if (!flat && S.run.yr) { const z = statsOf(S.g, S.run), sum = {}, wt = (id) => { const p = PBY[id], q = z.S[id], a = p && (W.teamOf[p.id] || p.team); return p && q.gp && S.run.yr[a] ? [a, p.grp === "G" ? "G" : "S", p.grp === "G" ? q.gp : q.toi || 0] : null; }; if (z) { const l = Object.keys(z.S).map((id) => [id, wt(id)]).filter((x) => x[1]); l.forEach(([, [a, g, v]]) => { sum[a + g] = (sum[a + g] || 0) + v; }); l.forEach(([id, [a, g, v]]) => { showed[id] = YRKEEP * S.run.yr[a][0] * (g === "G" ? 0.12 : 0.88) * v / sum[a + g]; }); } }
     const players = [], out = new Set(flat ? [] : mktLeft(M).filter((p) => ageNext(p) < 38).sort((a, b) => S.next(b) - S.next(a)).slice(0, 30).map((p) => p.id)), drafted = !S.draft.clock, lines = gameLines(S), form = flat ? {} : formOf(S);
     PL.players.concat(S.draft.map((x) => x.p), S.udfa).forEach((p) => {
       const here = at[p.id], sg = W.signed[p.id], loose = !here && !flat && out.has(p.id), age = Math.round((p.age + older) * 10) / 10, s0 = p.s.slice(1), soon = ((s0[0] || 0) + (s0[1] || 0) + (s0[2] || 0)) / 3;
       const kid = !here && !sg && p.status !== "roster" && p.status !== "fa" && !p.farm && p.cgp < 82 && age < 25 && !(age >= 22 && soon < 0.08);
       if (!here && !kid && !loose) { if (p.cgp >= 600 && age >= 33) retired.push(p); return; }                              // no contract: retired, or playing in another league
-      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? (D.rv >= 5 ? 0.7 * pgOf(S.g, p.id, stopDays().length + 1) / RP1[p.grp] : carryOf(S.g, p, stopDays().length + 1)) : 0, gk = p.grp === "G" ? gcv : 1, s = s0.length ? s0.map((v, n) => Math.max(0, (v * f + keep * Math.pow(0.9, n)) * gk)) : [0], q = { ...p };
+      const f = flat ? 1 : develop(p, s0, age, M.seed, form[p.id]), keep = !flat && prgOn(S.g) && here ? (D.rv >= 5 ? 0.7 * pgOf(S.g, p.id, stopDays().length + 1) / RP1[p.grp] : carryOf(S.g, p, stopDays().length + 1)) + (showed[p.id] || 0) / RP1[p.grp] : (showed[p.id] || 0) / RP1[p.grp], gk = p.grp === "G" ? gcv : 1, s = s0.length ? s0.map((v, n) => Math.max(0, (v * f + keep * Math.pow(0.9, n)) * gk)) : [0], q = { ...p };
       TRIM.forEach((x) => delete q[x]);
       if (!q.hand) { const h = handOf(p); q.hand = h.hand; if (h.alt) q.alt = h.alt; }
       if (kid && !flat && q.aav == null && !q.sgd) {              // signed by you, or by the teams whose rights were running out; or gone to another team
@@ -4488,7 +4580,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       const gx = rateOf(p), gain = !flat && D.rv >= 4 && RV_NOW >= 32 ? newRate32(p, gx, s0, soon, f, s, lines[p.id]) : !flat && D.rv >= 4 && RV_NOW >= 31 ? newRate(p, gx, s0, soon, f, s) : grow(p, soon * f) / grow(p, soon), hs = (p.hs || []).concat(lines[p.id] ? [lines[p.id]] : []), sp = lines.split && lines.split[p.id], hp = (p.hp || []).concat(lines.ph && lines.ph[p.id] ? [lines.ph[p.id]] : []);
       Object.assign(q, { gx: [Math.round(gx.g * gain * 10) / 10, Math.round(gx.a * gain * 10) / 10, gx.pp, gx.pk], hs: hs.length ? hs.slice(-8) : undefined, hp: hp.length ? hp.slice(-8) : undefined, ls: undefined });
       if (sp || p.hsx) { const x = { ...(p.hsx || {}) }; if (sp) x[YR()] = sp; Object.keys(x).map(Number).sort((a, b) => b - a).slice(8).forEach((y) => { delete x[y]; }); q.hsx = x; }
-      Object.assign(q, { team: loose ? "" : here ? here.t : W.teamOf[p.id] || p.team, ...(S.lost.has(p.id) ? { team: goneTo(S, p) } : {}), last_team: loose ? W.teamOf[p.id] || p.team : undefined, status: loose ? "fa" : here && here.up ? "roster" : here ? "other" : "prospect", farm: !!here && !here.up, aex: undefined, xv0: undefined, age, gp: here && here.up ? 82 : 0, cgp: p.cgp + (here ? (here.up ? 60 : 20) : 0), s, pvalue: disc(s), dv: Math.round((soon * (f - 1) + keep * 0.9) * 100) / 100, da: MID() ? undefined : Math.round((soon - ((p.s[0] || 0) + (p.s[1] || 0) + (p.s[2] || 0)) / 3) * 100) / 100, fm: form[p.id] ? [form[p.id].got, form[p.id].ex, Math.round(form[p.id].z * 10) / 10] : undefined, next_aav: null, rp: null });
+      Object.assign(q, { team: loose ? "" : here ? here.t : W.teamOf[p.id] || p.team, ...(S.lost.has(p.id) ? { team: goneTo(S, p) } : {}), last_team: loose ? W.teamOf[p.id] || p.team : undefined, status: loose ? "fa" : here && here.up ? "roster" : here ? "other" : "prospect", farm: !!here && !here.up, aex: undefined, xv0: undefined, age, gp: here && here.up ? 82 : 0, cgp: p.cgp + (here ? (here.up ? 60 : 20) : 0), s, pvalue: disc(s), dv: Math.round((soon * (f - 1) + keep * 0.9) * 100) / 100, da: MID() ? undefined : Math.round((soon - ((p.s[0] || 0) + (p.s[1] || 0) + (p.s[2] || 0)) / 3) * 100) / 100, ty: Math.abs(showed[p.id] || 0) >= 0.25 ? Math.round(showed[p.id] * 10) / 10 : undefined, fm: form[p.id] ? [form[p.id].got, form[p.id].ex, Math.round(form[p.id].z * 10) / 10] : undefined, next_aav: null, rp: null });
       const fair = (n) => fairPctAt({ s: [0].concat(s), grp: p.grp, age, gc: gcN }, n + 1);
       if (loose) {
         q.rp = Math.max(-4, S.next(p) * gk + RP1[p.grp] * (s[0] - (s0[0] || 0) * gk));
@@ -4571,7 +4663,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       return { D: d2, PL: pl2, TST: tst };
     }
     // preseason: playoff odds, and what each team's next picks are worth from where it should finish
-    const pre = within(bundle(d2, pl2, tst, null), () => seasonSim(teamRatings({}), 1500, M.seed + y1 + 1, { hist: true }));
+    const pre = within(bundle(d2, pl2, tst, null), () => seasonSim(teamRatings({}), 1500, M.seed + y1 + 1, { hist: true, ...(D.rv >= 33 ? { sd: yearSds() } : {}) }));
     d2.teams.forEach((x, i) => { x.playoff_prob = pre.made[i]; x.proj_pts = pre.pts[i]; });
     picks.filter((r) => r.year === y1 + 1).forEach((r) => {
       const h = pre.hist[names.indexOf(r.original)], val = (no) => D.curve[Math.min(224, Math.max(1, no)) - 1].trade[0];
@@ -4871,16 +4963,37 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
         if (!m) continue; applyTrade(L, m);
         out.push({ type: "trade", ai: 1, a: m.a, b: m.b, ga: m.ga, gb: m.gb, ret: m.ret || {}, main: m.main.id, size: Math.round((Math.max(m.main.value, 0) + 0.3 * Math.abs(rpOf(m.main))) * 10) / 10, d });
       }
+      if (tag === "b" && D.rv >= 33) pickSwaps(L, S, rnd).forEach((m) => out.push({ type: "trade", ai: 1, sw: 1, ...m, ret: {}, d }));
       return out;
     });
     list.forEach((m) => { m.rights = [[m.a, m.ga], [m.b, m.gb]].flatMap(([a, cs]) => cs.filter((c) => c[0] === "p" && !on(a, c) && !list.some((z) => z !== m && z.ga.concat(z.gb).includes(c)))); });
     if (list.length) X.sm = (X.sm || []).concat(list);
     if (d < 0) X.ais = { ...(X.ais || {}), [tag]: 1 };
   }
+  /* Rule 33: the other teams trade draft spots with each other. In the drafts of 2025 and 2026, 18 and 21 trades sent only
+     picks each way; the game had none. The team moving up gives its own next pick and one or two later ones (this year's, or
+     next year's from round 2 on), worth as much as the spot it gets or up to 15% more. Three in twenty are for a first-round spot. */
+  function pickSwaps(L, S, rnd) {
+    const out = [], up = S.draft.order.filter((o) => !S.draft.some((x) => x.no === o.no)), code = (o) => `k${S.y1}-${o.round}-${o.orig}`, own = {}, val = (c) => assetVal(c).bal, used = new Set(); up.forEach((o) => { own[o.no] = o.team; });
+    const rd = [[1, 0.15], [2, 0.35], [3, 0.53], [4, 0.69], [5, 0.82], [6, 0.93], [7, 1]], want = Math.max(8, Math.min(28, Math.round(18 + 4 * gauss(rnd))));
+    for (let w = 0, tries = 0; w < want && tries < 400; tries++) {
+      const u = rnd(), r = rd.find(([, c]) => u <= c)[0], l = up.filter((o) => o.round === r), x = l[Math.floor(rnd() * l.length)]; if (!x || own[x.no] === S.t || used.has(code(x)) || L.moved.has(code(x))) continue;
+      const B = own[x.no], reach = up.filter((o) => o.no > x.no + 1 && o.no <= x.no + (r === 1 ? 13 : 24) && own[o.no] !== B && own[o.no] !== S.t && !used.has(code(o)) && !L.moved.has(code(o))), y = reach[Math.floor(rnd() * reach.length)]; if (!y) continue;
+      const A = own[y.no], vx = val(code(x)), gap = vx - val(code(y)); if (!(vx > 0) || gap <= 0) continue;
+      const more = L.T[A].fut.filter((c) => c[0] === "k" && c !== code(y) && !used.has(c) && !L.moved.has(c) && +c.slice(1, 5) <= S.y1 + 1 && !(+c.slice(1, 5) > S.y1 && c.split("-")[1] === "1")).map((c) => [c, val(c)]).filter(([, v]) => v > 0 && v < 0.9 * vx).sort((p, q) => p[1] - q[1]);
+      const fits = (v) => v >= gap && v <= gap + Math.max(0.15 * vx, 0.05); let z = more.filter(([, v]) => fits(v)).map(([c, v]) => [[c], v])[0];
+      if (!z) more.some(([c, v], i) => more.slice(i + 1).some(([d, q]) => { if (fits(v + q)) { z = [[c, d], v + q]; return true; } return false; }));
+      if (!z) continue;
+      const m = { a: A, b: B, ga: [code(y)].concat(z[0]), gb: [code(x)], size: Math.round(vx) / 10, no: { [code(x)]: x.no, [code(y)]: y.no } }; z[0].forEach((c) => { const o = up.find((v) => code(v) === c); if (o) m.no[c] = o.no; });
+      m.ga.concat(m.gb).forEach((c) => used.add(c)); [[A, B, m.ga], [B, A, m.gb]].forEach(([p, q, cs]) => { L.T[p].fut = L.T[p].fut.filter((c) => !cs.includes(c)); L.T[q].fut = L.T[q].fut.concat(cs); }); own[x.no] = A; own[y.no] = B; z[0].forEach((c) => { const o = up.find((v) => code(v) === c); if (o) own[o.no] = B; });
+      out.push(m); w += 1;
+    }
+    return out;
+  }
   const aiDay = (X) => { if (X.mkt && !X.mkt.done) aiSummer(X, "m" + (X.mkt.day + 1), X.mkt.day + 1); };
   function aiSumCard(c) {
     const l = (c.A.sm || []).filter((m) => m.ai); if (!l.length) return ""; const now = c.A.mkt ? c.A.mkt.day : -1, all = gmv.ait === "all", big = all ? l.slice().reverse() : l.slice().sort((a, b) => (b.d === now) - (a.d === now) || b.size - a.size).slice(0, 5);
-    const tx = (m) => within(summerBundle(c.A), () => `${esc(tname(m.a))} get ${m.gb.map((x) => codeText(x, m.b, m.ret)).join(", ")} from ${esc(tname(m.b))} for ${m.ga.map((x) => codeText(x, m.a, m.ret)).join(", ")}`);
+    const tx = (m) => within(summerBundle(c.A), () => `${esc(tname(m.a))} get ${m.gb.map((x) => codeText(x, m.b, m.ret) + num(m, x)).join(", ")} from ${esc(tname(m.b))} for ${m.ga.map((x) => codeText(x, m.a, m.ret) + num(m, x)).join(", ")}`), num = (m, x) => (m.no && m.no[x] ? ` <span class="muted">No. ${m.no[x]}</span>` : "");      // a draft spot traded at the draft shows its number
     return `<details class="card" id="aisum" ${gmv.ait ? "open" : ""}><summary><b>Trades around the league</b> <span class="muted small">· ${l.length} this summer${now > 0 && l.some((m) => m.d === now) ? `, ${l.filter((m) => m.d === now).length} since the last day` : ""}</span></summary><ul class="alist small">${big.map((m) => `<li><b>${m.d >= 0 ? MKT_DAYS[m.d] : "June"}:</b> ${tx(m)}</li>`).join("")}</ul>${l.length > 5 ? `<p style="margin-bottom:0"><button class="more" data-gv="ait:${all ? "1" : "all"}">${all ? "The biggest" : `All ${l.length}`}</button></p>` : ""}</details>`;
   }
 
@@ -5424,7 +5537,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
         <div class="stats tight">${start ? (projOf(team(t)) ? stat("Projected points", Math.round(projOf(team(t))), rank32(rankIn(D.teams.map(projOf), projOf(team(t)))) + " of 32") : "") : stat("Record", recOf(c.me), `${ptOf(c.me)} points, ${ordinal(place)} in the ${esc(DIV[div] || div)}`)}${stat("Playoff chances", pctSmart(c.odds), c.mode === "win" ? "win-now team" : c.mode === "reb" ? "rebuilding team" : "in between")}${stripOf(c, t)}${stat("Lineup strength", ordinal(V.rank[t].all), "of 32 teams")}${stat("Cap room", money(c.room), c.room < 0 ? "over the cap" : "this season")}</div>
         ${((sg) => (sg ? `<p class="small" style="margin:10px 0 0"><b class="loss">You have ${sg.n} healthy skaters (${sg.nF} forwards, ${sg.nD} defencemen); every team dresses 18.</b> ${sg.ks.length ? `<button class="linkbtn" data-upall="1">Call up ${sg.ks.length === 1 ? esc(sg.ks[0].p.name) : `the best ${sg.ks.length}: ${sg.ks.map((k) => esc(k.p.name)).join(", ")}`}</button>${sg.ks.length < sg.need ? ` and sign ${sg.need - sg.ks.length} free agent${sg.need - sg.ks.length === 1 ? "" : "s"}` : ""}` : `Nobody in your system can come up.`} ${(sg.fs || []).map((x) => `<button class="linkbtn" data-fsign="${x.p.id}">Sign ${esc(x.p.name)} (${posOf(x.p)}) for ${money(x.v)}</button>`).join(" ")}${(sg.fs || []).length ? (sg.fs.some((x) => x.v > c.room + 1e-9) ? ` <span class="muted">(an emergency signing, allowed over the cap while your men are hurt)</span>` : "") : sg.ks.length ? "" : ` Sign free agents (<a href="#/gm/fa">Free agents</a>), or trade for someone.`}</p>` : ""))(skaterGap(c))}${((u) => (u > 0 ? `<p class="small" style="margin:10px 0 0"><b class="loss">Your payroll is ${money(u)} under the salary floor of ${money(floorIn(YR()))}, so you can't play on.</b> Every team has to spend at least the floor during the season: <a href="#floorout">the quickest ways</a> are below.</p>` : ""))(floorGap(c))}
         ${overCap(c) ? `<p class="small" style="margin:10px 0 0"><b class="loss">You're ${money(-(c.room + emergOf(c)))} over the cap, so you can't play on.</b> <a href="#capout">See the ways to get under it</a> below.</p>` : ""}${gg ? `<p class="small" style="margin:10px 0 0"><b class="loss">You have ${gg.n ? "only one healthy goalie" : "no healthy goalie"}; every team dresses two.</b> ${gg.k ? `Call one up before you play on (an emergency recall, allowed over the cap): <button class="linkbtn" data-up="${gg.k.p.id}">Call up ${esc(gg.k.p.name)}</button> <span class="muted">(${gg.k.how})</span>` : "Nobody in your system can come up: sign a free-agent goalie (Free agents) or trade for one. You can play on meanwhile."}</p>` : ""}<p style="margin:10px 0 0" class="btnrow"><button class="btn" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${pos + 1}">${sch1 ? `Play to ${dayText(gmDate(sch1.day))}` : pos < segs - 1 ? `Play to ${stopName(pos + 1)}` : "Play to the end of the season"}</button> ${pos < dl - 1 ? `<button class="more" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${dl}">To the deadline</button>` : ""} ${pos < segs - 1 ? `<button class="more" ${overCap(c) || (gg && gg.k) ? "disabled" : ""} data-play="${segs}">To the end</button>` : ""}</p>${comingUp}${frzOn(stopDay(pos)) ? `<p class="small" style="margin:6px 0 0"><b>Holiday roster freeze.</b> ${FRZ_TXT}</p>` : ""}${schNote}${D.rv >= 9 && injOn(c.A) ? ((v) => `<p class="small muted" style="margin:6px 0 0">${["Doesn't pause for injuries", "Pauses the day after one of your players is hurt for a week or more", "Pauses the day after any of your players is hurt"][v]}${v && r11(c.A, c.pos) ? ", and the day he's healthy again" : ""}. <button class="linkbtn" data-ist="${(v + 1) % 3}">Change</button></p>`)(c.A.ist == null ? 1 : c.A.ist) : ""}</div>
-      ${rosterCard(c)}${capOutCard(c)}${floorCard(c)}${waiverCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
+      ${((l) => (l ? `<div class="card small">${l}</div>` : ""))(yearLine(c, t, 1))}${rosterCard(c)}${capOutCard(c)}${floorCard(c)}${waiverCard(c)}<div class="grid2"><div class="card"><h2 style="margin-top:0">What you need</h2>${need.length ? `<ul class="alist">${need.map((x) => `<li><b>${x.label}</b>: ${rank32(x.rank)} of 32</li>`).join("")}</ul>` : `<p class="small">No weak spot: every part of the lineup is in the top half of the league.</p>`}
           <p class="small muted">Prospects ${ordinal(V.rank[t].pros)}, draft picks ${ordinal(V.rank[t].picks)} of 32.</p><p style="margin-bottom:0"><a href="#/gm/needs">See your needs and who could fix them</a></p></div>
         <div class="card"><h2 style="margin-top:0">To do</h2><ul class="alist"><li>${offers.length ? `<a href="#/gm/trades"><b>${offers.length} trade offer${offers.length === 1 ? "" : "s"}</b></a> to answer` : `<a href="#/gm/trades/find">Find a player</a> or put one on the <a href="#/gm/trades/block">trade block</a>`}</li><li><a href="#/gm/team">Set your lines</a>${miss ? ` <b>(${miss} empty spot${miss === 1 ? "" : "s"})</b>: you can still play, a man short in ${miss === 1 ? "that spot" : "those spots"}, or call someone up under My team → Players` : ""}</li>${c.room < 0 ? `<li>You're ${money(-c.room)} over the cap: move a contract</li>` : ""}${exp.length ? `<li>${exp.length} contract${exp.length === 1 ? "" : "s"} end this summer: ${exp.sort((a, b) => b.value - a.value).slice(0, 4).map(gmp).join(", ")}${exp.length > 4 ? "…" : "."} <a href="#/gm/team/cap">Talk to them</a></li>` : ""}<li><a href="#/gm/fa">Free agents</a> still unsigned</li></ul></div></div>
       ${pos === 0 ? progHtml(c, 0) : ""}${ownerCard(c)}${pos > 0 ? hurtCard(c) + trendCard(c) : ""}${pos > 0 || MID() ? aroundCard(c) + racesCard(c) : ""}${watchCard(c)}${start ? previewCard(c) + newsCard(t) : ""}
@@ -6931,6 +7044,13 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
   function nextCapCard(c, a) {                      // who they're ready to move
     const l = inTrade(c, () => [...blockOf(c).values()].filter((x) => x.a === a).map((x) => `<li>${gmp(x.p)} (${posOf(x.p)}, ${contractText(x.p)}): ${x.w}</li>`)); return l.length ? `<div class="card"><h2 style="margin-top:0">On their trade block</h2><ul class="alist small">${l.join("")}</ul></div>` : "";
   }
+  /* Rule 33: what the results so far say about a team beyond its roster (run.yr: goals per 82, and the margin). Said from
+     fifteen games on, and only when it's worth saying. */
+  function yearLine(c, a, you) {
+    const y = c.run && c.run.yr && c.run.yr[a], T = c.z && c.z.T[a]; if (!y || !T || T.gp < 15 || Math.abs(y[0]) < 8) return "";
+    const up = y[0] > 0, n = Math.round(Math.abs(y[0]));
+    return `<b>${up ? "Better" : "Worse"} than the roster:</b> ${c.over ? "the season's" : "the"} results put ${you ? "your team" : "them"} about ${n} goals per 82 games ${up ? "above" : "below"} what the roster promised, give or take ${Math.round(y[1])}. ${c.over ? `Part of that goes to the players' ratings this summer.` : "The odds already count it."}`;
+  }
   function gmOther(c, path) {
     const a = (path[1] || "").toUpperCase(), x = team(a); if (!x) return { html: `<p>Team not found. <a href="#/gm/league">Back to the league</a></p>` };
     if (a === c.t) return gmTeam(c, ["team", "lines"]);
@@ -6938,7 +7058,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const { W, pos, run } = c, T = c.z && c.z.T[a], V = partsAll(c.A, W, pos), odds = run ? (c.over ? null : run.odds[a]) : x.playoff_prob, W0 = gmWorld({ moves: [] }), all = allMoves(c), tr = all.map((m, k) => ({ m, k })).filter((z) => z.m.type === "trade" && (z.m.a === a || z.m.b === a)), weak = PARTS.filter(([k]) => k !== "c" && k !== "g2").sort((p, q) => V.rank[a][q[0]] - V.rank[a][p[0]])[0], strong = PARTS.filter(([k]) => k !== "c" && k !== "g2").sort((p, q) => V.rank[a][p[0]] - V.rank[a][q[0]])[0];
     return { html: `<a class="back" href="#/gm/league">← League</a><h1>${esc(x.name)}</h1>${viewBar(c)}
       <div class="stats tight">${T && T.gp ? stat("Record", recOf(T), `${2 * T.w + T.otl} points · last ${T.res.length >= 10 ? "ten" : T.res.length} ${lastTen(T)}`) : ""}${odds != null ? stat("Playoff chances", pctSmart(odds), MODES[modeAt(odds)].label) : ""}${((d) => stat("Direction", esc(d.label), d.why))(dirOf(a, odds != null ? odds : x.playoff_prob))}${stripOf(c, a)}${stat("Lineup strength", ordinal(V.rank[a].all), "of 32 teams")}</div>
-      <p class="small">Best part: ${strong[1].toLowerCase()} (${ordinal(V.rank[a][strong[0]])}). Weakest: ${weak[1].toLowerCase()} (${ordinal(V.rank[a][weak[0]])}). Prospects ${ordinal(V.rank[a].pros)}, picks ${ordinal(V.rank[a].picks)}.${c.over && c.phase !== "summer" ? "" : ` <a href="#/gmtrade?a=${c.t}&b=${a}">Build a trade with them</a>`}</p>
+      <p class="small">Best part: ${strong[1].toLowerCase()} (${ordinal(V.rank[a][strong[0]])}). Weakest: ${weak[1].toLowerCase()} (${ordinal(V.rank[a][weak[0]])}). Prospects ${ordinal(V.rank[a].pros)}, picks ${ordinal(V.rank[a].picks)}.${((l) => (l ? ` ${l}` : ""))(yearLine(c, a))}${c.over && c.phase !== "summer" ? "" : ` <a href="#/gmtrade?a=${c.t}&b=${a}">Build a trade with them</a>`}</p>
       ${tr.length ? `<div class="card"><h2 style="margin-top:0">Their lines ${MID() ? "when your game began" : "on opening day"}, and now</h2>${beforeAfter(c, a, W0, W)}</div><div class="card"><h2 style="margin-top:0">Their trades this season</h2>${tr.reverse().map(({ m, k }) => `<div class="offer small">${m.date ? aiText(m) : `<b>With ${m.a === a ? esc(tname(m.b)) : esc(tname(m.a))}:</b> got ${(m.a === a ? m.gb : m.ga).map((z) => codeText(z, m.a === a ? m.b : m.a, m.ret)).join(", ")} for ${(m.a === a ? m.ga : m.gb).map((z) => codeText(z, a, m.ret)).join(", ")}`}<details class="tableview" data-ba="${k}"><summary>Lines before and after</summary><div class="ba"></div></details></div>`).join("")}</div>` : `<div class="card"><h2 style="margin-top:0">Lines</h2>${linesMini(V.L[a])}</div>`}
       ${((l) => (l.length ? `<div class="card small"><b>Sent to the minors</b> to stay within the 23-man limit: ${l.map((m) => `${gmp(PBY[m.p])} (${m.date ? m.date.toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }) : gmDate(m.day).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" })})`).join(", ")}.</div>` : ""))(all.filter((m) => m.ai && m.type === "down" && m.t === a && PBY[m.p]))}
       ${hurtOn(c, a).length ? `<div class="card small"><b>Hurt:</b> ${hurtList(c, hurtOn(c, a))}</div>` : ""}
@@ -7008,7 +7128,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     const mx = Math.max(1, ...vh.map((x) => Math.abs(x[1]))), d = vh[vh.length - 1][1] - vh[0][1];
     return `<div class="card small"><b>Trade value in your game</b> <span class="${d > 0.05 ? "win" : d < -0.05 ? "loss" : "muted"}">${d > 0 ? "+" : ""}${fmt1(d)} since ${seasonLabel(vh[0][0])}</span>
       <div class="vhbars">${vh.map(([y, v], i) => `<div title="${seasonLabel(y)}: ${fmt1(v)}"><span><i class="${v < 0 ? "neg" : ""}" style="height:${Math.max(3, Math.abs(v) / mx * 100)}%"></i></span><b>${fmt1(v)}</b><em>${seasonLabel(y).replace(/^20/, "")}</em></div>`).join("")}</div>
-      ${p.fm ? `<div class="muted">Last summer: ${esc(formText(p))}.</div>` : ""}</div>`;
+      ${p.fm ? `<div class="muted">Last summer: ${esc(formText(p))}.${p.ty ? ` ${p.ty > 0 ? "+" : "−"}${fmt1(Math.abs(p.ty))} goals per 82 of the change is his team's year: it did ${p.ty > 0 ? "better" : "worse"} than its roster promised.` : ""}</div>` : ""}</div>`;
   }
   function scoutCard(c, p) {
     if (!p.s || p.grp == null) return "";
@@ -7723,7 +7843,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       <p><b>Prospects</b> (fewer than 82 NHL games) are valued by what past prospects like them went on to do: drafted skaters from 2005–2019, matched on draft slot, age, league and points per game in that league each season after their draft. League strength is learned from the data (a point per game in the NCAA is worth more than one in the OHL, for example). On drafts the model wasn't fit on, it predicted NHL results better than draft slot alone (correlation about 0.65 vs 0.44 for forwards, 0.52 vs 0.39 for defencemen). Goalie prospects, and skaters without a usable season, are valued from draft slot. Young players with some NHL games get a mix, weighted by games played.</p>
       <h2>3. Pick values</h2>
       <p>Each overall pick has a career value: the same log-quadratic curve as "When Losing Pays", re-fit counting only point shares above replacement on drafts 2000–2016. Careers still under way count what the player has produced so far, scaled up by the share of a career past draftees from his pick range produced in that many seasons. (Fit on 2000–2009 alone, the curve undershot what later picks from the 2005–2016 drafts actually produced in their first ten seasons by about a third; first overall picks matched it: 73 point shares above replacement in ten seasons against 64 expected, well within the spread of a 12-player sample.) Its trade value spreads that career over the seasons after the draft the way past careers unfolded, then applies the 10%-per-season discount. It also counts the entry-level deal the pick will sign: a drafted player's first pro seasons come at the entry-level maximum, which is worth as much as any other cheap contract (see Contracts in trade value). A 2027 #1 pick is worth about ${fmt1(D.curve[0].trade[0])} in trade value; a 2027 #32 pick about ${fmt1(D.curve[31].trade[0])}.</p>
-      <p>Pick numbers aren't known until the season ends, so the rest of the season is simulated ${D.sims.toLocaleString()} times (${st.remaining_games} games remain). Each team's strength is its share of goals this season, pulled toward what its current roster is expected to do${st.roster_prior ? ` as if it had also played ${Math.round(st.k_roster)} games at that level` : ` (league average, ${st.k_regress} games)`}. The roster's level is its expected goal differential per 82 games from each player's projection made before this season plus his 5-on-5 shot quality, weighted the way the team backtest found (see Defense and shot quality). How many games it's worth comes from the same test: the roster estimate's error compared with the luck in an 82-game goal differential (the standard 35 games of .500 for goal share alone). So a trade changes a team's strength, and a hot or cold start counts, but not for everything. Teams with no roster estimate fall back to league average over ${st.k_regress} games. Home teams get a small edge and about ${Math.round(st.p_ot * 100)}% of games go to overtime. Each simulated season sets the playoff field, plays the playoffs and draws the 2027 lottery under the current rules: two drawings, the worst team's 18.5% odds, a 10-spot limit on moving up, and no team moving up by lottery more than twice in five years. Rounds 2–7 follow reverse standings. For 2028 and 2029, each season's ranking is a noisy copy of the year before (correlation ${st.rho}), then its own lottery.</p>
+      <p>Pick numbers aren't known until the season ends, so the rest of the season is simulated ${D.sims.toLocaleString()} times (${st.remaining_games} games remain). Each team's strength is its share of goals this season, pulled toward what its current roster is expected to do${st.roster_prior ? ` as if it had also played ${Math.round(st.k_roster)} games at that level` : ` (league average, ${st.k_regress} games)`}. The roster's level is its expected goal differential per 82 games from each player's projection made before this season plus his 5-on-5 shot quality, weighted the way the team backtest found (see Defense and shot quality). How many games it's worth comes from the same test: the roster estimate's error compared with the luck in an 82-game goal differential (the standard 35 games of .500 for goal share alone). So a trade changes a team's strength, and a hot or cold start counts, but not for everything. Teams with no roster estimate fall back to league average over ${st.k_regress} games. Home teams get a small edge and about ${Math.round(st.p_ot * 100)}% of games go to overtime. ${st.err_gd ? `The estimates aren't taken as exact: over the last ten seasons a roster's level missed what the team did by about ${Math.round(st.err_gd)} goals per 82 games beyond luck, so each simulated season draws how far off every team is (less as more games are played). ` : ""}Each simulated season sets the playoff field, plays the playoffs and draws the 2027 lottery under the current rules: two drawings, the worst team's 18.5% odds, a 10-spot limit on moving up, and no team moving up by lottery more than twice in five years. Rounds 2–7 follow reverse standings. For 2028 and 2029, each season's ranking is a noisy copy of the year before (correlation ${st.rho}), then its own lottery.</p>
       <h2>4. Trade grades and team types</h2>
       <p>A trade is graded for each team by comparing the value it gets with the value it gives. Teams value time differently, so each side uses a team type:</p>
       <ul>${Object.values(MODES).map((m) => `<li><b>${m.label}:</b> ${m.desc}.</li>`).join("")}</ul>
@@ -7758,6 +7878,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       <p><b>Faceoffs in your game</b> are drawn for each game between the centres on the ice, weighted by their lines' ice time, from each man's faceoff record (pulled toward 50% by 300 faceoffs, so a few hot nights don't count for much), with the usual head-to-head formula. About 57 a game, as in the NHL. They're for show: wins don't change goals or results, because what a faceoff leads to is already in each player's numbers.</p>
       <p><b>Prospects in your game.</b> Every summer a prospect's outlook moves with his age and the season he had, and his page keeps the history and a scouting report: his chances of a regular's, star's or superstar's career (how real prospects at his level turned out), when he should be ready, his best season projected, and how he compares with what his draft slot usually becomes. His seasons outside the NHL are drawn from how real prospects score: the model was fit on about 2,000 real seasons in the CHL, NCAA, USHL, AHL and European leagues from 2024–25 to 2025–26, with points a game rising with his outlook and age. For this season the line starts from his real one. Those lines are for show and don't change anything.</p>
       <p><b>When a prospect is ready, and where he plays.</b> A prospect is ready in the first season he projects to give at least 0.65 point shares above a call-up (1.1 for a goalie), a little under a typical fourth-line forward or third-pair defenceman. In games started from December 21, 2026 nobody signs without you: an unsigned prospect joins only when you put him on the team, which signs him to his entry-level deal (one already under contract who is ready still joins, and you can keep him in the minors). During the season only pros in your minors can be called up; a man in junior, college or Europe plays there until his season ends. <b>College and European players at the end of their season:</b> a drafted player in the NCAA can sign once his college team is done (in the game a quarter of teams are out by March 7, half by March 14, three quarters by March 20, 12 at the regionals March 25–28, the last four at the Frozen Four, April 8 and 10 in 2027) and play the rest of the season and the playoffs: a player on your reserve list at the trade deadline stays playoff-eligible (NHL bylaw 28). This season becomes the first year of his entry-level deal, and it isn't one of the four call-ups allowed after the deadline. A drafted European can do the same once his club is out (in the game a quarter of top-league clubs are done when the SHL's regular season ends March 16, half by March 31, 90% by April 18; junior and second-division seasons end earlier), except players in Russia, whose contracts run to April 30. The NHL's regular season ends April 10, so a man whose season runs past it signs in the summer. If his season ends after yours (a Frozen Four team on April 10, a European club that goes deep in its playoffs), he can sign during the playoffs while you're still in and play from the next game: the playoffs page lists who can sign (Sign for the playoffs), with the playoff cap counting the men you dress. <b>The entry-level slide.</b> An entry-level deal signed at 18 or 19 (his age on September 15 of the year he signs) doesn't use a year in a season he plays fewer than 10 NHL games, playoffs included: it slides and starts a year later. One signed at 18 can slide twice (at 18 and 19); one signed at 19 slides only in its first season, and not at all if he turns 20 by December 31 that year. Games in junior, Europe or the AHL don't count. So nine games is the usual tryout for a junior-age player: his page shows the count (e.g. "4 of 10"), play stops after his ninth game (if he dresses every game) so you can decide, and the 10th game starts his deal. For real deals the game takes the draft year as the year he signed. New games have it; running games get it from their next season. His page and your call-up list say when his season ends, and play stops that day for any college, European or junior prospect of yours who's ready or was a first-round pick (no trades or results change at those stops), so you get the chance to add him. Each league scores at its own level: a drafted Minnesota high-school forward puts up about two points a game in a 25-game season plus playoffs, then scores less in the USHL and less again in college; the BCHL is a step below the USHL; the national team program plays about at the USHL's level over a longer schedule. His league follows the usual paths: Canadian junior until 20, then the minors, though since 2025 about three in ten unsigned junior players go to college instead, mostly at 19 or 20. Some go the season after their draft (new games now, older ones from their next season): 35% of unsigned CHL draftees ranked in the top 32, 20% of those ranked 33 to 64, 3% of the rest. In 2025, the first year it was allowed, 5 of the 21 CHL players taken in the first round played college hockey that fall, about half of those who hadn't signed. The draft board shows who's committed to a college, and signing him (an NHL contract ends college eligibility) keeps him in junior; the USHL, then college until he signs or turns 24 (a little under half of USHL draftees play one more junior season first; national-team players go straight to college); Europe for unsigned Europeans. High-school and BCHL players don't stay where they were drafted from: they go to the USHL, then college. Once you sign a college or USHL prospect he plays in your AHL team the next season. <b>Junior and the AHL:</b> under the NHL–CHL agreement, a player drafted out of the OHL, WHL or QMJHL who isn't in the NHL goes back to junior until he's 20 by December 31 of that season (or has played four junior seasons, which the site doesn't count); one sent back to junior can't come up again until his junior team's season is over, and then he can join you (in the game about one junior team in five is done around March 22, two in five around April 6, one in five around April 20, the rest in May); the same goes for a signed junior player who started the season there. Your 19-year-old exception can go up and down between the AHL and your team as often as you like, like any other player in the minors. CHL imports, born outside Canada and the US, can play in the AHL at 19. Since 2026–27 each NHL team may also send one 19-year-old a season to its AHL team instead: he must be 19 when the season starts and, as the agreement stands, a first-round pick. In 2026–27 Utah used it on Caleb Desnoyers, Vancouver on Braeden Cootes, Nashville on Brady Martin, Los Angeles on Henry Brzustewicz and Seattle on Jake O'Brien. In your game you choose yours on the player's page in the summer, or by sending one down from your team during the season; the other teams don't use it. Games begun before December 24, 2026 count 20 at the season's start instead of December 31 until their next season. <b>Where draft prospects play:</b> each made-up prospect has a country and a real club for his draft year, drawn so a class looks like the 2025 draft (90 of 224 picks from the CHL: OHL 38, WHL 33, QMJHL 19; 28 from Swedish junior, 27 USHL, 21 Russian junior, 13 from the U.S. national team program, 9 NCAA). He keeps that club while he stays in the league. His draft-year line stays on his page after the draft, with each season after it. In the minors, a player's AHL line counts the days your game has had him there: from the start for a man who opens there, between a send-down and a call-up, and from a signing that puts him there.</p>
+      <p><b>How close it is to the real league.</b> The game is played for a dozen seasons at a time and set against the real ones from 2021–22 to 2025–26. In games started from December 28, 2026 (running games: from their next season): <b>every team has a year of its own.</b> The site's roster estimates miss a team's real goal difference by about 26 goals a season beyond luck (a goalie's year, a coach, players better or worse than their records), so each team draws one on opening night. Nobody is told: the playoff odds and the other teams learn it from the results, and a line on your Home page says when a team is doing better or worse than its roster. About a third of what a team does beyond its roster shows in its players' ratings a year later, as it does in the real numbers. Points in the standings now spread by about 14 (15 in the NHL; it was 10), and a team's points one season and the next go together about as much as they do in the real league. <b>Lineups turn over:</b> fourth-liners and third pairs sit some nights, call-ups play a few games, and a third goalie gets a start now and then, so about 900 skaters play in a season (950 in the NHL; it was 750) and 90 to 100 play every game. <b>The last jobs go to younger men</b> over veterans worth the same. Also set against the real numbers: ice time (the best forwards play 21 to 22 minutes, the fourth line 9 to 10), plus-minus, power-play points, power plays and penalty kills by team, and how draft classes turn out after three to nine seasons.</p>
       <p><b>Team directions.</b> Every team is labelled on the Teams page, its own page and GM mode's standings: win now (60% or better playoff odds; a contender at 90%), rebuilding (25% or less) or in between, the same three GM mode's teams act on, with what's behind it: the age of its core (its 12 most valuable players, weighted by value) against the league's, and its prospects and picks against the other teams'. A rebuilding team with a top-5 farm and a core no older than the league's is "on the way up"; one in between with an old core and under 45% odds is "retooling"; a win-now team with an old core may have its window closing. In GM mode the odds are your game's.</p>
       <p><b>Traits.</b> A player's page lists what stands out in his real NHL season against the league's regulars at his position: faceoffs (300 or more taken: 57% and up is elite, 54% good, 45% or less poor), the defensive part of his on-ice rating (top or bottom 10%), goals, assists, shots, hits and blocks per 60 minutes (top 10%), special teams: what happens with him on the ice over the last three seasons against what his team did in the same situation without him (expected goals for per 60 on the power play, against per 60 on the penalty kill, shrunk toward zero so a player with an hour keeps half his difference; top or bottom 15% of players with an hour make a power-play driver or a power play that slows with him, a strong or weak penalty killer), his own power-play points per 60 (top 10%, 40 minutes or more: a power-play scorer), and otherwise just the time (a power-play regular at 2:48 a game, a penalty killer at 2:00). Research finds a single player's penalty-kill numbers depend a lot on how he's used and on his goalie, so these compare him with his own team, use three seasons, and on the penalty kill also allow for his share of the time (the men used most face the best power plays: each 10% more of his team's penalty-kill time went with about 0.36 more expected goals against per 60 in 2024–27); read them as signs, not proof; penalty minutes per 60 (top 10%: takes penalties) and ice time (top 10%). Goalies: save % (top or bottom 15% of goalies with 15 games) and a workhorse's share of starts. GM mode's Search can filter by trait. <b>In GM mode the tags change as his career goes on:</b> every summer they're worked out again from what he did in your game (that season, plus half of the one before) with the same cut-offs: special-teams time from the units his team dressed him on (about 1:33 a power play; first units get 65% of the power play and 60% of the penalty kill), so a man you put on your first power play becomes a power-play regular (2:48 a game) and one you use on your first penalty kill a penalty killer (2:18 a game here, between the first unit's 2:56 and the second's 1:57). A power-play driver is a regular whose power-play talent, what the game's power play runs on, is in the top 15% of the league's regulars (his real on-ice record counts two thirds the first summer, a third the next, then not at all); a strong or weak penalty killer is a regular killer whose real record says so, since the game doesn't score the penalty kill man by man. Scoring, shots, minutes, faceoffs and goalies' save % come from your game's seasons; the defensive rating stays the real one, and hits, blocks and penalties, which the game doesn't play out, keep their tags. A new tag is marked "new" for a season, and My team → Players lists what your men gained and lost (new games, and running ones from their next summer).</p>
       <p><b>Trade protection (clauses).</b> A no-movement clause means a player has to agree to any trade, and to waivers or the minors; a no-trade clause, to any trade; a modified no-trade clause, to a trade to a team on his list. Under the CBA a player can only have one in seasons when he could be an unrestricted free agent (27 by July 1, or seven accrued seasons). In 2026–27 about 312 players have some protection, 111 of them a no-movement clause. The site shows the clause The Stanley Cap's team pages list for 2026–27 (read December 24, 2026: 293 players, 113 with a no-movement clause), or one a contract sentence on Wikipedia states; for anyone else the real tabs give the share of players on a contract like his who have one. GM mode (games begun from December 24, 2026, late evening; other games from their next season) uses the real clauses and draws one for each contract signed in your game (and, in data without the team pages' clauses, for every deal) so the league keeps about as many as the real one, likelier the bigger the deal (about a quarter at $1M, half at $3M, 70% at $5M, over 90% at $8M), and makes up the teams on a modified list when the real one isn't known. A protected player only agrees to a trade some of the time, likelier to a contender (55%) than a team in between (30%) or a rebuilding one (12%), with one answer a season for each team; other teams only move protected players who'd agree, offers to you leave out men who'd refuse, and a man with a no-movement clause usually refuses the minors.</p>
