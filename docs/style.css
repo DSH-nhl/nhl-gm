@@ -97,7 +97,10 @@ details summary { cursor: pointer; color: var(--accent-ink); font-size: 13.5px; 
   th, td { padding: 8px 7px; font-size: 13px; }
   .hide-sm { display: none; }
   .stat .v { font-size: 19px; }
+  .board .teamcell { white-space: normal; min-width: 150px; }
 }
+i.nob { font-style: normal; }
+@media (min-width: 641px) { .only-sm { display: none; } }
 
 h3 { font-size: 15px; margin: 16px 0 6px; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
@@ -253,6 +256,11 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .steps li.on { color: var(--ink); font-weight: 700; } .steps li.done { text-decoration: line-through; }
 .fa.mk { align-items: flex-start; }
 .chips2 { margin-top: 4px; }
+.chips2.t3 { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips2.t3 .chipbtn { padding: 4px 7px; font-size: 13px; }
+.shcl { flex-basis: 100%; }
+.plrow { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; min-height: 40px; }
+.plrow input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent-ink); }
 .chipbtn:disabled { opacity: .45; cursor: default; }
 @media (prefers-color-scheme: dark) { .rk.hi, .win, .mini .new { color: #3ecf5a; } .rk.lo, .loss, .mini .gone { color: #ff7a7b; } }
 @media (max-width: 640px) { .gmhead { position: static; margin: -12px -12px 10px; padding: 8px 12px 0; } .gmnav { gap: 2px; } .gmnav a { padding: 8px 6px; font-size: 13.5px; } .seg a { padding: 7px 10px; font-size: 13px; } }

@@ -1829,6 +1829,30 @@
    "source": "https://puckpedia.com/signing/10607",
    "note": "Flames release Jul 1, 2026: 1-year two-way, AAV $900,000. Claimed by DET, then back by CGY on waivers Dec 7, 2026.",
    "checked": "2026-12-28"
+  },
+  "8481789": {
+   "name": "Tye Kartye",
+   "ext": {
+    "aav": 4.5,
+    "years": 4,
+    "start": 2027,
+    "signed": "2026-12-22",
+    "source": "https://puckpedia.com/signing/10860"
+   },
+   "note": "Extension $18M over 4 years, reported by the New York Post and Sportsnet (Dec 22).",
+   "checked": "2026-12-28"
+  },
+  "8480289": {
+   "name": "Morgan Barron",
+   "ext": {
+    "aav": 4.5,
+    "years": 7,
+    "start": 2027,
+    "signed": "2026-12-21",
+    "source": "https://www.nhl.com/jets/news/jets-sign-forward-morgan-barron-to-a-seven-year-contract-extension"
+   },
+   "note": "Extension $31.5M over 7 years (Jets release).",
+   "checked": "2026-12-28"
   }
  },
  "retired": {
