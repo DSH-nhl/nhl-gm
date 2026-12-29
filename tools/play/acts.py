@@ -14,7 +14,7 @@ PICK = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const W = c.W, y1 = 
     put(ex ? (isUfa(p) ? 'theirs, pending UFA' : 'theirs, pending RFA') : 'theirs, years left', p); });
   if (S && !S.draft.clock) { S.draft.forEach((x) => put(x.team === c.t ? 'my draftee' : 'their draftee', x.p)); S.udfa.forEach((p) => put('undrafted signing ' + (p.team === c.t ? 'mine' : 'theirs'), p)); }
   return out; }); })()"""
-SEE = r"""() => { const app = document.getElementById('app'), t = app.innerText; const b = [...app.querySelectorAll('button, a.btn, a.more, a.linkbtn')].filter((x) => x.offsetParent && !/watch list|Compare|Back|Show|Hide|sort/i.test(x.innerText)).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter((x) => x);
+SEE = r"""() => { const app = document.getElementById('app'); app.querySelectorAll('.jumps').forEach((x) => x.remove()); const t = app.innerText; const b = [...app.querySelectorAll('button, a.btn, a.more, a.linkbtn')].filter((x) => x.offsetParent && !/watch list|Compare|Back|Show|Hide|sort/i.test(x.innerText)).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter((x) => x);
   const h = app.querySelector('h1'), cut = t.indexOf('Projection'); return [b, t.slice(0, cut > 0 ? cut : 1500).replace(/\s+/g, ' ')]; }"""
 WHY = re.compile(r"(retiring|no trades, signings or contracts until|isn.t on the free-agent market|when free agency opens|isn't looking for an NHL deal|nobody can sign him until|he's signed with)", re.I)
 def offers(g, phase):

@@ -612,7 +612,10 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
                 if r.get("elc") and n < r["yl"]:
                     sur = max(0.0, sur)          # two-way: a player sent down stops counting against the cap
                 cs.append(sur / (k_share * capn))
-            ctlf = max(len(terms), n27)                          # under contract, then restricted until UFA age
+            # under contract, then restricted until he's 27 or has seven NHL seasons behind him (Dec 29: only age was looked at,
+            # so Connor Bedard's team "controlled" him for two seasons after a deal that ends with him unrestricted)
+            n7 = max(0, 7 - accrued(players_raw[str(r["id"])])) if r["status"] == "roster" else 99
+            ctlf = len(terms) if r.get("fa") == "UFA" and not r.get("ext") else max(len(terms), min(n27, n7))
         elif r["status"] in ("roster", "other", "fa"):
             ctlf = max(UNKNOWN_TERM, n27)                        # contract length unknown: assume two seasons
         else:

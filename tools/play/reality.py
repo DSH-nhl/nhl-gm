@@ -90,7 +90,7 @@ def classes_real(first=2008, last=2017, after=8):
 RNG = [(1, 5), (6, 15), (16, 32), (33, 64), (65, 128), (129, 224)]
 rng = lambda n: next((r for r in RNG if r[0] <= n <= r[1]), RNG[-1])
 
-STATS = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const z = c.z, dr = []; PL.players.forEach((p) => { if (p.draft && p.draft[0] >= 2027) dr.push([p.id, p.draft[0], p.draft[2]]); });
+STATS = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const z = c.z, dr = []; PL.players.forEach((p) => { if (p.draft && p.draft[0] >= 2027) dr.push([p.id, p.draft[0], p.draft[2], p.grp]); });
   return { y: YR(), dr, teams: D.teams.map((t) => { const T = z.T[t.team]; return { t: t.team, gp: T.gp, pts: 2 * T.w + T.otl, gf: T.gf / T.gp, ga: T.ga / T.gp, pp: T.ppg / Math.max(1, T.ppo), pk: 1 - T.pkg / Math.max(1, T.pko), sf: T.sf / T.gp, sa: T.sa / T.gp }; }),
     po: Object.entries((playoffsOf(c.A, c.run) || { S: {} }).S).filter(([id, q]) => PBY[id] && q.gp).map(([id, q]) => ({ grp: PBY[id].grp, gp: q.gp, g: q.g || 0, a: q.a || 0, sa: q.sa || 0, ga: q.ga || 0, w: q.w || 0 })),
     men: Object.entries(z.S).filter(([id, q]) => PBY[id] && q.gp).map(([id, q]) => ({ id: +id, name: PBY[id].name, grp: PBY[id].grp, age: PBY[id].age - (YR() === 2026 && !D.start ? 0.24 : 0), cgp: YR() === 2026 ? (PBY[id].cgp || 0) - (PBY[id].gp || 0) : null, gp: q.gp, g: q.g || 0, a: q.a || 0, pm: q.pm || 0, ppp: q.ppp || 0, sog: q.sog || 0, pim: q.pim || 0, toi: q.toi || 0, sa: q.sa || 0, ga: q.ga || 0, w: q.w || 0 })) }; }); })()"""
@@ -107,7 +107,7 @@ def play(team, seasons, inj, start, app=None):
                 if j["phase"] != "season": break
             r = g.T(STATS); men = {}
             for x in r["men"]: x["before"] = career.get(x["id"], base.get(x["id"], 0)); career[x["id"]] = x["before"] + x["gp"]; men[x["id"]] = x
-            for i, y, n in r["dr"]: drafted[i] = (y, n)
+            for i, y, n, grp in r["dr"]: drafted[i] = (y, n, grp)
             out[r["y"]] = {"teams": r["teams"], "men": men, "po": r["po"]}
             g.playoffs(); g.draft(); g.resign(12); g.market(bids=1); n = g.next_season()
             if any("STUCK" in x for x in n): print(n[-1][:200]); break
@@ -146,7 +146,7 @@ def show(runs):
                 n += 1; tot = collections.Counter()
                 for y in range(cl, cl + after):
                     for i, x in L[y]["men"].items(): tot[i] += x["gp"]
-                for i, (y, no) in dr.items():
+                for i, (y, no, *_) in dr.items():
                     if y == cl: G[rng(no)].append(tot[i])
         if n: Q = classes_real(2008, 2026 - after, after); print(f"{after} seasons on ({n} classes): " + "; ".join(f"#{a}-{b} {np.mean(G[(a, b)] or [0]):.0f} games ({np.mean([x[0] for x in Q[(a, b)]]):.0f}), {100 * np.mean([x >= 41 for x in G[(a, b)]] or [0]):.0f}% at 41+ ({100 * np.mean([x[0] >= 41 for x in Q[(a, b)]]):.0f}%)" for a, b in RNG))
 
