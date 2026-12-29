@@ -6,7 +6,7 @@
     "share_better": 0.975
    },
    "ps+def+off": {
-    "mean_gain": 189.9,
+    "mean_gain": 190.0,
     "share_better": 1.0
    }
   },
@@ -55,7 +55,7 @@
     "cv_r2": 0.35,
     "coef": {
      "ps": [
-      0.844,
+      0.843,
       0.139
      ],
      "def": [
@@ -122,7 +122,7 @@
   ],
   "def_coef_90ci": [
    0.773,
-   1.851
+   1.85
   ]
  },
  "multi": {
@@ -132,7 +132,7 @@
     "share_better": 0.972
    },
    "ps+def+off": {
-    "mean_gain": 229.9,
+    "mean_gain": 230.0,
     "share_better": 1.0
    }
   },
