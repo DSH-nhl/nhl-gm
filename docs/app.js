@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 38;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612291430";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612291432";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1689,6 +1689,9 @@
       if (ret.length && ret.length + had.length > 3 && ret.length <= 3) notes.push(`⚠ ${esc(name)} already keep part of ${had.length} contract${had.length === 1 ? "" : "s"} (${had.map((p) => esc(p.name)).join(", ")}), so this would make ${ret.length + had.length}; a team can carry at most 3 at a time.`);
       if (ret.length > 3) notes.push(`⚠ ${esc(name)} retains salary on ${ret.length} contracts; a team can carry at most 3 retained contracts at a time.`);
       if (kept > 0.15 * cap) notes.push(`⚠ ${esc(name)} would keep ${money(kept)} of retained cap hits; the total can't pass 15% of the cap (${money(0.15 * cap)}).`);
+      // the cap: the box above said "over the cap" while this line said "no problems found" (Dec 29)
+      const pay = (cs, mine) => cs.filter((x) => x[0] === "p" && PBY[+x.slice(1)]).reduce((a, x) => a + (PBY[+x.slice(1)].aav || 0) * (1 - (mine && TS.br && TS.br.c === x ? 0 : (TS.ret || {})[x] || 0) / 100), 0), had0 = teamCap(abbr).space, left = had0 + pay(codes, true) - pay(me === "a" ? TS.gb : TS.ga);
+      if (left < -0.005 && left < had0 - 0.005) notes.push(`⚠ ${esc(name)} would be ${money(-left)} over the cap this season. They'd have to send more salary back or have part of it kept${TS.br || ret.length ? "" : ", by the other team or a third one"} (injured reserve can give a team extra room, which isn't counted here).`);
       // NHL roster size: players on the NHL roster coming in vs going out
       const ros = (c) => c.filter((x) => x[0] === "p").map((x) => PBY[+x.slice(1)]).filter((p) => p && p.status === "roster").length;
       const net = ros(me === "a" ? TS.gb : TS.ga) - ros(codes);
@@ -1702,7 +1705,7 @@
       if (k.n + 1 > 3) notes.push(`⚠ ${nm} already keep part of ${k.n} contracts; a team can carry at most 3 at a time.`);
       if (k.amt + part > 0.15 * cap) notes.push(`⚠ ${nm} would keep ${money(k.amt + part)} of cap hits; the total can't pass 15% of the cap (${money(0.15 * cap)}).`);
     }
-    const rules = `Rules checked: retention of up to 50% of a cap hit, at most 3 retained contracts and 15% of the cap per team, and the 23-man active roster. Contracts a team already retains are counted where a public cap page shows them. Not checked (no reliable free data): the 50-contract limit, no-trade clauses, and how many of the 75 regular-season days a contract has to wait before a second team can retain part of it.`;
+    const rules = `Rules checked: the salary cap, retention of up to 50% of a cap hit, at most 3 retained contracts and 15% of the cap per team, and the 23-man active roster. Contracts a team already retains are counted where a public cap page shows them. Not checked (no reliable free data): the 50-contract limit, no-trade clauses, and how many of the 75 regular-season days a contract has to wait before a second team can retain part of it.`;
     return `<div class="small" style="margin-top:10px"><b>CBA check:</b> ${notes.length ? notes.join("<br>") : "no problems found."}<div class="muted">${rules}</div></div>`;
   }
   function tradeOdds() {
