@@ -1,5 +1,5 @@
 {
- "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list.",
+ "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. none: true = checked, he has no NHL contract now (e.g. an unsigned RFA playing abroad); any parsed deal is dropped. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list.",
  "contracts": {
   "8482740": {
    "name": "Wyatt Johnston",
@@ -1423,6 +1423,412 @@
    "source": "https://puckpedia.com/player/Matvei-Shuravin",
    "note": "Panthers release confirms 3-year ELC from 2026-27 (no figure); cap hit from PuckPedia only.",
    "checked": "2026-12-24"
+  },
+  "8482947": {
+   "name": "Zakhar Bardakov",
+   "none": true,
+   "source": "https://www.puckpedia.com/player/i/19049",
+   "note": "PuckPedia: 'No Current Contract' (RFA); last deal 1-year ELC 2025-26 ($867,500, signed 2025-04-20, nhl.com/avalanche/news/avalanche-signs-bardakov). Signed 1 year with SKA St. Petersburg (KHL) July 2026; COL qualified him and keeps his NHL rights (The Hockey News, Jul 3 2026).",
+   "checked": "2026-12-28"
+  },
+  "8484852": {
+   "name": "Melvin Fernström",
+   "aav": 0.965,
+   "years": 3,
+   "start": 2026,
+   "signed": "2025-06-13",
+   "elc": true,
+   "source": "https://puckpedia.com/player/melvin-fernstrom/contracts",
+   "note": "Penguins release: three-year ELC signed June 13, 2025; played 2025-26 in Sweden (Örebro), so it slid: 2026-27 to 2028-29. PuckPedia cap hit $965,000 a season (AAV incl. performance bonuses $1,067,500).",
+   "checked": "2026-12-28"
+  },
+  "8482132": {
+   "name": "Brett Berard",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-09",
+   "source": "https://puckpedia.com/player/brett-berard",
+   "note": "Canadiens release (nhl.com/canadiens/news/one-year-contract-for-brett-berard-jul-9-2026): one-year, two-way; Daily Faceoff: $850,000 NHL cap hit. RFA 2027.",
+   "checked": "2026-12-28"
+  },
+  "8479944": {
+   "name": "Zachary Aston-Reese",
+   "aav": 0.875,
+   "years": 2,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://www.nhl.com/flyers/news/philadelphia-flyers-agree-to-terms-with-four-players",
+   "note": "Flyers release: two years, AAV $875,000; PuckPedia agrees (2 x $875,000, UFA 2028).",
+   "checked": "2026-12-28"
+  },
+  "8482192": {
+   "name": "Isaak Phillips",
+   "aav": 0.8125,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-11",
+   "source": "https://www.puckpedia.com/player/isaak-phillips",
+   "note": "PuckPedia: 2 x $812,500 cap hit, both seasons (no bump to the $850K minimum shown); Daily Faceoff: two-way, NHL AAV $812,500 through 2026-27.",
+   "checked": "2026-12-28"
+  },
+  "8482107": {
+   "name": "Mike Benning",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://www.nhl.com/flames/news/flames-announce-multiple-signings-01-07-26",
+   "note": "Flames release: 1-year, two-way, AAV $850,000; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8485545": {
+   "name": "Michal Postava",
+   "aav": 0.975,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-06-11",
+   "elc": true,
+   "source": "https://www.puckpedia.com/player/michal-postava",
+   "note": "Red Wings release: two-year ELC, June 11, 2025; PuckPedia: $975,000 cap hit 2025-26 and 2026-27, RFA 2027.",
+   "checked": "2026-12-28"
+  },
+  "8482861": {
+   "name": "Vincent Iorio",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-08-21",
+   "source": "https://puckpedia.com/player/Vincent-Iorio",
+   "note": "Rangers release Aug 21, 2026: one-year contract (re-signed as an RFA). Daily Faceoff: $850,000 NHL cap hit, two-way. PuckPedia 1 x $850,000.",
+   "checked": "2026-12-28"
+  },
+  "8481019": {
+   "name": "David Gustafsson",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-05",
+   "source": "https://www.puckpedia.com/player/david-gustafsson",
+   "note": "Penguins release (penguins-avoid-arbitration-and-agree-to-contracts-with-four-players, Jul 5 2026): one year, $850,000 AAV at the NHL level. PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8481848": {
+   "name": "Jacob Gaucher",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-06-04",
+   "source": "https://puckpedia.com/player/e/290162",
+   "note": "PuckPedia: 1 x $850,000, signed Jun 4, 2026; Flyers release (Jun 5): one-year, two-way, no figure.",
+   "checked": "2026-12-28"
+  },
+  "8483675": {
+   "name": "Kenny Connors",
+   "aav": 0.9425,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-04-03",
+   "elc": true,
+   "source": "https://puckpedia.com/signing/9600",
+   "note": "Kings release: two-year ELC through 2026-27 (no figure). PuckPedia: cap hit $867,500 in 2025-26, $942,500 in 2026-27 (2026-27 figure used).",
+   "checked": "2026-12-28"
+  },
+  "8482787": {
+   "name": "Nikita Chibrikov",
+   "aav": 0.875,
+   "years": 2,
+   "start": 2026,
+   "signed": "2025-10-04",
+   "source": "https://puckpedia.com/player/nikita-chibrikov/contracts",
+   "note": "Extension signed Oct 2025 during his ELC, in force from 2026-27. Jets release/TSN: two years, AAV $875,000. PuckPedia: signed Oct 4, 2025 (announced Oct 5).",
+   "checked": "2026-12-28"
+  },
+  "8482131": {
+   "name": "Donovan Sebrango",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-03",
+   "source": "https://puckpedia.com/signing/10671",
+   "note": "PuckPedia: 1 year, $850,000, Jul 3, 2026. Panthers release: one-year contract, no figure.",
+   "checked": "2026-12-28"
+  },
+  "8476867": {
+   "name": "Brendan Gaunce",
+   "aav": 0.875,
+   "years": 2,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://www.nhl.com/bruins/news/bruins-agree-to-terms-with-brendan-gaunce-brian-halonen-maxence-guenette-and-jiri-patera-on-two-way-contracts",
+   "note": "Bruins release: two-year, two-way, $875,000 cap hit; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8484935": {
+   "name": "Oliver Okuliar",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-06-15",
+   "source": "https://puckpedia.com/signing/10404",
+   "note": "PuckPedia: 1 x $850,000, Jun 15, 2026; TSN: one-year, two-way, $850,000 at the NHL level.",
+   "checked": "2026-12-28"
+  },
+  "8481562": {
+   "name": "Domenick Fensore",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://puckpedia.com/player/domenick-fensore",
+   "note": "PuckPedia: 1 x $850,000, Jul 1, 2026; Avalanche release: one-year contract for 2026-27, no figure.",
+   "checked": "2026-12-28"
+  },
+  "8484472": {
+   "name": "Oiva Keskinen",
+   "aav": 0.96,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-05-16",
+   "elc": true,
+   "source": "https://www.puckpedia.com/player/oiva-keskinen",
+   "note": "PuckPedia: 3-year ELC, $2,780,000; cap hit $860,000 (2025-26), $960,000 (2026-27, used), $960,000 (2027-28). No team figure.",
+   "checked": "2026-12-28"
+  },
+  "8483704": {
+   "name": "Dans Locmelis",
+   "aav": 0.96,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-04-01",
+   "elc": true,
+   "source": "https://www.puckpedia.com/player/dans-locmelis",
+   "note": "DISAGREEMENT: Bruins release says annual cap hit $860,000; PuckPedia shows $860,000 (2025-26) then $960,000 (2026-27, 2027-28). PuckPedia's 2026-27 figure used, as for other varying cap hits (rule of Dec 24).",
+   "checked": "2026-12-28"
+  },
+  "8485138": {
+   "name": "Viliam Kmec",
+   "aav": 0.908333,
+   "years": 3,
+   "start": 2024,
+   "signed": "2024-09-23",
+   "elc": true,
+   "source": "https://www.puckpedia.com/player/villiam-kmec",
+   "note": "Golden Knights release Sep 23, 2024: three-year ELC (no figure). PuckPedia: 2024-25 to 2026-27, cap hit $833,333 / $833,333 / $908,333 (2026-27 used); RFA 2027.",
+   "checked": "2026-12-28"
+  },
+  "8481564": {
+   "name": "Ryan Johnson",
+   "aav": 0.875,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://www.puckpedia.com/signing/9813",
+   "note": "Sabres release: 3 years, AAV $775,000. PuckPedia: $775,000 in 2025-26, $875,000 in 2026-27 and 2027-28; Penguins trade release (Oct 12 2026): AAV $875,000 through 2027-28. 2026-27 figure used.",
+   "checked": "2026-12-28"
+  },
+  "8483478": {
+   "name": "Rieger Lorenz",
+   "aav": 1.01375,
+   "years": 2,
+   "start": 2026,
+   "signed": "2026-04-15",
+   "elc": true,
+   "source": "https://puckpedia.com/player/rieger-lorenz/contracts",
+   "note": "Wild release Apr 15, 2026: two-year ELC beginning 2026-27 (no figure). PuckPedia cap hit $1,013,750 both seasons (excl. performance bonus; AAV with bonus $1,050,000).",
+   "checked": "2026-12-28"
+  },
+  "8481569": {
+   "name": "Marshall Warren",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-06-05",
+   "source": "https://puckpedia.com/player/e/381692",
+   "note": "Islanders release Jun 5, 2026: one-year, two-way (no figure). PuckPedia 1 x $850,000.",
+   "checked": "2026-12-28"
+  },
+  "8483575": {
+   "name": "Matt Murray",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-04-09",
+   "source": "https://puckpedia.com/signing/9611",
+   "note": "The younger Murray (b. 1998). Predators release/Daily Faceoff: two-year, two-way, $775,000. PuckPedia 2026-27 cap hit $850,000 (league minimum; used).",
+   "checked": "2026-12-28"
+  },
+  "8476952": {
+   "name": "Dominic Toninato",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://www.nhl.com/blackhawks/news/release-blackhawks-sign-dominic-toninato-to-two-year-two-way-contract",
+   "note": "Blackhawks release: two-year two-way, $850,000 cap hit, through 2026-27; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8483841": {
+   "name": "Xavier Parent",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://puckpedia.com/signing/10570",
+   "note": "PuckPedia 1 x $850,000; Devils release Jul 1, 2026: one-year two-way, $850,000 NHL.",
+   "checked": "2026-12-28"
+  },
+  "8483039": {
+   "name": "Tristen Nielsen",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-10-27",
+   "source": "https://www.puckpedia.com/player/tristen-nielsen",
+   "note": "Avalanche release Oct 27, 2025: two years through 2026-27, no figure. PuckPedia: $775,000 in 2025-26, $850,000 in 2026-27 (used).",
+   "checked": "2026-12-28"
+  },
+  "8482873": {
+   "name": "Topias Vilen",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-29",
+   "source": "https://puckpedia.com/signing/10766",
+   "note": "Devils release Jul 29, 2026: one-year two-way, $850,000 NHL; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8475413": {
+   "name": "Justin Dowling",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://www.puckpedia.com/signing/9873",
+   "note": "PuckPedia: $775,000 in 2025-26, $850,000 in 2026-27 (used). Daily Faceoff: AAV $775,000 through 2026-27 (one-way then two-way).",
+   "checked": "2026-12-28"
+  },
+  "8477380": {
+   "name": "Jonny Brodzinski",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://www.nhl.com/capitals/news/capitals-sign-justin-holl-jonny-brodzinski-and-josh-dunne",
+   "note": "Capitals release: one year, $850,000; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8481065": {
+   "name": "Angus Crookshank",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://puckpedia.com/player/Angus-Crookshank",
+   "note": "Signed with NJD (release: $775,000, year 2 one-way); traded to FLA Jun 30, 2026. PuckPedia 2026-27 cap hit $850,000 (league minimum; used).",
+   "checked": "2026-12-28"
+  },
+  "8483699": {
+   "name": "Angus Booth",
+   "aav": 0.901667,
+   "years": 3,
+   "start": 2024,
+   "signed": "2023-12-29",
+   "elc": true,
+   "source": "https://www.puckpedia.com/player/angus-booth",
+   "note": "DISAGREEMENT: Kings release/Daily Faceoff: three-year ELC, AAV $852,500. PuckPedia: slid 2023-24; cap hit $826,667 (2024-25, 2025-26), $901,667 (2026-27, used). RFA 2027.",
+   "checked": "2026-12-28"
+  },
+  "8479387": {
+   "name": "Keaton Middleton",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-01-02",
+   "source": "https://www.puckpedia.com/signing/9468",
+   "note": "Avalanche release Jan 2, 2025: two-year extension through 2026-27 (no figure). PuckPedia: $775,000 in 2025-26, $850,000 in 2026-27 (used).",
+   "checked": "2026-12-28"
+  },
+  "8485019": {
+   "name": "Chase Pietila",
+   "aav": 0.96,
+   "years": 3,
+   "start": 2025,
+   "signed": "2025-03-09",
+   "elc": true,
+   "source": "https://www.puckpedia.com/signing/9527",
+   "note": "Penguins release Mar 9, 2025: three-year ELC 2025-26 to 2027-28 (no figure). PuckPedia: $860,000 / $960,000 (2026-27, used) / $960,000.",
+   "checked": "2026-12-28"
+  },
+  "8475752": {
+   "name": "Tyler Pitlick",
+   "aav": 0.85,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://nhl.com/news/minnesota-wild-signs-five-players-to-contracts-070225",
+   "note": "Wild release: two-year two-way, $775,000 NHL each season. PuckPedia 2026-27 cap hit $850,000 (league minimum; used).",
+   "checked": "2026-12-28"
+  },
+  "8479414": {
+   "name": "Nathan Bastian",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-09-27",
+   "source": "https://puckpedia.com/signing/10827",
+   "note": "Signed after a PTO. NHL.com: one-year two-way for 2026-27; PuckPedia and Daily Faceoff: $850,000 cap hit.",
+   "checked": "2026-12-28"
+  },
+  "8481572": {
+   "name": "Ville Heinola",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://puckpedia.com/player/ville-heinola",
+   "note": "PuckPedia: 1 x $850,000, Jul 1, 2026. Golden Knights release lists the signing without terms.",
+   "checked": "2026-12-28"
+  },
+  "8477541": {
+   "name": "Dakota Mermis",
+   "aav": 0.8125,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-07-01",
+   "source": "https://www.nhl.com/mapleleafs/news/maple-leafs-sign-pezzetta-groulx-boyd-and-mermis",
+   "note": "Maple Leafs release: two years, AAV $812,500; PuckPedia and CapWages: $812,500 in 2026-27 too.",
+   "checked": "2026-12-28"
+  },
+  "8482623": {
+   "name": "Josh Dunne",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://www.nhl.com/capitals/news/capitals-sign-justin-holl-jonny-brodzinski-and-josh-dunne",
+   "note": "Capitals release: one year, $850,000; PuckPedia agrees.",
+   "checked": "2026-12-28"
+  },
+  "8479439": {
+   "name": "Jacob MacDonald",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-05",
+   "source": "https://www.nhl.com/capitals/news/capitals-sign-jacob-macdonald",
+   "note": "Capitals release: one-year two-way, $850,000 NHL. PuckPedia: signed Jul 5 (release dated Jul 6).",
+   "checked": "2026-12-28"
+  },
+  "8477971": {
+   "name": "Andreas Englund",
+   "aav": 0.9,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-01",
+   "source": "https://puckpedia.com/signing/10607",
+   "note": "Flames release Jul 1, 2026: 1-year two-way, AAV $900,000. Claimed by DET, then back by CGY on waivers Dec 7, 2026.",
+   "checked": "2026-12-28"
   }
  },
  "retired": {
@@ -1458,6 +1864,13 @@
    "signed": "2026-12-15",
    "source": "https://www.nhl.com/wild/news/minnesota-wild-signs-forward-arthur-kaliyev-to-a-two-way-contract-121526",
    "checked": "2026-12-21"
+  },
+  "8475852": {
+   "name": "Petr Mrazek",
+   "where": "EHC Biel, Swiss National League (rest of 2026-27)",
+   "signed": "2026-12-27",
+   "source": "https://www.dailyfaceoff.com/news/former-nhl-goaltender-anaheim-ducks-petr-mrazek-signs-switzerland-national-league-ehc-biel-bienne-2026-27-news",
+   "checked": "2026-12-28"
   }
  }
 }

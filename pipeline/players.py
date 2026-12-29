@@ -325,6 +325,9 @@ def apply_overrides(C):
     if not f.exists():
         return
     for k, o in json.loads(f.read_text())["contracts"].items():
+        if o.get("none"):                                # checked: no NHL contract now (e.g. unsigned RFA abroad)
+            C.pop(k, None)
+            continue
         c = dict(C.get(k) or {})
         if "aav" in o:
             c = {"aav": o["aav"], "years": o["years"], "start": o["start"], "end": o["start"] + o["years"] - 1,
