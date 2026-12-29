@@ -137,6 +137,8 @@ select.search { padding-right: 28px; }
 .stats table th, .stats table td { padding-left: 8px; padding-right: 8px; }
 .stats .sticky1 { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); min-width: 150px; max-width: 190px; white-space: normal; }
 .stats thead .sticky1 { z-index: 2; }
+td.rkst { text-align: center; }
+@media (max-width: 640px) { td.rdnm { white-space: normal; min-width: 124px; } }
 .stats tr.me td.sticky1 { background: color-mix(in srgb, var(--s2) 14%, var(--surface)); }
 tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, var(--surface)); }
 @media (max-width: 640px) { .stats .sticky1 { min-width: 128px; max-width: 150px; } }
@@ -258,7 +260,17 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .askbox { flex-basis: 100%; }
 .mv { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .mv:first-child { border-top: 0; }
-.mvg { flex: none; width: 82px; display: flex; gap: 4px; align-items: flex-start; }
+.mvg { flex: none; min-width: 34px; display: flex; gap: 4px; align-items: flex-start; }
+.mvd > summary { cursor: pointer; list-style: none; } .mvd > summary::-webkit-details-marker { display: none; }
+.mvd > .mv { padding-left: 14px; } .mvd > summary.mv { padding-left: 0; }
+.nmbtn { font: inherit; font-weight: 650; color: var(--accent-ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; }
+.dxr td { background: color-mix(in srgb, var(--s1) 5%, var(--surface)); white-space: normal; } .dxb { max-width: min(560px, 82vw); padding: 4px 0 8px; } .nrow.p5.dx { grid-template-columns: 70px 1fr 40px; font-size: 13px; padding: 2px 0; }
+.controls.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; } .controls.two .search { min-width: 0; width: 100%; }
+input.search.wide { width: 100%; max-width: 520px; box-sizing: border-box; margin-bottom: 10px; }
+table.hist .sticky1 { min-width: 66px; }
+@media (max-width: 640px) { table.hist td:nth-child(5) { white-space: normal; min-width: 84px; } }
+.two .mvg { min-width: 80px; }
+#fsx { margin: 0 0 12px; }
 .arrow { color: var(--ink-2); }
 .partg { display: inline-block; margin: 4px 14px 4px 0; }
 .steps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; padding: 0; list-style: none; counter-reset: st; font-size: 13.5px; color: var(--ink-2); }

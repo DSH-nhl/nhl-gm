@@ -488,6 +488,16 @@ def fit_fair(C, signing_value):
                                     "spread": round(float(1 - (err ** 2).sum() / ((y - y.mean()) ** 2).sum()), 2)}
 
 
+def accrued(p):
+    """NHL seasons before this one that count towards free agency: 40 games (30 for a goalie), fewer in the 56-game 2020-21."""
+    by = {}
+    for s in p.get("seasons") or []:
+        if s.get("league") == "NHL" and s.get("type") == 2:
+            by[s["season"] // 10000] = by.get(s["season"] // 10000, 0) + (s.get("gamesPlayed") or 0)
+    need = 30 if p.get("pos") == "G" else 40
+    return sum(1 for y, g in by.items() if y < CUR // 10000 and g >= (need * 56 / 82 if y == 2020 else need))
+
+
 def add_contracts(out, players_raw, played=0.0, signing_value=None):
     """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
     predict the next contract for players whose deals expire this summer."""
@@ -515,7 +525,9 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
         r["elc"] = c["elc"]
         birth = players_raw[str(r["id"])].get("birth")
         age_fa = (dt.date(c["end"] + 1, 6, 30) - dt.date.fromisoformat(birth)).days / 365.25 if birth else 30
-        r["fa"] = "RFA" if (c["elc"] or age_fa < 27) else "UFA"
+        # unrestricted at 27, or after seven accrued seasons (40 games on the roster, 30 for a goalie) if that comes first:
+        # Connor Bedard's deal ends at 25, after his eighth season (Dec 29, 2026: the label looked at age only)
+        r["fa"] = "RFA" if (c["elc"] or age_fa < 27) and accrued(players_raw[str(r["id"])]) + c["end"] + 1 - cur < 7 else "UFA"
         r["wiki"] = c["wiki"]
         if c.get("cl"):                                  # trade protection stated with this deal: kind, teams on a modified list, the summer the deal ends
             r["cl"] = [c["cl"]["k"], c["cl"].get("n"), c["end"] + 1]
