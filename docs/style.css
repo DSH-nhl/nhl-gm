@@ -137,6 +137,7 @@ select.search { padding-right: 28px; }
 .stats table th, .stats table td { padding-left: 8px; padding-right: 8px; }
 .stats .sticky1 { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); min-width: 150px; max-width: 190px; white-space: normal; }
 .stats thead .sticky1 { z-index: 2; }
+.stats tr.me td.sticky1 { background: color-mix(in srgb, var(--s2) 14%, var(--surface)); }
 tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, var(--surface)); }
 @media (max-width: 640px) { .stats .sticky1 { min-width: 128px; max-width: 150px; } }
 
@@ -234,6 +235,7 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .lgap { height: 8px; }
 .mini { font-size: 13px; line-height: 1.55; }
 .mini b { display: inline-block; width: 22px; color: var(--ink-2); font-size: 11.5px; }
+.mini a.mn { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--ink-2); text-underline-offset: 3px; }
 .mini .new { color: #0a8f1f; font-weight: 700; }
 .mini .gone { color: #cf2f30; text-decoration: line-through; }
 .bab { margin: 10px 0; }
@@ -241,7 +243,15 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 @media (max-width: 640px) { .ba2 { grid-template-columns: 1fr; gap: 8px; } }
 .nrow { display: grid; grid-template-columns: 150px 1fr 42px 70px 210px; gap: 8px; align-items: center; padding: 5px 0; font-size: 14px; }
 .nrow.p5 { grid-template-columns: 130px 1fr 46px; }
+.nrow.p5.po { grid-template-columns: 180px 1fr 46px; }
+.nd > summary { cursor: pointer; list-style: none; } .nd > summary::-webkit-details-marker { display: none; }
+.nd > summary > div:first-child::before { content: "▸ "; color: var(--ink-2); font-size: 11px; } .nd[open] > summary > div:first-child::before { content: "▾ "; }
+.ndb { padding: 2px 0 10px 14px; display: grid; gap: 6px; }
+.meline { background: color-mix(in srgb, var(--s2) 14%, var(--surface)); border-radius: 6px; font-weight: 650; }
+.sub-sm { display: none; }
+@media (max-width: 640px) { .sub-sm { display: block; font-size: 12px; } }
 @media (max-width: 640px) { .nrow { grid-template-columns: 124px 1fr 38px 58px; font-size: 13.5px; } .nrow.p5 { grid-template-columns: 116px 1fr 44px; } }
+@media (max-width: 640px) { .nrow.p5.po { grid-template-columns: 164px 1fr 44px; } }
 .nbar { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; display: block; }
 .nbar i { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
 .nbar i.hi { background: #0aac23; } .nbar i.lo { background: #dc3c3d; }

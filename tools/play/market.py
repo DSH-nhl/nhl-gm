@@ -22,9 +22,9 @@ def book(l, cap):
     m["average age, 6%+ of cap"] = np.mean([x[4] for x in ex if x[0] / cap >= .06]); m["average age, under 2%, no entry-level"] = np.mean([x[4] for x in ex if x[0] / cap < .02])
     return m
 def deals(l, cap):
-    """deals signed for one season's start: l = [aav, years, age when it starts, kind 'new' (another team) or 'stay', 'UFA' or 'RFA', group]"""
-    m = {}; 
-    for k, f in (("UFA, new team", lambda x: x[4] == "UFA" and x[3] == "new"), ("UFA, stayed", lambda x: x[4] == "UFA" and x[3] == "stay"), ("RFA", lambda x: x[4] == "RFA")):
+    """deals signed for one season's start: l = [aav, years, age when it starts, kind 'new' (another team) or 'stay', 'UFA' or 'RFA', NHL games]"""
+    m = {}      # "80+ NHL games": the real list has only men on NHL rosters whose pay is known, the game's also has every minor-leaguer, who signs for the minimum in both (Dec 29)
+    for k, f in (("UFA, new team", lambda x: x[4] == "UFA" and x[3] == "new"), ("UFA, stayed", lambda x: x[4] == "UFA" and x[3] == "stay"), ("RFA", lambda x: x[4] == "RFA"), ("RFA, 80+ NHL games", lambda x: x[4] == "RFA" and len(x) > 5 and x[5] is not None and x[5] >= 80)):
         q = [x for x in l if f(x)]; m[f"{k}: signed"] = len(q)
         if not q: continue
         y = np.array([x[1] for x in q]); a = np.array([100 * x[0] / cap for x in q]); m[f"{k}: total, % of one team's cap"] = a.sum(); m[f"{k}: average years"] = y.mean(); m[f"{k}: 1 year %"] = 100 * (y == 1).mean(); m[f"{k}: 2-3 years %"] = 100 * ((y == 2) | (y == 3)).mean(); m[f"{k}: 4-6 years %"] = 100 * ((y >= 4) & (y <= 6)).mean(); m[f"{k}: 7-8 years %"] = 100 * (y >= 7).mean()
@@ -47,10 +47,10 @@ def real():
 
 GRAB = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const cap = capIn(YR()), l = PL.players.filter((p) => p.status === 'roster' && p.aav != null).map((p) => [p.aav, p.yl || 1, !!p.elc, p.grp, p.age, (() => { const k = clauseOf(p, c.g); return k ? k.k : null; })(), p.fa === 'UFA' ? 'UFA' : 'RFA']); return { y: YR(), cap, l }; }); })()"""
 SUM = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const S = summerOf(c.A, c.run), M = c.A.mkt, W = S.W, out = [], T = mktTeams(S, M), seen = new Set();
-  M.log.forEach((x) => { const p = PBY[x.p]; if (!p) return; seen.add(p.id); out.push([x.aav, x.y, ageNext(p), (W.teamOf[p.id] || p.team) === x.t ? 'stay' : 'new', isUfa(p) ? 'UFA' : 'RFA', p.grp, p.name, x.d]); });
-  Object.entries(T).forEach(([a, x]) => x.ros.forEach((r) => { const p = r.p; if (seen.has(p.id) || r.rook || p.exp !== S.y1 || p.ext || W.signed[p.id]) return; out.push([r.hit, r.y || termFor(r.hit, ageNext(p), S), ageNext(p), 'stay', isUfa(p) ? 'UFA' : 'RFA', p.grp, p.name, -1]); }));
+  M.log.forEach((x) => { const p = PBY[x.p]; if (!p) return; seen.add(p.id); out.push([x.aav, x.y, ageNext(p), (W.teamOf[p.id] || p.team) === x.t ? 'stay' : 'new', isUfa(p) ? 'UFA' : 'RFA', p.grp, p.name, x.d, p.cgp || 0]); });
+  Object.entries(T).forEach(([a, x]) => x.ros.forEach((r) => { const p = r.p; if (seen.has(p.id) || r.rook || p.exp !== S.y1 || p.ext || W.signed[p.id]) return; out.push([r.hit, r.y || termFor(r.hit, ageNext(p), S, p), ageNext(p), 'stay', isUfa(p) ? 'UFA' : 'RFA', p.grp, p.name, -1, p.cgp || 0]); }));
   const code = (x) => x[0] === 'k' ? 'k' : (PBY[+x.slice(1)] && PBY[+x.slice(1)].cgp >= 25 ? 'p' : 'q');
-  return { cap: S.capN, deals: out, left: mktLeft(M).filter((p) => p.cgp >= 40).length, abo: (S.abo || []).length, exts: c.run.all.filter((m) => m.type === 'ext').map((m) => [m.aav, m.y, PBY[m.p] ? ageNext(PBY[m.p]) : 0, 'stay', PBY[m.p] && isUfa(PBY[m.p]) ? 'UFA' : 'RFA']),
+  return { cap: S.capN, deals: out, left: mktLeft(M).filter((p) => p.cgp >= 40).length, abo: (S.abo || []).length, exts: c.run.all.filter((m) => m.type === 'ext').map((m) => [m.aav, m.y, PBY[m.p] ? ageNext(PBY[m.p]) : 0, 'stay', PBY[m.p] && isUfa(PBY[m.p]) ? 'UFA' : 'RFA', (PBY[m.p] || {}).cgp || 0]),
     tr: c.run.all.filter((m) => m.type === 'trade' && !m.waiv && m.modes).map((m) => [m.ga.map(code), m.gb.map(code), Object.keys(m.ret || {}).length > 0, m.day]), str: (c.A.sm || []).filter((m) => m.type === 'trade' && m.ai && !m.sw).map((m) => [m.ga.map(code), m.gb.map(code), Object.keys(m.ret || {}).length > 0, m.d]) }; }); })()"""
 
 def play(team, seasons, inj, app):
@@ -74,9 +74,9 @@ def show(runs):
     print(f"{'Contracts on NHL rosters':52}{'NHL now':>9}{'opening':>9}{'early':>9}{'late':>9}")
     for k in bk: print(f"{k:52}{bk[k]:9.1f}{av(F, k):9.1f}{av(E, k):9.1f}{av(L, k):9.1f}")
     # deals: the real ones that started in 2026-27 (signed since the summer of 2025), against each summer of the game with the extensions signed during the season before
-    R = [[c["aav"], c["years"], pl[i]["age"] - .24, "stay", "UFA" if pl[i]["age"] >= 27.3 else "RFA"] for i, c in C.items() if i in pl and c.get("aav") and not c.get("elc") and c.get("start") == 2026 and str(c.get("signed") or "") >= "2025-03" and pl[i]["status"] in ("roster", "other")]
-    G = [[x[:6] for x in b["sum"]["deals"] if x[6] and True] for r in runs for b in r]; X = [b["sum"]["exts"] for r in runs for b in r]; cap = [b["sum"]["cap"] for r in runs for b in r]
-    allg = [deals([x[:3] + ["stay"] + x[4:5] for x in q + e], c) for q, e, c in zip(G, X, cap)]; rr = deals(R, 104.0); gd = [deals([x[:5] for x in q], c) for q, c in zip(G, cap)]
+    R = [[c["aav"], c["years"], pl[i]["age"] - .24, "stay", "UFA" if pl[i]["age"] >= 27.3 else "RFA", (pl[i].get("cgp") or 0) - (pl[i].get("gp") or 0)] for i, c in C.items() if i in pl and c.get("aav") and not c.get("elc") and c.get("start") == 2026 and str(c.get("signed") or "") >= "2025-03" and pl[i]["status"] in ("roster", "other")]
+    G = [[x[:5] + [x[8] if len(x) > 8 else None] for x in b["sum"]["deals"] if x[6]] for r in runs for b in r]; X = [b["sum"]["exts"] for r in runs for b in r]; cap = [b["sum"]["cap"] for r in runs for b in r]
+    allg = [deals([x[:3] + ["stay"] + x[4:6] for x in q + e], c) for q, e, c in zip(G, X, cap)]; rr = deals(R, 104.0); gd = [deals(q, c) for q, c in zip(G, cap)]
     print(f"\n{'Deals for one season (new and re-signed together)':52}{'NHL 26-27':>9}{'game':>9}")
     for k in rr: print(f"{k.replace(', stayed', ''):52}{rr[k]:9.1f}{av(allg, k):9.1f}")
     print(f"\n{'The game, by where he signed':52}{'game':>9}"); [print(f"{k:52}{av(gd, k):9.1f}") for k in gd[0]]
