@@ -16,7 +16,7 @@ PICK = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const W = c.W, y1 = 
   return out; }); })()"""
 SEE = r"""() => { const app = document.getElementById('app'), t = app.innerText; const b = [...app.querySelectorAll('button, a.btn, a.more, a.linkbtn')].filter((x) => x.offsetParent && !/watch list|Compare|Back|Show|Hide|sort/i.test(x.innerText)).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter((x) => x);
   const h = app.querySelector('h1'), cut = t.indexOf('Projection'); return [b, t.slice(0, cut > 0 ? cut : 1500).replace(/\s+/g, ' ')]; }"""
-WHY = re.compile(r"(no trades, signings or contracts until|isn.t on the free-agent market|when free agency opens|isn't looking for an NHL deal|nobody can sign him until|he's signed with)", re.I)
+WHY = re.compile(r"(retiring|no trades, signings or contracts until|isn.t on the free-agent market|when free agency opens|isn't looking for an NHL deal|nobody can sign him until|he's signed with)", re.I)
 def offers(g, phase):
     """sign or bid on a man from his own page: a free agent during the season; a free agent and another team's RFA on July 1"""
     if phase == "season":

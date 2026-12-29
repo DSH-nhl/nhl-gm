@@ -371,3 +371,18 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .todo h3 { margin: 10px 0 4px; }
 .todo .alist { margin-bottom: 0; }
 .todo li.hot::marker { color: #cf2f30; }
+
+/* the trade builder in your game */
+.tside { min-width: 0; }
+.tside .chip { flex-wrap: wrap; }
+.tside .chip > span:first-child { flex: 1 1 0; min-width: 0; }
+.tside .chip > .retsel, .tside .chip > .krule { order: 3; flex: 1 0 100%; margin: 0 0 2px; }
+.chip .linkbtn { font-size: 13px; line-height: 1.3; border: 1px solid var(--line); color: var(--accent-ink); min-height: 0; padding: 3px 9px; }
+.ideas { margin-top: 12px; }
+.ideas b { display: block; margin-bottom: 2px; }
+.ideas .muted, #third .muted { font-weight: 400; }
+#verdict > .keep { margin-top: 12px; }
+#third summary { cursor: pointer; }
+.starb { font: inherit; font-size: 20px; line-height: 1; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; padding: 4px 6px; min-width: 34px; min-height: 34px; vertical-align: middle; }
+.starb[aria-pressed="true"] { color: #d99a00; }
+.faname .starb { margin: 0 0 0 -8px; }
