@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-28T14:34Z",
+ "generated_utc": "2026-12-29T00:24Z",
  "passed": 17,
  "failed": 0,
  "checks": [
@@ -7,13 +7,13 @@
    "check": "players.json updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "3.4 hours old"
+   "detail": "1.4 hours old"
   },
   {
    "check": "standings updated in the last 26 hours",
    "ok": true,
    "hard": true,
-   "detail": "3.4 hours old"
+   "detail": "1.5 hours old"
   },
   {
    "check": "Standings match the NHL (within one game)",
@@ -43,7 +43,7 @@
    "check": "League faceoffs and shootouts balance (every win is someone's loss)",
    "ok": true,
    "hard": true,
-   "detail": "35227 won of 70454 taken by all teams, estimated goals net -0.01, shootouts 48 won / 48 lost"
+   "detail": "35280 won of 70560 taken by all teams, estimated goals net -0.01, shootouts 48 won / 48 lost"
   },
   {
    "check": "Rosters match the NHL",
@@ -91,7 +91,7 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 724, verified: 58, estimate: 14, none: 7, article: 2, release: 1"
+   "detail": "capsheet: 722, verified: 58, estimate: 14, none: 8, article: 3, release: 1"
   },
   {
    "check": "Contract dates follow the CBA",
@@ -107,16 +107,6 @@
   }
  ],
  "contracts_to_check": [
-  {
-   "id": 8486136,
-   "name": "Joshua Kotai",
-   "team": "NYI",
-   "value": 1.97,
-   "aav": null,
-   "est": false,
-   "src": null,
-   "exp": null
-  },
   {
    "id": 8482947,
    "name": "Zakhar Bardakov",
@@ -316,6 +306,16 @@
    "est": false,
    "src": "release",
    "exp": 2028
+  },
+  {
+   "id": 8483478,
+   "name": "Rieger Lorenz",
+   "team": "MIN",
+   "value": 0.62,
+   "aav": null,
+   "est": false,
+   "src": null,
+   "exp": null
   },
   {
    "id": 8481569,
