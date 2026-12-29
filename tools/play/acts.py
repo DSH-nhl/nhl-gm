@@ -10,6 +10,7 @@ PICK = r"""(() => { const c = HC; return ctxOf(c.A)(() => { const W = c.W, y1 = 
   l.forEach((p) => { const a = tm(p), me = a === c.t, sg = W.signed[p.id], on = onTeam(W, p), farm = on && isFarm(W, p), ex = p.exp === y1 && !p.ext && !sg, h = c.phase === 'season' && hurtNow(c, p);
     if (me) { if (h) return put('mine, hurt', p); if (sg) return put('mine, signed this season', p); if (farm) return put(p.elc ? 'mine, minors, entry-level' : 'mine, minors', p); if (on) return put(p.elc ? (ex ? 'mine, entry-level, last year' : 'mine, entry-level') : ex ? (isUfa(p) ? 'mine, pending UFA' : 'mine, pending RFA') : p.exp === y1 + 1 ? 'mine, one more year' : 'mine, years left', p); return put('mine, prospect ' + (p.aav != null ? 'signed' : 'not signed'), p); }
     if (!a || !team(a)) return put('nobody\'s, free agent', p);
+    if (S && S.free && S.free.has(p.id)) return put('let go by his team, free to sign', p);
     if (p.status === 'prospect') return put('theirs, prospect', p); if (sg) return put('theirs, signed this season', p);
     put(ex ? (isUfa(p) ? 'theirs, pending UFA' : 'theirs, pending RFA') : 'theirs, years left', p); });
   if (S && !S.draft.clock) { S.draft.forEach((x) => put(x.team === c.t ? 'my draftee' : 'their draftee', x.p)); S.udfa.forEach((p) => put('undrafted signing ' + (p.team === c.t ? 'mine' : 'theirs'), p)); }

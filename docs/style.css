@@ -449,3 +449,6 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .bkbox .btn { text-decoration: none; }
 @media (max-width: 640px) { .stats.career .sticky1 { min-width: 86px; } .stats.career th, .stats.career td { padding-left: 6px; padding-right: 6px; } }
 @media (max-width: 640px) { .stats.pl .sticky1 { min-width: 156px; max-width: 164px; } }
+.mq { border-top: 1px solid var(--line); } .mq > summary { cursor: pointer; padding: 10px 0; color: var(--accent-ink); font-size: 14.5px; list-style: none; } .mq > summary::-webkit-details-marker { display: none; } .mq > summary::before { content: "▸ "; color: var(--ink-2); font-size: 13px; } .mq[open] > summary::before { content: "▾ "; } .mq > p { margin: 0 0 12px; }
+.method .fold > h3 { margin: 18px 0 6px; } .method .fold { max-width: 78ch; }
+.plist.all { max-height: none; overflow: visible; }
