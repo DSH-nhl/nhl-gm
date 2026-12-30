@@ -453,3 +453,13 @@ table.cmp td.cmpbest { background: color-mix(in srgb, var(--s2) 14%, var(--surfa
 .method .fold > h3 { margin: 18px 0 6px; } .method .fold { max-width: 78ch; }
 .plist.all { max-height: none; overflow: visible; }
 #tbar { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: inherit; font-size: 14.5px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 4px 18px rgba(0,0,0,.18); cursor: pointer; } #tbar[hidden] { display: none; } #tbar > span:first-child { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } #tbar > span:last-child { color: var(--accent-ink); }
+
+/* playoffs: the two teams side by side, and the Cup */
+.tape { width: 100%; max-width: 420px; margin: 6px 0 4px; }
+.tape th:first-child, .tape td:first-child { text-align: right; width: 34%; }
+.tape td:last-child, .tape th:last-child { width: 34%; }
+.tape td { padding: 5px 6px; }
+.champ { border: 2px solid #c9a227; background: color-mix(in srgb, #c9a227 9%, var(--surface)); }
+.champ h2 { font-size: 24px; }
+.why { margin: 2px 0 0; font-size: 13px; }
+.why > summary { color: var(--accent-ink); cursor: pointer; padding: 3px 0; }

@@ -131,6 +131,12 @@ class GM:
     def dump(self, all=False): return json.loads(self.js("(a) => G.dump(a)", all))
 
     # --- things a GM does at a stop, through the page's own buttons (each returns what it did, or "")
+    def shut_down(self):
+        """ends a hurt man's season (from his page), when one is on long-term injured reserve"""
+        id = self.T("(() => { const c = HC; if (!c || typeof shutOk !== 'function') return 0; return ctxOf(c.A)(() => { const l = PL.players.filter((p) => shutOk(c, p)); return l.length ? l[0].id : 0; }); })()")
+        if not id: return ""
+        self.go(f"#/gm/p/{id}"); r = self.js("(id) => { G.twice(`[data-shut='${id}']`); return G.boxes().join(' '); }", id); self.page.wait_for_timeout(5); return "shut down: " + r
+
     def take_offer(self, n=0):
         self.go("#/gm/trades"); r = self.js("(n) => { const l = G.$$('[data-offer][data-act=yes]'); const b = l[n % Math.max(1, l.length)]; if (!b) return ''; G.click(b); return 'took an offer'; }", n)
         self.page.wait_for_timeout(5); return r and r + ": " + "; ".join(self.js("() => G.boxes()"))

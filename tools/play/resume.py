@@ -23,6 +23,7 @@ def acts(g, i, rnd):
     if i in (3, 8, 13): out.append(g.extend(i))
     if i % 5 == 3: out.append(g.callup(i))
     if i % 2 == 0: out.append(g.back_in())
+    if i % 6 == 4: out.append(g.shut_down())
     return [x for x in out if x]
 
 def run(app, patch, reload):
