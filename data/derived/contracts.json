@@ -1,9 +1,9 @@
 {
-"generated_utc": "2026-12-24T20:09Z",
+"generated_utc": "2026-12-30T10:13Z",
 "parser": 2,
 "source": "English Wikipedia player and team-season articles (CC BY-SA 4.0), linked via Wikidata P3522; cap hits from the team announcements those articles cite",
-"players_wanted": 1552,
-"with_article": 1141,
+"players_wanted": 1556,
+"with_article": 1147,
 "contracts": {
 "8470613": {
 "aav": null,
@@ -5409,6 +5409,17 @@
 "src": "article",
 "url": "https://www.nhl.com/utah/news/utah-hockey-club-signs-forward-sean-durzi-to-four-year-contract"
 },
+"8480441": {
+"aav": null,
+"years": 1,
+"start": 2026,
+"end": 2026,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Trey Fix-Wolansky",
+"text": "After a lone season within the Rangers organization, Fix-Wolansky left to sign as a free agent to a one-year, two-way contract with the Vancouver Canucks for the 2026\u201327 season on July 1, 2026.",
+"src": "article"
+},
 "8480448": {
 "aav": 1.7,
 "years": 4,
@@ -5715,6 +5726,17 @@
 "text": "UTA 2026 signings table",
 "src": "release",
 "url": "https://www.nhl.com/devils/news/devils-tender-offer-sheet-to-hayton-release-7-1-26"
+},
+"8480851": {
+"aav": null,
+"years": 1,
+"start": 2026,
+"end": 2026,
+"elc": false,
+"signed": "2026-07",
+"wiki": "Akil Thomas",
+"text": "After a half season within the Blues organization, Thomas left to sign as a free agent to a one-year, two-way contract with the Vancouver Canucks for the 2026\u201327 season on July 1, 2026.",
+"src": "article"
 },
 "8480853": {
 "aav": null,
@@ -7725,6 +7747,18 @@
 "text": "On July 1, 2026, Kessel was signed as a free agent to a one-year, $850,000 contract with the New York Islanders after not receiving a qualifying offer from the Blues.",
 "src": "article"
 },
+"8482518": {
+"aav": 0.975,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": true,
+"signed": "2025-03",
+"wiki": "Lucas Mercuri",
+"text": "The Lightning signed Mercuri to a two-year entry level contract after completing the deal.",
+"src": "elc-max",
+"url": "https://www.nhl.com/lightning/news/lighting-acquire-f-lucas-mercuri-from-carolina-hurricanes"
+},
 "8482525": {
 "aav": 0.85,
 "years": 1,
@@ -8377,6 +8411,17 @@
 "text": "On 12 December 2025, he signed a four-year extension with the Hurricanes.",
 "src": "article"
 },
+"8482922": {
+"aav": 0.975,
+"years": 2,
+"start": 2025,
+"end": 2026,
+"elc": true,
+"signed": "2025-06",
+"wiki": "Kirill Kirsanov",
+"text": "After two seasons with Torpedo and having concluded his contract, Kirsanov was signed to a two-year, entry-level contract with draft club, the Los Angeles Kings of the NHL on 2 June 2025.",
+"src": "elc-max"
+},
 "8482929": {
 "aav": 0.8,
 "years": 2,
@@ -8749,6 +8794,17 @@
 "text": "Following media reports of contentious negotiations, it was announced that he and the team had agreed to an eight-year, $70.8 million deal in the early stages of the 2025\u201326 campaign on October 13.",
 "src": "release",
 "url": "https://www.nhl.com/canadiens/news/eight-year-contract-extension-for-lane-hutson-oct-13-2025"
+},
+"8483459": {
+"aav": 0.975,
+"years": 2,
+"start": 2026,
+"end": 2027,
+"elc": true,
+"signed": "2026-04",
+"wiki": "Dylan James (ice hockey)",
+"text": "James signed a two-year, entry-level contract with the Detroit Red Wings.",
+"src": "elc-max"
 },
 "8483460": {
 "aav": 1.5,
@@ -9494,6 +9550,17 @@
 "text": "TOR 2025 signings table",
 "src": "release",
 "url": "https://www.nhl.com/mapleleafs/news/maple-leafs-sign-goaltender-dennis-hildeby"
+},
+"8483711": {
+"aav": 0.95,
+"years": 3,
+"start": 2024,
+"end": 2026,
+"elc": true,
+"signed": "2023-07",
+"wiki": "Domenic DiVincentiis",
+"text": "On July 5, 2023, DiVincentiis signed a three-year entry-level contract with the Winnipeg Jets.",
+"src": "elc-max"
 },
 "8483712": {
 "aav": 0.975,
@@ -10746,7 +10813,7 @@
 "elc": true,
 "signed": "2025-06",
 "wiki": "Alfons Freij",
-"text": "He was later signed to a three-year, entry-level contract with draft club, the Winnipeg Jets of the NHL, however would continue on loan with Timr\u00e5 IK on June 15, 2025.",
+"text": "He was later signed to a three-year, entry-level contract with draft club, the Winnipeg Jets of the NHL, however would continue on loan with Timr\u00e5 IK on 15 June 2025.",
 "src": "elc-max",
 "url": "https://www.nhl.com/jets/news/jets-sign-freij-to-a-three-year-entry-level-contract"
 },
