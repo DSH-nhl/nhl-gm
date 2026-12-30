@@ -47,6 +47,10 @@ def same_rule():
     find = lambda s: re.search(r"const RV_NOW = \d+;", s); a, b = find(pathlib.Path(before).read_text()), find((DOCS / "app.js").read_text())
     return [(b.group(0), a.group(0))] if a and b and a.group(0) != b.group(0) else []
 
+NEW = {"fl", "lfx", "hpo"}      # kept with the game since Dec 30 (rule 44's build), for the pages only: an older build doesn't write them
+def strip(o):
+    return {k: strip(v) for k, v in o.items() if k not in NEW} if isinstance(o, dict) else [strip(x) for x in o] if isinstance(o, list) else o
+
 def on(app, src, stage):
     """open the save on a build and play on; the states along the way"""
     d = tempfile.mkdtemp(prefix="gm"); shutil.rmtree(d); shutil.copytree(src, d); out, t = [], 0
@@ -72,7 +76,7 @@ for st in STAGES:
     note = ""
     for (n, x), (m, y) in zip(a, b):
         if "STUCK" in n and "STUCK" not in m: note = f"  (the older build couldn't play on at {n}; this one can, compared up to there)"; a = b = []; break
-        r = diff(x, y)
+        r = diff(strip(x), strip(y))
         if r: bad = [n] + r[:6]; break
     same = not bad and len(a) == len(b); allok &= same and not eb
     print(f"{st:9} {'SAME' if same else 'DIFFERENT'}{note}  {na}/{nb} states, slowest play {ta:.2f} -> {tb:.2f} s", *(["\n     "] + bad if bad else []), *(["\n   errors before:", ea] if ea else []), *(["\n   errors now:", eb] if eb else []), flush=True)
