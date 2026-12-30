@@ -13,7 +13,7 @@ DOCS = ROOT / "docs"
 ORIGIN = "http://gm.test/"
 
 INIT = """(() => { let a = %d; Math.random = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  let n = 0; Date.now = () => 1798500000000 + (n += 1); window.__seed = (x) => { a = x; n = x * 1000; }; window.__err = []; window.addEventListener("error", (e) => window.__err.push(String(e.message)));
+  let n = 0; Date.now = () => 1798500000000 + (n += 1); window.__seed = (x) => { a = x; n = x * 1000; }; window.__err = []; window.addEventListener("error", (e) => window.__err.push(String(e.message) + ((e.error && e.error.stack) ? " " + e.error.stack.split("\\n").slice(1, 6).join(" ").replace(/http:\\/\\/gm\\.test\\//g, "") : "")));
   const ce = console.error; console.error = (...x) => { window.__err.push(x.map((y) => (y && y.stack) || String(y)).join(" ").slice(0, 600)); ce(...x); }; })()"""
 
 # runs inside the page: window.__T(code) evaluates code inside the site's own script, so it can see everything
