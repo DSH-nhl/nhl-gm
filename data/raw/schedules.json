@@ -16980,11 +16980,11 @@
     "id": 2026020637,
     "date": "2026-12-30",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NYI",
     "away": "WSH",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 2,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -30538,11 +30538,11 @@
     "id": 2026020637,
     "date": "2026-12-30",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NYI",
     "away": "WSH",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 2,
+    "away_score": 1,
     "last_period": null
    },
    {
