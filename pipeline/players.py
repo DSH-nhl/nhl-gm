@@ -1392,6 +1392,18 @@ def main():
         elif recent_nhl or recent_pick:
             owner[pid] = (pl["team"], "other")           # minors, injured reserve
 
+    # and everyone else the NHL lists as active with a team, if he plays over here: signed for the minors, on neither list, and
+    # without a recent NHL game (Dec 31, 2026: about a hundred men had no page). "minors": as season_start.py found them.
+    n0 = len(owner)
+    for t, d in rosters.items():
+        for pid in d.get("minors", []):
+            owner.setdefault(pid, (t, "other"))
+        for pid in d.get("others", []):
+            pl = players.get(str(pid))
+            if pid not in owner and pl and any(x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in pl["seasons"]):
+                owner[pid] = (t, "other")
+    print("in the minors, on no list:", len(owner) - n0)
+
     # unsigned free agents (checked against Wikipedia for retirements and
     # deals overseas by the weekly contracts job)
     ovf = ROOT / "data" / "contract_overrides.json"
@@ -1406,7 +1418,7 @@ def main():
     from contracts import fa_candidates
     for pid in fa_candidates(players, set(owner), nhl_teams):
         info = fa_info.get(str(pid))
-        if info and not info.get("retired") and not info.get("abroad") and str(pid) not in RETIRED:
+        if info is not None and not info.get("retired") and not info.get("abroad") and str(pid) not in RETIRED:
             owner[pid] = ("", "fa")
 
     trades_file = ROOT / "data" / "trades.json"
@@ -1583,7 +1595,7 @@ def main():
                         "toi": round(st["toi"] / gp, 1) if gp else None,
                         "cg": car["goals"], "ca": car["assists"], "cp": car["points"], "csog": car["shots"]})
             rec.update(skater_extras(X["skaters"].get(str(pid))))
-        if (status == "prospect" or gp < 10) and age_now < 27:
+        if (status == "prospect" or gp < 10) and (age_now < 27 or status == "other"):
             try:
                 ml = minor_line(p)
             except Exception:

@@ -5,7 +5,8 @@ Runs in GitHub Actions (these hosts need no key). Writes to data/raw/history/:
   draft.json        every NHL draft pick 2000 to the latest draft
   players.json.gz   one trimmed record per player: bio, draft details and
                     year-by-year stats in every league (NHL rows keep all fields)
-  rosters.json      each team's current roster and prospect list
+  rosters.json      each team's current roster and prospect list, and "others":
+                    everyone else the NHL lists as active with that team
 
 Usage: python pipeline/fetch_history.py [--active-only]
   --active-only refreshes just the players on current rosters and prospect
@@ -24,6 +25,7 @@ import urllib.request
 WEB = "https://api-web.nhle.com/v1"
 STATS = "https://api.nhle.com/stats/rest/en"
 RECORDS = "https://records.nhl.com/site/api"
+SEARCH = "https://search.d3.nhle.com/api/v1/search/player"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "raw" / "history"
 OUT.mkdir(parents=True, exist_ok=True)
 UA = {"User-Agent": "nhl-gm fan project (github.com/DSH-nhl/nhl-gm)"}
@@ -150,11 +152,39 @@ def rosters_and_prospects(teams):
     return res
 
 
+def add_others(rosters):
+    """Every other man the NHL lists as active with a team.
+
+    A roster holds the men on the NHL club and the prospects page a team's own draft picks and signings for a few years; a
+    man signed to play in the minors who hasn't been in the NHL lately is on neither (Alex Gagne, Colorado; David, Dec 31,
+    2026). NHL.com's player search knows them all. If it can't be read, the last list stands."""
+    have = {i for t in rosters.values() for i in t["roster"] + t["prospects"]}
+    try:
+        rows = get(f"{SEARCH}?culture=en-us&limit=10000&q=%2A&active=true") or []
+    except Exception as e:  # noqa: BLE001
+        print("player search failed:", e)
+        rows = []
+    if len(rows) > 1000:
+        for t in rosters.values():
+            t["others"] = []
+        for x in rows:
+            pid = int(x["playerId"])
+            if x.get("teamAbbrev") in rosters and pid not in have:
+                rosters[x["teamAbbrev"]]["others"].append(pid)
+    else:
+        f = OUT / "rosters.json"
+        old = json.loads(f.read_text())["teams"] if f.exists() else {}
+        for a, t in rosters.items():
+            t["others"] = [i for i in old.get(a, {}).get("others", []) if i not in have]
+    print("active with a team, on neither list:", sum(len(t["others"]) for t in rosters.values()))
+
+
 def main():
     active_only = "--active-only" in sys.argv
     season, teams = current_season()
     print("current season", season)
     rosters = rosters_and_prospects(teams)
+    add_others(rosters)
     (OUT / "rosters.json").write_text(json.dumps({"season": season, "teams": rosters}))
     pfile = OUT / "players.json.gz"
 
@@ -163,7 +193,7 @@ def main():
         # have played this season, plus this season's team totals. Written as
         # small overlay files that are not committed (see .gitignore); the
         # full history file is refreshed monthly.
-        ids = {i for t in rosters.values() for i in t["roster"] + t["prospects"]}
+        ids = {i for t in rosters.values() for i in t["roster"] + t["prospects"] + t["others"]}
         for r in stats_all("skater/summary", season) + stats_all("goalie/summary", season):
             ids.add(r["playerId"])
         print("refreshing", len(ids), "active players")
@@ -200,7 +230,7 @@ def main():
             if r.get("playerId"):
                 ids.add(r["playerId"])
         for t in rosters.values():
-            ids.update(t["roster"] + t["prospects"])
+            ids.update(t["roster"] + t["prospects"] + t["others"])
         print("draft picks", len(draft), "| players to fetch", len(ids), flush=True)
         players = fetch_players(sorted(ids))
 

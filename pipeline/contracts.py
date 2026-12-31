@@ -780,7 +780,7 @@ def main():
     if act.exists():
         players.update(json.loads(gzip.decompress(act.read_bytes())))
     rosters = json.loads((HIST / "rosters.json").read_text())["teams"]
-    want = {i for t in rosters.values() for i in t["roster"] + t["prospects"]}
+    want = {i for t in rosters.values() for i in t["roster"] + t["prospects"] + t.get("others", [])}
     for k, p in players.items():
         if p.get("team") in rosters and p.get("active") and any(
                 s["league"] == "NHL" and s["season"] >= 20252026 for s in p["seasons"]):
