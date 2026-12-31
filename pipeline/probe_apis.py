@@ -103,6 +103,24 @@ def main():
         get("https://search.d3.nhle.com/api/v1/search/player?culture=en-us&limit=5&q=dupont&active=true", cap=2500)
         get("https://api-web.nhle.com/v1/draft/rankings/2027/1", cap=1500)
         get("https://api-web.nhle.com/v1/draft/rankings/2026/1", cap=600)
+    if "active" in groups:
+        # every man the NHL calls active, and which of them the site has no page for
+        import gzip
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parent.parent
+        known = {str(p["id"]) for p in json.loads((root / "docs/data/players.json").read_text())["players"]}
+        hist = set(json.loads(gzip.decompress((root / "data/raw/history/players.json.gz").read_bytes())))
+        for q in ("*", "%2A"):
+            u = f"https://search.d3.nhle.com/api/v1/search/player?culture=en-us&limit=10000&q={q}&active=true"
+            get(u, cap=900)
+        with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as r:
+            rows = json.load(r)
+        print("active:", len(rows), "| with a team:", sum(bool(x.get("teamAbbrev")) for x in rows))
+        miss = [x for x in rows if str(x["playerId"]) not in known]
+        print("no page on the site:", len(miss), "| not in the history file either:", sum(str(x["playerId"]) not in hist for x in miss))
+        for x in miss:
+            if x.get("teamAbbrev") or str(x["playerId"]) not in hist:
+                print("|".join(str(x.get(k)) for k in ("playerId", "name", "positionCode", "teamAbbrev", "lastTeamAbbrev", "lastSeasonId")), "" if str(x["playerId"]) in hist else "NEW")
     if "stats" in groups:
         # which fields each stats report returns, and how many rows this season has
         base = "https://api.nhle.com/stats/rest/en"
