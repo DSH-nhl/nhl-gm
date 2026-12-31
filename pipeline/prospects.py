@@ -135,9 +135,21 @@ def fit(rows, ridge=1e-4):
     return models
 
 
+PEAK = 26
+
+
 def predict(models, grp, age, lp, lgrp, ppg, nhl):
+    """K_MAX seasons after the base season. For a prospect of 22 or older the path never rises from the season he turns 26:
+    the fits stop at six seasons after a draft, and past that their age terms had a 26-year-old with 2 points in 25 AHL
+    games becoming a regular at 32. Held out by draft year (Dec 31, 2026): the error for forwards 24 and older falls 9%, 45%
+    for the low scorers among them, whose ten-years-out projections averaged 0.3 against 0.0. Under 22 the fits are right on
+    average as they are, and capping them would take 5-10% off defencemen's late years."""
     X = design([age], [lp], [lgrp], [ppg], [nhl])
-    return np.clip(X @ models[grp].T, 0, None)[0]          # K_MAX seasons after the base season
+    v = np.clip(X @ models[grp].T, 0, None)[0]
+    for k in range(1, len(v)):
+        if age >= 22 and age + k + 1 > PEAK:
+            v[k] = min(v[k], v[k - 1])
+    return v
 
 
 # ---------------------------------------------------------------------------
