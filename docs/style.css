@@ -121,7 +121,7 @@ select.search { padding-right: 28px; }
 .picker { border-top: 1px solid var(--line); padding-top: 10px; }
 .picker .search { width: 100%; }
 .plist { max-height: 340px; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; }
-.pitem { font: inherit; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); padding: 8px 4px; cursor: pointer; min-height: 44px; }
+.pitem { flex: none; font: inherit; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); padding: 8px 4px; cursor: pointer; min-height: 44px; }
 .pitem:hover { background: color-mix(in srgb, var(--s1) 7%, var(--surface)); }
 .linkbtn, .chipbtn { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-ink); border-radius: 999px; padding: 4px 10px; cursor: pointer; margin: 2px 0; }
 .linkbtn { border-radius: 8px; }
@@ -265,7 +265,7 @@ tr.me td, li.me, .bt.me { background: color-mix(in srgb, var(--s2) 14%, var(--su
 .mvd > .mv { padding-left: 14px; } .mvd > summary.mv { padding-left: 0; }
 .nmbtn { font: inherit; font-weight: 650; color: var(--accent-ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; }
 .dxr td { background: color-mix(in srgb, var(--s1) 5%, var(--surface)); white-space: normal; } .dxb { max-width: min(560px, 82vw); padding: 4px 0 8px; } .nrow.p5.dx { grid-template-columns: 70px 1fr 40px; font-size: 13px; padding: 2px 0; }
-.controls.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; } .controls.two .search { min-width: 0; width: 100%; }
+.controls.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; } .controls.two .search { min-width: 0; width: 100%; } @media (max-width: 480px) { .controls.two.wide1 { grid-template-columns: 1fr; } }
 input.search.wide { width: 100%; max-width: 520px; box-sizing: border-box; margin-bottom: 10px; }
 table.hist .sticky1 { min-width: 66px; }
 @media (max-width: 640px) { table.hist td:nth-child(5) { white-space: normal; min-width: 84px; } }

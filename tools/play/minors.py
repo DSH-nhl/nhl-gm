@@ -19,6 +19,7 @@ Q = r"""(() => { const c = HC, A = c.A, H = A.ahl; if (!H) return null; return c
       Object.entries(men).forEach(([a, l]) => { const k = T.indexOf(a); if (k < 0) return; const gp = ahlGp(H.t, k); l.forEach((p) => { const b = ahlBox(A, p.id); if (!b) { if (c.phase === 'season') bad.push(p.name + ' has no box'); return; } if (b.d !== H.d) bad.push(p.name + ' last seen ' + b.d + ', not ' + H.d); if (b.t[0] > 80) bad.push(p.name + ' ' + b.t[0] + ' games'); }); });
       return { bad: bad.slice(0, 4), line, n: Object.keys(o).length, size: H.ox.length, up: c.phase === 'season' && c.pos ? risers(c, () => true).length : 0 }; })(),
     ms: (() => { const l = msReport(c), bad = []; l.forEach((x) => { if (!(x.k2 >= 0.29 && x.k2 <= 3.01) || !Number.isFinite(x.v2) || !(x.like >= 0)) bad.push(x.p.name + ' ' + [x.k2, x.v2, x.like].join(' ')); if ((c.W.teamOf[x.p.id] || x.p.team) !== c.t) bad.push(x.p.name + ' is not yours'); if (x.cat === 'real' && x.k2 < 1.09) bad.push(x.p.name + ' real at ' + x.k2); }); const on = msrOn(c), kept = (c.g.mr || {})[YR()], past = Object.values(c.g.mr || {}).flat().filter((v) => v.length > 7); if (on && l.some((x) => x.cat !== 'same') && !kept) bad.push('report not kept'); return { on, n: l.length, bad: bad.slice(0, 3), past: past.length, right: past.filter((v) => msHit(v) > 0).length }; })(),
+    vets: c.phase === 'season' || c.phase === 'playoffs' ? vetRows(c).map((x) => [x.p.id, x.p.name, x.p.age, x.o.next, x.o.reg, x.cat, vetSay(c, x), !!inMinors(c, x.p, c.t)]) : [],
     hand: A.mln || null, L: S.L, fitids: S.fit.map((p) => p.id), won: H.me.length, gfm: H.me.reduce((a, x) => a + x[3], 0) }; }); })()"""
 bad = []; n = dict(stops=0, pages=0, looks=0, size=0)
 def note(*x): bad.append(" ".join(map(str, x))); print("  !!", *x, flush=True)
@@ -43,6 +44,9 @@ def look(g, last):
     if q["bx"] and sum(b[3] for b in q["bx"] if len(b) == 9) > q["gfm"]: note(w, "more goals than the team")
     n["hot"] = n.get("hot", 0) + len(q["hot"])
     for b in q["ms"]["bad"]: note(w, "midseason report:", b)
+    for v in q["vets"]:
+        n["vets"] = n.get("vets", 0) + 1; n["v_" + v[5]] = n.get("v_" + v[5], 0) + 1
+        if v[2] < 25 or not v[7] or not (0 < (v[3] or 0) < 0.8) or not (0 < (v[4] or 0) < 0.8) or "undefined" in v[6] or "NaN" in v[6]: note(w, "the coach on", v)
     n["report"] = max(n.get("report", 0), q["ms"]["n"]); n["calls"], n["right"] = q["ms"]["past"], q["ms"]["right"]
     if q["ox"]:
         for b in q["ox"]["bad"]: note(w, "other teams:", b)

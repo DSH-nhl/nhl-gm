@@ -31,8 +31,9 @@ with GM(d, app=app) as g:
     if not mine: print("no picks: try another team"); sys.exit()
     g.go("#/gm/team/future"); g.js("() => { const b = G.$('[data-gv=\"elc:1\"]'); return b ? G.click(b) : 0; }"); t = g.page.inner_text("#elc")
     check(all(n in t for i, n, no, r in mine), "every draftee is under Your prospects"); check(g.js("(id) => !!G.$(`#elc [data-elc='${id}'][data-v='1']`)", mine[0][0]), "and can be put on the team there")
-    g.home(); check(g.js("(id) => !!G.$(`#draft [data-elc='${id}'][data-v='1']`)", mine[0][0]), "and under your picks on Home")
-    g.go("#/gm/draft"); check(g.js("(id) => !!G.$(`#draft [data-elc='${id}'][data-v='1']`)", mine[0][0]), "and on the Draft tab")
+    if mine[0][3] <= 2:      # later picks who'd be nowhere near the team have no buttons there
+        g.home(); check(g.js("(id) => !!G.$(`#draft [data-elc='${id}'][data-v='1']`)", mine[0][0]), "and under your picks on Home")
+        g.go("#/gm/draft"); check(g.js("(id) => !!G.$(`#draft [data-elc='${id}'][data-v='1']`)", mine[0][0]), "and on the Draft tab")
     g.home(); check("Still to do" in g.page.inner_text("#stage"), "Home lists what's still to do")
     g.go(f"#/gm/p/{mine[0][0]}"); check(g.js("(id) => !!G.$(`[data-elc='${id}'][data-v='1']`)", mine[0][0]), "and on his own page")
     g.js("(id) => G.click(G.$(`[data-elc='${id}'][data-v='1']`))", mine[0][0]); g.page.wait_for_timeout(60); t = g.page.inner_text("#app"); check("On your team for" in t, "signed from his page: it says he's on the team"); check(g.js("(id) => !!G.$(`[data-elc='${id}'][data-v='2']`)", mine[0][0]), "with a way back")
@@ -41,6 +42,10 @@ with GM(d, app=app) as g:
     nxt = g.T(S % "return PL.players.filter((p) => sumExtOk(c, S, p, 1)).map((p) => [p.id, p.name]);"); print("  deals ending next summer:", len(nxt))
     if nxt:
         g.home(); check("from July 1" in (g.page.inner_text("#sext") if g.page.query_selector("#sext") else ""), "June: Home says when they can be extended"); g.go(f"#/gm/p/{nxt[0][0]}"); check("from July 1" in g.page.inner_text("#app"), "and so does his page")
+    g.home(); low = g.js("() => { const b = G.$('[data-coach]'); return b ? b.dataset.coach : ''; }")      # depth men: what the AHL coach would do, in one go
+    if low:
+        k, l = [[int(i) for i in x.split(".") if i] for x in low.split("~")]; g.home(); g.js("() => G.twice('[data-coach]')"); g.js("() => G.boxes()"); r = g.T("HC.A.resign"); dl = g.T("Object.keys(HC.A.deal || {})")
+        check(all(r.get(str(i)) == "keep" and str(i) in dl for i in k) and all(r.get(str(i)) == "let" for i in l), f"the AHL coach's word on the depth players: {len(k)} signed, {len(l)} let go"); t = g.page.inner_text("#junelow"); check("undefined" not in t and "NaN" not in t, "and nothing odd in the list")
     # men who come in trades this summer (given for nothing here: it's the signing that's tested)
     got = g.T(S % """const out = {}, take = (k, l) => { for (const p of l.slice(0, 12)) { const a = S.draft.find((x) => x.p === p), b = a ? a.team : p.team; if (!addSummerTrade(c.A, { type: 'trade', a: c.t, b, ga: [], gb: ['p' + p.id], ret: {} })) { out[k] = [p.id, p.name, b]; return; } } }, by = (f) => PL.players.filter((p) => p.status === 'roster' && p.team !== c.t && !p.ext && p.aav != null && f(p)).sort((a, b) => a.aav - b.aav || b.value - a.value);
       take('pick', S.draft.filter((x) => x.team !== c.t && x.round === 2).map((x) => x.p)); take('rfa', by((p) => p.exp === S.y1 && !isUfa(p) && p.value > 3 && p.cgp > 100 && Object.values(S.T).some((x) => x.ros.some((r) => r.p === p)))); take('vet', by((p) => p.exp === S.y1 + 1 && p.value > 1)); gmSave(c.g); return out;"""); print("  traded for:", got)

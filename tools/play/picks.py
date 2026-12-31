@@ -3,7 +3,8 @@
 At every stop where trading is open: one of your picks on the block, a 1st, 2nd or 3rd asked for, what you want back or pay with
 changed now and then. Every offer has to be one both teams could make (dealCheck), at 65% or more of a first's or second's value, and
 the block page has to say what happened when nobody calls. Some are accepted.
-A man you ask for by position has to play it and fit the kind asked for; nobody may ask for an untouchable, in any offer or any deal the
+A man you ask for by position or type (a penalty killer, a sniper) has to be that and fit the kind asked for; on Find a player the
+strength filter shows only such men, and what "What would it cost?" says fits under your cap does; nobody may ask for an untouchable, in any offer or any deal the
 pages suggest.
     python3 tools/play/picks.py TEAM [seasons] [start|today] [win|bal|reb] [seed]"""
 import sys, tempfile, random, collections
@@ -12,7 +13,7 @@ team = sys.argv[1]; seasons = int(sys.argv[2]) if len(sys.argv) > 2 else 1; star
 mode = sys.argv[4] if len(sys.argv) > 4 else "reb"; rnd = random.Random(int(sys.argv[5]) if len(sys.argv) > 5 else 1)
 bad, n = [], collections.Counter()
 JUDGE = """(() => { const c = HC, box = pkBox(c); if (!box) return []; return ctxOf(c.A)(() => inTrade(c, () => { MYDIR = [c.t, c.mode]; try { return box.list.filter((o) => o.pk && o.st === 'open').map((o) => { const v = (l) => packageValue(l.map((x) => assetVal(x).bal)), k = dealCheck(c, o.from, o.get, o.give, o.ret), early = o.get.some((x) => x[0] === 'k' && +x.split('-')[1] <= 2);
-  return { pk: o.pk, id: o.id, no: k.no, room: k.room, was: k.was, ratio: early ? v(o.give) / v(o.get) : null, opt: pkOpt(c, o.pk), fit: o.pk[1] !== 'p' || ((p, kd) => !!p && plays(p, o.pk.slice(2)) && (kd !== 'kid' || p.age < 25) && (kd !== 'now' || p.status === 'roster'))(PBY[+o.get[0].slice(1)], wKind(c, o.pk.slice(1))), give: o.give.map(codeName), get: o.get.map(codeName) }; }); } finally { MYDIR = null; } })); })()"""
+  return { pk: o.pk, id: o.id, no: k.no, room: k.room, was: k.was, ratio: early ? v(o.give) / v(o.get) : null, opt: pkOpt(c, o.pk), fit: !isMan(o.pk.slice(1)) || o.pk[0] !== 'w' || ((p, kd) => !!p && (o.pk[1] === 't' ? !!typeOf(p, o.pk.slice(2)) : plays(p, o.pk.slice(2))) && (kd !== 'kid' || p.age < 25) && (kd !== 'now' || p.status === 'roster'))(PBY[+o.get[0].slice(1)], wKind(c, o.pk.slice(1))), give: o.give.map(codeName), get: o.get.map(codeName) }; }); } finally { MYDIR = null; } })); })()"""
 ASKS = """(() => { const c = HC, box = pkBox(c), u = new Set(c.g.unt || []); if (!box || !u.size) return []; return box.list.filter((o) => o.st === 'open' && (o.give.some((x) => u.has(x)) || (o.alt && o.alt.give.some((x) => u.has(x))))).map((o) => [o.id, o.give]); })()"""
 def unt(g, where):
     """nobody asks for an untouchable, and no link to a suggested deal gives one up"""
@@ -21,6 +22,17 @@ def unt(g, where):
     l = g.js("() => { const u = (JSON.parse(localStorage.getItem('nhlgm-v1') || '{}').unt) || []; return [...document.querySelectorAll('a[href*=\"gmtrade?\"]')].map((a) => a.getAttribute('href')).filter((h) => { const m = h.match(/[?&]ga=([^&]*)/); return m && m[1].split('.').some((x) => u.includes(x)); }); }")
     if l: bad.append([where, "a suggested deal gives up an untouchable", l[:3]])
 def boxes(g): return " ".join(g.js("() => G.boxes()"))
+FITS = """(() => { const c = HC; return ctxOf(c.A)(() => inTrade(c, () => { MYDIR = [c.t, c.mode]; try { return [...document.querySelectorAll('.askbox li')].map((li) => { const m = new URLSearchParams(li.querySelector('a[href*="gmtrade?"]').getAttribute('href').split('?')[1]), k = dealCheck(c, m.get('b'), (m.get('gb') || '').split('.').filter(Boolean), (m.get('ga') || '').split('.').filter(Boolean)); return { no: k.no, room: k.room, was: k.was, fits: /fits your cap/.test(li.innerText), over: /over the cap/.test(li.innerText), txt: li.innerText }; }); } finally { MYDIR = null; } })); })()"""
+def find(g, where):
+    g.go("#/gm/trades/find"); k = g.js("(z) => { const s = G.$('[data-fs=kn]'); if (!s) return ''; const o = [...s.options]; s.value = o[Math.floor(z * o.length)].value; const v = s.value; s.onchange(); return v; }", rnd.random()); n["found"] += 1
+    if k:
+        l = g.T(f"ctxOf(HC.A)(() => inTrade(HC, () => [...document.querySelectorAll('[data-ask]')].map((b) => PBY[+b.dataset.ask.slice(1)]).filter((p) => !typeOf(p, '{k}')).map((p) => p.name)))")
+        if l: bad.append([where, "not a", k, l[:3]])
+    for i in range(3):
+        g.js("(z) => { const l = G.$$('[data-ask]'); if (l.length) G.click(l[Math.floor(z * l.length)]); }", rnd.random()); g.page.wait_for_function("![...document.querySelectorAll('.askbox')].some((x) => x.innerText.includes('Calling'))")
+    for x in g.T(FITS):
+        n["costs"] += 1; n["fits"] += x["fits"]
+        if x["no"] or (x["fits"] and x["room"] < min(0, x["was"]) - 1e-3) or (x["room"] < min(0, x["was"]) - 1e-3) != x["over"]: bad.append([where, "what it would cost", x])
 def visit(g, where):
     g.go("#/gm/trades/block")
     if not g.js("() => !!document.getElementById('blksel')"): return
@@ -29,6 +41,10 @@ def visit(g, where):
         k = rnd.choice(ks[:6]); g.js("(k) => { const s = document.getElementById('blksel'); s.value = k; s.onchange(); }", k); t = boxes(g); n["on the block"] += 1
         if "is on the block" not in t: bad.append([where, "block", k, t])
     r = rnd.choice(["1", "1", "2", "3", "pC", "pL", "pR", "pD", "pRD", "pLD", "pG"])
+    if rnd.random() < 0.35:      # a type of player, from the menu
+        ty = g.js("(z) => { const s = G.$('#wtyp'); if (!s) return ''; const o = [...s.options].filter((x) => x.value); if (!o.length) return ''; s.value = o[Math.floor(z * o.length)].value; const v = s.value; s.onchange(); return v; }", rnd.random()); t = boxes(g)
+        if ty: n["types"] += 1
+        if ty and "The league knows" not in t: bad.append([where, "type", ty, t])
     if "w" + r not in on:
         g.js("(r) => G.click(G.$(`[data-wpk='${r}']`))", r); t = boxes(g); n["asked for"] += 1
         if "The league knows" not in t: bad.append([where, "want", r, t])
@@ -48,6 +64,7 @@ def visit(g, where):
         if not x: bad.append([where, "nothing said"])
         n["nobody" if x.startswith("Nobody") else "over the cap" if "over the cap" in x else "offers"] += 1
     unt(g, where)
+    if rnd.random() < 0.3: find(g, where); g.go("#/gm/trades/block")
     for o in g.T(JUDGE):
         if not o["fit"]: bad.append([where, "not what was asked for", o])
         n["give" if o["pk"][0] == "k" else "want"] += 1
