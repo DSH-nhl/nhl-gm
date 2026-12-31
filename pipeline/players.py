@@ -1409,13 +1409,15 @@ def main():
 
     # and everyone else the NHL lists as active with a team, if he plays over here: signed for the minors, on neither list, and
     # without a recent NHL game (Dec 31, 2026: about a hundred men had no page). "minors": as season_start.py found them.
+    # Not a man checked by hand to have no NHL contract ("none"): he plays in the minors on their own deal, and nobody owns more than old draft rights to him.
     n0 = len(owner)
+    nodeal = {int(k) for k, c in json.loads((ROOT / "data" / "contract_overrides.json").read_text())["contracts"].items() if c.get("none")}
     for t, d in rosters.items():
         for pid in d.get("minors", []):
             owner.setdefault(pid, (t, "other"))
         for pid in d.get("others", []):
             pl = players.get(str(pid))
-            if pid not in owner and pl and any(x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in pl["seasons"]):
+            if pid not in owner and pid not in nodeal and pl and any(x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in pl["seasons"]):
                 owner[pid] = (t, "other")
     # who plays over here for his team this season, as far as the records show: only for them is a contract taken for granted (add_contracts)
     HERE.update(i for d in rosters.values() for i in d.get("minors", []))

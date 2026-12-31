@@ -1907,6 +1907,48 @@
    },
    "note": "Extension $91M over 7 years, signed in mid-October.",
    "checked": "2026-12-31"
+  },
+  "8482950": {
+   "name": "Hank Kempf",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/colorado-avalanche",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8481750": {
+   "name": "Braden Doyle",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/los-angeles-kings",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8481749": {
+   "name": "Ethan Haider",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/nashville-predators",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8481062": {
+   "name": "Demetrios Koumontzis",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/calgary-flames",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8482912": {
+   "name": "Stiven Sardarian",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/carolina-hurricanes",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8482162": {
+   "name": "Roby Jarventie",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/edmonton-oilers",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
   }
  },
  "retired": {
