@@ -27,7 +27,7 @@ def tour(g, tag):
     """every GM page, plus a few players and teams"""
     c = g.T("""(() => { const c = HC; return ctxOf(c.A)(() => { const r = rosterIn(c.W, c.t), on = (p) => c.W.teamOf[p.id] || p.team; return { ids: r.slice().sort((a, b) => b.value - a.value).slice(0, 2).concat(r.filter((p) => p.grp === 'G').slice(0, 1), PL.players.filter((p) => p.status === 'prospect' && on(p) === c.t).slice(0, 2)).map((p) => p.id),
       other: D.teams.map((t) => t.team).filter((a) => a !== c.t)[7], them: PL.players.filter((p) => p.status !== 'prospect' && p.grp && on(p) !== c.t).sort((a, b) => hash32(b.id + '|' + c.pos) - hash32(a.id + '|' + c.pos)).slice(0, 2).map((p) => p.id) }; }); })()""")
-    pages = ["", "/team", "/team/roster", "/team/future", "/team/org", "/team/cap", "/team/prog", "/needs", "/trades", "/trades/find", "/trades/block", "/trades/pack", "/fa", "/draft", "/league", "/league/leaders", "/league/teams", "/league/playoffs", "/league/hot", "/history", "/history/awards", "/history/records", "/moves", "/review", "/find", f"/t/{c['other']}"] + [f"/p/{i}" for i in c["ids"] + c["them"]]
+    pages = ["", "/team", "/team/roster", "/team/future", "/team/org", "/team/cap", "/team/prog", "/team/sched", "/needs", "/trades", "/trades/find", "/trades/block", "/trades/pack", "/fa", "/draft", "/league", "/league/leaders", "/league/teams", "/league/playoffs", "/league/hot", "/history", "/history/drafts", "/history/awards", "/history/records", "/moves", "/review", "/find", f"/t/{c['other']}"] + [f"/p/{i}" for i in c["ids"] + c["them"]]
     for p in pages:
         t0 = time.time(); g.go("#/gm" + p); dt = time.time() - t0
         if dt > 1.5: slow.append((round(dt, 1), f"{tag} page {p or 'home'}"))

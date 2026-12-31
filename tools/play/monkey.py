@@ -7,7 +7,7 @@ import sys, shutil, tempfile, time, random, re
 from gm import *
 team = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 600; start = (sys.argv[3] if len(sys.argv) > 3 else "start") == "start"; inj = int(sys.argv[4]) if len(sys.argv) > 4 else 1; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 1; width = int(sys.argv[6]) if len(sys.argv) > 6 else 390
 rnd = random.Random(f"{team}{seed}"); found, last = [], []
-PAGES = ["", "/team", "/team/roster", "/team/future", "/team/org", "/team/cap", "/team/prog", "/needs", "/trades", "/trades/find", "/trades/block", "/trades/pack", "/trades/done", "/fa", "/fa/college", "/fa/cfa", "/draft", "/league", "/league/leaders", "/league/teams", "/league/playoffs", "/history", "/moves", "/review", "/search"]
+PAGES = ["", "/team", "/team/roster", "/team/future", "/team/org", "/team/cap", "/team/prog", "/team/sched", "/needs", "/trades", "/trades/find", "/trades/block", "/trades/pack", "/trades/done", "/fa", "/fa/college", "/fa/cfa", "/draft", "/league", "/league/leaders", "/league/teams", "/league/playoffs", "/history", "/history/drafts", "/moves", "/review", "/search"]
 NO = r"delete|start over|start a new|go back to|back up|backup|undo the season|redo|copy link|share|download|new game|leave|real site|quit"
 # what can be tapped now (a dialog first, when one is open), with the words on it
 LIST = r"""(no) => { const re = new RegExp(no, 'i'), top = document.querySelector('#news, .modal, dialog[open]') || document.getElementById('app'), vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled; };
