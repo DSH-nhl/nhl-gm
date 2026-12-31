@@ -132,7 +132,7 @@ def build():
                 rosters[a]["roster"].append(pid)
             elif now and now["status"] == "prospect":
                 rosters[a]["prospects"].append(pid)
-            elif now and now["status"] in ("roster", "other"):
+            elif now and (now["status"] == "roster" or (now["status"] == "other" and (now.get("gp") or (now.get("ml") or [""])[0] in ("AHL", "ECHL")))):
                 rosters[a]["minors"].append(pid)              # his team's, but not with it that night (Dec 31, 2026: a man with no NHL games yet was left out)
     H = tmp / "data" / "raw" / "history"
     (H / "players.json.gz").write_bytes(gzip.compress(json.dumps(players).encode()))
@@ -158,7 +158,19 @@ def build():
     cf = tmp / "data" / "contract_overrides.json"
     ov = json.loads(cf.read_text())
     ov.pop("away", None)                              # suspended since: he played on opening night
+    # extensions signed since, out of all three places they come from (Dec 31, 2026: DeBrincat had his $13M x 7 of October on opening night)
+    since = {k for k, c in ov["contracts"].items() if c.get("ext") and str(c["ext"].get("signed") or "") > OPENING} \
+        | {k for k, c in contracts["contracts"].items() if c.get("ext") and str(c["ext"].get("signed") or "") >= "2026-10"}
+    for k in since:
+        (ov["contracts"].get(k) or {}).pop("ext", None)
     cf.write_text(json.dumps(ov))
+    tf = tmp / "data" / "team_caps.json"
+    caps = json.loads(tf.read_text())
+    for t in caps["teams"].values():
+        for x in t["players"]:
+            if str(x["id"]) in since:
+                x.pop("ext", None)
+    tf.write_text(json.dumps(caps))
     D = json.loads((tmp / "data" / "derived" / "defense.json").read_text())
     D["seasons"].pop(str(CUR), None)
     (tmp / "data" / "derived" / "defense.json").write_text(json.dumps(D))
@@ -167,6 +179,8 @@ def build():
     for c in contracts["contracts"].values():
         if c.get("ext") and str(c["ext"].get("signed") or "") >= "2026-10":
             del c["ext"]
+    for k in since:
+        (contracts["contracts"].get(k) or {}).pop("ext", None)
     (tmp / "data" / "derived" / "contracts.json").write_text(json.dumps(contracts))
     ff = tmp / "data" / "derived" / "free_agents.json"
     fa = json.loads(ff.read_text())

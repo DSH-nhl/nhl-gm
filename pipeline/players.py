@@ -528,6 +528,9 @@ def accrued(p):
     return sum(1 for y, g in by.items() if y < CUR // 10000 and g >= (need * 56 / 82 if y == 2020 else need))
 
 
+HERE = set()                                                 # men in their team's minors this season (main)
+
+
 def add_contracts(out, players_raw, played=0.0, signing_value=None):
     """Merge Wikipedia contracts, fit a fair-salary model, grade contracts and
     predict the next contract for players whose deals expire this summer."""
@@ -569,6 +572,18 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
                 r["clx"] = [e["cl"]["k"], e["cl"].get("n"), e["end"] + 1]
             if e.get("src") == "verified":
                 r["extv"] = e.get("url")
+    # In the minors for his NHL team and no contract found: nearly all of them are on one- or two-season two-way deals at or just
+    # above the minimum, so that's what he's taken to have ("guess": the page says so). A man checked by hand to have none keeps none.
+    OV = json.loads((ROOT / "data" / "contract_overrides.json").read_text())["contracts"]
+    n = 0
+    for r in out:
+        if r["status"] == "other" and r["id"] in HERE and "aav" not in r and not (OV.get(str(r["id"])) or {}).get("none"):
+            b = players_raw[str(r["id"])].get("birth")
+            age_fa = (dt.date(cur + 1, 6, 30) - dt.date.fromisoformat(b)).days / 365.25 if b else 30
+            r.update(aav=min_for(cur), aav_est=True, csrc="guess", yl=1, exp=cur + 1, elc=False,
+                     fa="RFA" if age_fa < 27 and accrued(players_raw[str(r["id"])]) + 1 < 7 else "UFA")
+            n += 1
+    print("in the minors, contract taken to be the minimum:", n)
     # trade protection read from the team cap pages' Clauses column (wins over a clause found in a Wikipedia sentence)
     if caps:
         tcl = {}
@@ -1402,6 +1417,10 @@ def main():
             pl = players.get(str(pid))
             if pid not in owner and pl and any(x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in pl["seasons"]):
                 owner[pid] = (t, "other")
+    # who plays over here for his team this season, as far as the records show: only for them is a contract taken for granted (add_contracts)
+    HERE.update(i for d in rosters.values() for i in d.get("minors", []))
+    HERE.update(i for i, (t, s) in owner.items() if s == "other" and str(i) in players and any(
+        x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in players[str(i)]["seasons"]))
     print("in the minors, on no list:", len(owner) - n0)
 
     # unsigned free agents (checked against Wikipedia for retirements and

@@ -1853,6 +1853,60 @@
    },
    "note": "Extension $31.5M over 7 years (Jets release).",
    "checked": "2026-12-28"
+  },
+  "8482942": {
+   "name": "Alex Gagne",
+   "aav": 0.91,
+   "years": 2,
+   "start": 2025,
+   "signed": "2025-08-18",
+   "elc": true,
+   "source": "https://puckpedia.com/player/i/19038",
+   "checked": "2026-12-31",
+   "ext": {
+    "aav": 0.925,
+    "years": 2,
+    "start": 2027,
+    "signed": "2026-12-03",
+    "source": "https://www.dailyfaceoff.com/news/colorado-avalanche-sign-alex-gagne-two-year-contract-extension-nhl-news"
+   },
+   "note": "Entry-level deal at $910,000 through 2026-27, then two years at $925,000 (PuckPedia, Daily Faceoff)."
+  },
+  "8481806": {
+   "name": "Louis Crevier",
+   "ext": {
+    "aav": 4.0,
+    "years": 4,
+    "start": 2027,
+    "signed": "2026-10-01",
+    "source": "https://puckpedia.com/signing/10835"
+   },
+   "note": "Extension $16M over 4 years, signed on October 1, after opening night.",
+   "checked": "2026-12-31"
+  },
+  "8479193": {
+   "name": "Casey DeSmith",
+   "ext": {
+    "aav": 2.5,
+    "years": 2,
+    "start": 2027,
+    "signed": "2026-09-30",
+    "source": "https://puckpedia.com/signing/10833"
+   },
+   "note": "Extension $5M over 2 years, signed the day after opening night.",
+   "checked": "2026-12-31"
+  },
+  "8479337": {
+   "name": "Alex DeBrincat",
+   "ext": {
+    "aav": 13.0,
+    "years": 7,
+    "start": 2027,
+    "signed": "2026-10-13",
+    "source": "https://puckpedia.com/signing/10840"
+   },
+   "note": "Extension $91M over 7 years, signed in mid-October.",
+   "checked": "2026-12-31"
   }
  },
  "retired": {
