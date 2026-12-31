@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 49;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612310449";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612310505";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -2741,6 +2741,11 @@
      twice (a contract can't be retained on again within 75 regular-season days). */
   const TRADE_DAYS = [[140, 1.6], [125, 1.6], [110, 1.6], [95, 2], [79, 2], [62, 1.4], [52, 1.4], [44, 1.3], [37, 1.3], [31, 1.3], [25, 1.2], [17, 1.0], [9, 2.9], [5, 2.9], [3, 2.8], [2, 4.6], [1, 5.8], [0, 18.3]];   // days before the deadline, average trades
   const SWAP_SHARE = 0.23;
+  /* What this season's first-year players give their team. The ratings come from seasons already finished, so everyone in his first
+     NHL season stood at 0.0: Ivar Stenberg, 34 points in 42 games, was on the fourth line of the best lines, and trading him cost
+     nothing (Dec 31). Players under 82 NHL games now get at least what their forecast says, as opening-night games
+     (pipeline/season_start.py) and every later season already did. Running games keep the ratings they were frozen with. */
+  function rookiesIn(pl) { pl.players.forEach((p) => { if (p.status === "roster" && p.grp && p.s && (p.cgp || 0) < 82) p.rp = Math.max(p.rp != null ? p.rp : -4, kidRp(p)); }); }
   const kidRp = (p) => Math.round(Math.max(-4, RP0[p.grp] * crOf(p) + RP1[p.grp] * (p.camp ? Math.max(p.s[0] || 0, 0.8 * (p.s[1] || 0)) : 0.8 * (p.s[1] || 0))) * 100) / 100;             // what a man who hasn't played here yet would give now
   /* A man signed during the season (W.signed: a prospect on his entry-level deal, a free agent) who is then sent down
      is in the minors. Before Dec 26 he stayed on the roster and had no send-down button (David: "I call up guys from
@@ -10442,7 +10447,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     DR = dr; D = d; D.stops = STOPS; D.rv = RV_NOW; SITE_D = d;
     if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club, x.hand, x.h || 0, x.w || 0]); PL = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null; TLK = (ts && ts.luck) || null;
     buildPickFactors();
-    PBY = Object.fromEntries(pl.players.map((p) => [p.id, p])); SITE_PBY = PBY;
+    PBY = Object.fromEntries(pl.players.map((p) => [p.id, p])); SITE_PBY = PBY; rookiesIn(pl);
     const when = new Date(d.standings_as_of);
     document.getElementById("updated").textContent = "Updated " + when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     window.addEventListener("hashchange", () => { gmv.dcmp = null; kcShut(); }); window.addEventListener("hashchange", route);
