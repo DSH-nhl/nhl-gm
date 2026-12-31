@@ -487,3 +487,7 @@ details.fold2 > summary { cursor: pointer; }
 a.lcell { text-decoration: none; color: inherit; } a.lcell b { color: var(--accent-ink); }
 tr.cutline td { padding-top: 4px; padding-bottom: 4px; border-top: 2px solid var(--line); }
 td.upc { padding-left: 0 !important; padding-right: 6px !important; } td.upc .linkbtn { padding-left: 7px; padding-right: 7px; white-space: nowrap; }
+/* places that follow whatever the table is sorted by */
+table.cnt tbody, table.cnt2 tbody { counter-reset: pl; } table.cnt tbody tr, table.cnt2 tbody tr { counter-increment: pl; }
+table.cnt2 .teamcell span::before { content: counter(pl) " · "; }
+table.cnt tbody td.sticky1 { padding-left: 34px; } table.cnt tbody td.sticky1::before { content: counter(pl); position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
