@@ -144,7 +144,7 @@ class GM:
     def lines(self, kind):
         self.go("#/gm/team")
         if kind in ("best", "coach"): return self.js("(k) => (G.click(G.$(`[data-um='F:${k}']`)) && G.click(G.$(`[data-um='D:${k}']`)) ? 'lines: ' + k : '')", kind)
-        return self.js("""(n) => { const l = G.$$('[data-ln]').filter((e) => /^[FD]/.test(e.dataset.ln)); if (!l.length) return ''; const el = l[n % l.length], o = [...el.options].filter((x) => x.value && x.value !== el.value); if (!o.length) return '';
+        return self.js("""(n) => { const l = G.$$('[data-ln]').filter((e) => /^[FD]/.test(e.dataset.ln)); if (!l.length) return ''; const el = l[n % l.length], o = [...el.options].filter((x) => x.value && x.value !== el.value && !/^up:/.test(x.value)); if (!o.length) return '';
           const pick = o[(n * 7) % o.length]; el.value = pick.value; el.onchange(); return 'lines: ' + el.dataset.ln + ' ' + pick.textContent.slice(0, 30); }""", kind)
 
     def extend(self, n=0):

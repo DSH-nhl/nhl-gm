@@ -479,3 +479,8 @@ table.kcmp th, table.kcmp td { text-align: left; vertical-align: top; padding: 5
 table.kcmp tbody th { width: 27%; font-weight: 500; color: var(--ink-2); font-size: 12.5px; } table.kcmp thead td { width: 27%; } table.kcmp thead th { font-size: 14px; font-weight: 700; color: var(--ink); }
 table.kcmp td.kwin { font-weight: 700; color: #108a1b; } @media (prefers-color-scheme: dark) { table.kcmp td.kwin { color: #3ecf5a; } }
 .kcbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } table.kcmp td .muted { font-weight: 400; }
+/* lineup help: best lines, short of players (Dec 30) */
+.lnh { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; } .card.warn > .lnh { border-top: 0; margin-top: 0; padding-top: 0; }
+.lnr { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.lnr .linkbtn { flex: none; }
+details.fold2 > summary { cursor: pointer; }

@@ -46,8 +46,12 @@ def run(app, patch, reload):
 
 if old and not rv: import re; rv = re.search(r"const RV_NOW = (\d+);", pathlib.Path(old).read_text()).group(1)      # both on the older build's rules
 a = run(old, rvp(old) + ([] if old else OFF), False); b = run(None, rvp(None), True)
-bad = 0
+bad = 0; TUCK = {"dpk", "xs", "shed", "moves", "tk", "shop", "mkt", "cfa", "pg", "elc", "ln", "sm", "off", "ais", "osIn", "rev", "fx", "dr", "osd", "xh", "talk", "resign", "deal", "sgn"}
 for i, (x, y) in enumerate(zip(a[0], b[0])):
+    for z in (x["g"], y["g"]):      # seasons behind the last two are put away with the game's data in the background (tuckGame), a moment sooner or later
+        for q in ([z] + z.get("more", []))[:-2]:
+            for k in list(q):
+                if q is not z or k in TUCK: q.pop(k)
     r = diff(x, y)
     if r: bad += 1; print("stop", i + 1, a[2][i][2:4] if i < len(a[2]) else "", *r, sep="\n   "); 
     if bad >= 3: break
