@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 48;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612310326";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612310338";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -5132,8 +5132,13 @@
   const new48 = (X, seg) => D.rv >= 48 || (X.r48 != null && seg >= X.r48);
   const byHand = (X, seg, gr) => { const U = setLines(X, seg); return !!(U && Array.isArray(U[gr])); };
   const sideFit = (p, k) => (p.pos === k ? 2 : plays(p, k) ? 1 : 0) + (p.hand === k ? 0.3 : 0);
-  // a line's wings the right way round
-  const sideTrio = (l) => { const [a, , b] = l, P = PBY[a], Q = PBY[b]; if (!P || !Q || P.grp !== "F" || Q.grp !== "F") return l; return sideFit(P, "R") + sideFit(Q, "L") > sideFit(P, "L") + sideFit(Q, "R") + 1e-9 ? [b, l[1], a] : l; };
+  // a line the right way round: who centres it and who plays which wing (the live check, San Jose: Celebrini on the right of Will Smith, Wennberg on the right of Toffoli)
+  const midFit = (p) => (p.pos === "C" ? 2 + (plays(p, "L") || plays(p, "R") ? 0 : 0.5) : plays(p, "C") ? 1 : -1);
+  const sideTrio = (l) => {
+    const P = l.map((id) => PBY[id]), pts = (o) => sideFit(P[o[0]], "L") + midFit(P[o[1]]) + sideFit(P[o[2]], "R");
+    if (P.every((p) => p && p.grp === "F")) { let best = [0, 1, 2]; [[2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]].forEach((o) => { if (pts(o) > pts(best) + 1e-9) best = o; }); return best.map((k) => l[k]); }
+    const [a, , b] = l, A = P[0], B = P[2]; return A && B && A.grp === "F" && B.grp === "F" && sideFit(A, "R") + sideFit(B, "L") > sideFit(A, "L") + sideFit(B, "R") + 1e-9 ? [b, l[1], a] : l;
+  };
   function benchAt(X, W, d) {
     if (!injOn(X) || d > spanOf().last || !(D.rv >= 11 || X.bkx != null)) return [];
     const from = D.rv >= 11 ? -1 : stopDay(X.bkx), sg = segOf(d), free = (gr) => new48(X, sg) && !byHand(X, sg, gr), bk = X.bk || {}, ros = rosterIn(W, X.team).filter((p) => !isFarm(W, p)), back = (p, b) => bk[`${p.id}:${b}`] != null && stopDay(bk[`${p.id}:${b}`]) <= d;
