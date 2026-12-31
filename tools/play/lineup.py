@@ -11,7 +11,7 @@ from gm import *
 
 team = sys.argv[1]; seasons = int(sys.argv[2]) if len(sys.argv) > 2 else 2; start = (sys.argv[3] if len(sys.argv) > 3 else "start") == "start"; seed = int(sys.argv[4]) if len(sys.argv) > 4 else 12345; width = int(sys.argv[5]) if len(sys.argv) > 5 else 390
 Q = r"""(() => { const c = HC; return ctxOf(c.A)(() => { if (c.phase !== 'season') return { phase: c.phase }; const N = linesNow(c.A, c.W, c.pos), L = N.L, U = setLines(c.A, c.pos) || {}, on = new Set(dressedOf(N)), up = rosterIn(c.W, c.t).filter((p) => !isFarm(c.W, p) && !hurtNow(c, p) && !irNow(c).includes(p)), nm = (p) => p.name + ' ' + posOf(p) + ' ' + rpLive(p).toFixed(1);
-  const out = { y: YR(), phase: c.phase, pos: c.pos, rec: c.me ? c.me.gp : 0, short: shortOf(c), best: ['F', 'D', 'G'].every((k) => U[k] === 'best'), bench: (N.bench || []).filter((id) => !irNow(c).some((p) => p.id === id)).map((id) => nm(PBY[id])), farm: [...on].map((id) => PBY[id]).filter((p) => isFarm(c.W, p)).map(nm), fx: linesFx(c.A, N, c.pos), left: [], wings: [] };
+  const out = { y: YR(), phase: c.phase, pos: c.pos, rec: c.me ? c.me.gp : 0, short: shortOf(c), best: ['F', 'D', 'G'].every((k) => (new49(c.A, c.pos) ? !Array.isArray(U[k]) : U[k] === 'best')), bench: (N.bench || []).filter((id) => !irNow(c).some((p) => p.id === id)).map((id) => nm(PBY[id])), farm: [...on].map((id) => PBY[id]).filter((p) => isFarm(c.W, p)).map(nm), fx: linesFx(c.A, N, c.pos), left: [], wings: [] };
   ['F', 'D', 'G'].forEach((g) => { const inn = up.filter((p) => p.grp === g && on.has(p.id)).sort((a, b) => rpLive(a) - rpLive(b))[0]; up.filter((p) => p.grp === g && !on.has(p.id)).forEach((p) => { if (inn && rpLive(p) > rpLive(inn) + 1.5) out.left.push(nm(p) + ' over ' + nm(inn)); }); });
   L.F.forEach((l) => { const [a, , b] = l.map((i) => PBY[i]); if (a && b && a.pos === 'R' && b.pos === 'L') out.wings.push(nm(a) + ' / ' + nm(b)); }); return out; }); })()"""
 bad = []; n = dict(stops=0, short=0, news=0, menu=0, ups=0, best=0, looks=0, hurtback=0)
@@ -44,6 +44,15 @@ def stop(g, i):
         if q["wings"]: note(w, "wings the wrong way round", q["wings"])
         if q["fx"] < -0.3: note(w, "best lines worse than the coach's:", q["fx"])
         if q["bench"]: note(w, "waiting though the lines are the best ones:", q["bench"])
+    if i % 7 == 3 and q["phase"] == "season" and not q["short"]:      # one spot by hand: nobody else moves, nobody healthy starts waiting, and the button brings the best lines back
+        g.go("#/gm/team"); d0 = g.T("ctxOf(HC.A)(() => dressedOf(linesNow(HC.A, HC.W, HC.pos)))"); n["hand"] = n.get("hand", 0) + 1
+        ch = g.js("(k) => { const l = [...document.querySelectorAll('.lines select')].filter((e) => /^[FD]/.test(e.dataset.ln)), s = l[k % l.length], o = [...s.options].filter((x) => x.value && x.value !== s.value && !/^up:/.test(x.value))[k % 5]; if (!o) return null; const was = [+s.value, +o.value]; s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return was; }", i)
+        q2 = g.T(Q); d1 = g.T("ctxOf(HC.A)(() => dressedOf(linesNow(HC.A, HC.W, HC.pos)))")
+        if ch and q2["bench"]: note(w, "one change by hand and now waiting:", q2["bench"])
+        if ch and set(d0) - {ch[0]} - set(d1): note(w, "one change by hand took out", set(d0) - {ch[0]} - set(d1), ch)
+        g.go("#/gm/team"); b = g.js("() => G.click(G.$('[data-uall=best]'))"); q2 = g.T(Q)
+        if ch and (not b or not q2["best"]): note(w, "couldn't go back to the best lines", b)
+        g.js("() => G.boxes()")
     if i % 10 == 4:      # a prospect on another team
         p = g.T("ctxOf(HC.A)(() => { const l = PL.players.filter((p) => proOk(p) && p.team !== HC.t).sort((a, b) => b.value - a.value); return l.length ? l[HC.pos * 7 % Math.min(60, l.length)].id : 0; })")
         if p:

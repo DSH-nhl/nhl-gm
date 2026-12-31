@@ -484,3 +484,6 @@ table.kcmp td.kwin { font-weight: 700; color: #108a1b; } @media (prefers-color-s
 .lnr { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .lnr .linkbtn { flex: none; }
 details.fold2 > summary { cursor: pointer; }
+a.lcell { text-decoration: none; color: inherit; } a.lcell b { color: var(--accent-ink); }
+tr.cutline td { padding-top: 4px; padding-bottom: 4px; border-top: 2px solid var(--line); }
+td.upc { padding-left: 0 !important; padding-right: 6px !important; } td.upc .linkbtn { padding-left: 7px; padding-right: 7px; white-space: nowrap; }
