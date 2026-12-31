@@ -76,6 +76,36 @@ def tier_of(p):
     return len(TIERS) - 1
 
 
+# A goalie with fewer than 82 NHL games was forecast by draft slot and age alone. His AHL save percentage (last three
+# seasons, weights 1, .7, .5, against the league's, pulled toward it by 3,000 shots) multiplies that part of his forecast:
+# on 854 real AHL seasons the error over the next four years falls 5%, in 16 of 19 seasons (goalie_ahl_backtest.py).
+AG = {"beta": 1.93, "c": 0.23, "k0": 3000, "lo": 0.35, "hi": 2.5, "w": (1.0, 0.7, 0.5), "min": 12}
+
+
+def ahl_goalies(players):
+    """{player id: (multiplier, his save percentage over those seasons, the league's)}"""
+    seas = [CUR, LAST_FULL, LAST_FULL - 10001]
+    own, tot = {}, {s: [0.0, 0.0] for s in seas}
+    for k, p in players.items():
+        if p.get("pos") != "G":
+            continue
+        for x in p["seasons"]:
+            if x["league"] == "AHL" and x["type"] == 2 and x["season"] in tot and x.get("savePctg") and x.get("gamesPlayed"):
+                n = 28.5 * x["gamesPlayed"]
+                own.setdefault(int(k), []).append((x["season"], n, x["savePctg"]))
+                tot[x["season"]][0] += n; tot[x["season"]][1] += n * x["savePctg"]
+    lg = {s: v[1] / v[0] for s, v in tot.items() if v[0] > 28.5 * 200}      # too early in a season: no average yet
+    out = {}
+    for pid, l in own.items():
+        r = [(AG["w"][seas.index(s)] * n, sv, lg[s]) for s, n, sv in l if s in lg]
+        sh = sum(a for a, _, _ in r)
+        if sh < 28.5 * AG["min"]:
+            continue
+        v = 100 * sum(a * (sv - m) for a, sv, m in r) / (sh + AG["k0"])
+        out[pid] = (min(AG["hi"], max(AG["lo"], math.exp(AG["beta"] * v - AG["c"]))), sum(a * sv for a, sv, _ in r) / sh, sum(a * m for a, _, m in r) / sh)
+    return out
+
+
 def gp_bucket(g):
     for i, (a, b) in enumerate(GP_BUCKETS):
         if a <= g <= b:
@@ -1369,6 +1399,8 @@ def main():
     # retired, or signed somewhere the NHL's data doesn't show yet (an NHL deal
     # while in the AHL, a deal overseas before he has played there)
     RETIRED = {**_ov.get("retired", {}), **_ov.get("signed_elsewhere", {})}
+    AWAY = _ov.get("away", {})
+    AGK = ahl_goalies(players)
     fa_file = DERIVED / "free_agents.json"
     fa_info = json.loads(fa_file.read_text())["players"] if fa_file.exists() else {}
     from contracts import fa_candidates
@@ -1489,6 +1521,9 @@ def main():
                     vec, n = prospect_lookup(ptab, t, c, b)
                     vec = vec * scale
                 how_p = "draft"
+                if pid in AGK:
+                    vec = vec * AGK[pid][0]
+                    g_extra["ak"] = [round(AGK[pid][0], 2), round(1000 * AGK[pid][1]), round(1000 * AGK[pid][2])]
             w = career_gp / 82
             seasons = w * seasons_nhl + (1 - w) * vec
             sq_parts = (w, seasons_nhl * 1.0, vec * 1.0)
@@ -1514,6 +1549,8 @@ def main():
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         }
         rec.update(g_extra)
+        if status == "other" and str(pid) in AWAY:       # not hurt, not in the minors: suspended until he's traded (hand-kept)
+            rec["aw"] = {k: AWAY[str(pid)][k] for k in ("k", "d", "u") if AWAY[str(pid)].get(k)}
         if grp != "G":
             rec["_sq"] = sq_parts
         if status == "fa":

@@ -1,5 +1,5 @@
 {
- "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. none: true = checked, he has no NHL contract now (e.g. an unsigned RFA playing abroad); any parsed deal is dropped. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list.",
+ "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. none: true = checked, he has no NHL contract now (e.g. an unsigned RFA playing abroad); any parsed deal is dropped. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list. away = NHL regulars who are off their team's roster list for a reason that isn't an injury (k: susp = suspended by the team until it can trade him); published as aw in players.json while the league's roster list leaves him out.",
  "contracts": {
   "8482740": {
    "name": "Wyatt Johnston",
@@ -1895,6 +1895,15 @@
    "signed": "2026-12-27",
    "source": "https://www.dailyfaceoff.com/news/former-nhl-goaltender-anaheim-ducks-petr-mrazek-signs-switzerland-national-league-ehc-biel-bienne-2026-27-news",
    "checked": "2026-12-28"
+  }
+ },
+ "away": {
+  "8476453": {
+   "name": "Nikita Kucherov",
+   "k": "susp",
+   "d": "2026-12-30",
+   "u": "https://www.nhl.com/news/nikita-kucherov-suspended-by-tampa-bay-lightning",
+   "checked": "2026-12-31"
   }
  }
 }

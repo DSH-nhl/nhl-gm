@@ -15,6 +15,9 @@ team = sys.argv[1]; seasons = int(sys.argv[2]) if len(sys.argv) > 2 else 2; star
 Q = r"""(() => { const c = HC, A = c.A, H = A.ahl; if (!H) return null; return ctxOf(A)(() => { const t = H.t, i = D.teams.findIndex((x) => x.team === c.t), S = mnSquad(c, c.t), on = S.L.F.flat().concat(S.L.D.flat(), S.L.G).filter(Boolean), sum = (k) => D.teams.reduce((a, x, j) => a + t[5 * j + k], 0), today = c.phase === 'season' ? todayOf(c) : 999;
   return { y: YR(), phase: c.phase, d: H.d, today, me: H.me, rec: t.slice(5 * i, 5 * i + 5), w: sum(0), l: sum(1), o: sum(2), gf: sum(3), ga: sum(4), max: Math.max(...D.teams.map((x, j) => ahlGp(t, j))), min: Math.min(...D.teams.map((x, j) => ahlGp(t, j))), dup: on.length - new Set(on).size, bad: on.map((id) => PBY[id]).filter((p) => hurtNow(c, p) || upNow(c.W, p) || (c.W.teamOf[p.id] || p.team) !== c.t).map((p) => p.name).concat(c.phase === 'season' ? kidsOf(c).filter((x) => x.no === 'hurt or away' && S.l.includes(x.p)).map((x) => x.p.name + ' is hurt or away') : []), squad: S.l.length, po: H.po || null, size: JSON.stringify(H).length, mix: ahlForm(c)[i],
     bx: H.bx ? S.l.map((p) => { const b = H.bx[p.id], z = ahlNow(c, p); return b ? [p.id, p.name, b.t[0], p.grp === 'G' ? 0 : b.t[1], p.grp === 'G' ? 0 : b.t[2], b.fm == null ? null : b.fm, z ? z.gp : 0, z && z.g != null ? z.g + z.a : 0, b.l.length] : [p.id, p.name]; }) : null, hot: [...mnHot(c)].map(([id, h]) => [PBY[id].name, h.say]), up: c.phase === 'season' ? mnReady(c).map((x) => [x.p.id, x.r, x.m && x.m.fm, x.no || '', x.z.in]) : [],
+    ox: H.ox == null ? null : (() => { const o = oxOf(H), men = minorsAll(c), T = D.teams.map((x) => x.team), gf = {}, bad = [], line = {}; Object.keys(o).forEach((id) => { const b = o[id], p = PBY[id]; if (H.bx && H.bx[id]) bad.push(id + ' in both'); if (!p) { bad.push(id + ' unknown'); return; } const z = ahlNow(c, p); line[id] = [z ? z.gp : 0, z && z.g != null ? z.g + z.a : 0]; });
+      Object.entries(men).forEach(([a, l]) => { const k = T.indexOf(a); if (k < 0) return; const gp = ahlGp(H.t, k); l.forEach((p) => { const b = ahlBox(A, p.id); if (!b) { if (c.phase === 'season') bad.push(p.name + ' has no box'); return; } if (b.d !== H.d) bad.push(p.name + ' last seen ' + b.d + ', not ' + H.d); if (b.t[0] > 80) bad.push(p.name + ' ' + b.t[0] + ' games'); }); });
+      return { bad: bad.slice(0, 4), line, n: Object.keys(o).length, size: H.ox.length, up: c.phase === 'season' && c.pos ? risers(c, () => true).length : 0 }; })(),
     hand: A.mln || null, L: S.L, fitids: S.fit.map((p) => p.id), won: H.me.length, gfm: H.me.reduce((a, x) => a + x[3], 0) }; }); })()"""
 bad = []; n = dict(stops=0, pages=0, looks=0, size=0)
 def note(*x): bad.append(" ".join(map(str, x))); print("  !!", *x, flush=True)
@@ -38,6 +41,13 @@ def look(g, last):
         if old and (b[6] < old[6] or b[7] < old[7]): note(w, b[1], "line shrank", old, b)
     if q["bx"] and sum(b[3] for b in q["bx"] if len(b) == 9) > q["gfm"]: note(w, "more goals than the team")
     n["hot"] = n.get("hot", 0) + len(q["hot"])
+    if q["ox"]:
+        for b in q["ox"]["bad"]: note(w, "other teams:", b)
+        n["ox"] = max(n.get("ox", 0), q["ox"]["size"]); n["rising"] = max(n.get("rising", 0), q["ox"]["up"])
+        if last and last["y"] == q["y"] and last["ox"]:
+            for i, x in q["ox"]["line"].items():
+                y = last["ox"]["line"].get(i)
+                if y and (x[0] < y[0] or x[1] < y[1]): note(w, "another team's line shrank", i, y, x); break
     if q["hand"]:
         for u in q["hand"]:
             want = [i for l in (q["hand"][u] if u != "G" else [q["hand"][u]]) for i in l if i in q["fitids"]]; have = [i for l in (q["L"][u] if u != "G" else [q["L"][u]]) for i in l]
