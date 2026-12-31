@@ -15,9 +15,7 @@
     "teams": ["NYR", "VAN"],
     "sides": {
       "NYR": {"players": [8483768], "picks": []},
-      "VAN": {"players": [8482861], "picks": [
-        {"label": "NYR 2027 6th (becomes NYR 2027 5th if Mancini plays 50% of NYR's remaining games and NYR makes the playoffs)", "keys": ["2027-6-NYR", "2027-5-NYR"]}
-      ]}
+      "VAN": {"players": [8482861], "picks": [{"label": "NYR 2027 6th (becomes NYR 2027 5th if Mancini plays 50% of NYR's remaining games and NYR makes the playoffs)", "keys": ["2027-6-NYR", "2027-5-NYR"]}]}
     },
     "source": "https://www.nhl.com/rangers/news/rangers-acquire-victor-mancini-in-exchange-for-vincent-iorio-and-conditional-sixth-round-draft-pick-in-2027-draft"
   },
@@ -36,12 +34,8 @@
     "title": "Erik Portillo for Riley Thompson",
     "teams": ["PHI", "LAK"],
     "sides": {
-      "PHI": {"players": [8481707], "picks": [
-        {"label": "LAK 2027 5th", "keys": ["2027-5-LAK"]}
-      ]},
-      "LAK": {"players": [], "picks": [
-        {"label": "FLA 2027 4th (via PHI)", "keys": ["2027-4-FLA"]}
-      ]}
+      "PHI": {"players": [8481707], "picks": [{"label": "LAK 2027 5th", "keys": ["2027-5-LAK"]}]},
+      "LAK": {"players": [], "picks": [{"label": "FLA 2027 4th (via PHI)", "keys": ["2027-4-FLA"]}], "others": ["Riley Thompson"]}
     },
     "source": "https://nhl.com/flyers/news/flyers-acquire-goaltender-erik-portillo-from-los-angeles"
   },
@@ -66,22 +60,54 @@
     "source": "https://www.nhl.com/news/2026-27-nhl-trades"
   },
   {
+    "date": "2026-11-23",
+    "title": "Austin Roest for James Stefan",
+    "teams": ["EDM", "NSH"],
+    "sides": {
+      "EDM": {"players": [8483844], "picks": []},
+      "NSH": {"players": [], "picks": [], "others": ["James Stefan"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
     "date": "2026-11-22",
     "title": "Dylan Larkin to Montreal",
     "teams": ["MTL", "DET"],
     "sides": {
-      "MTL": {"players": [8477946], "picks": [
-        {"label": "DET 2027 3rd", "keys": ["2027-3-DET"]},
-        {"label": "DET 2028 2nd (MTL later sent it to ANA)", "keys": ["2028-2-DET"]}
-      ]},
-      "DET": {"players": [8484799, 8481523, 8478470], "picks": [
-        {"label": "MTL 2027 1st (top-10 protected; if top 10, MTL 2028 1st instead)", "keys": ["2027-1-MTL", "2028-1-MTL"]},
-        {"label": "MTL 2029 1st (top-10 protected)", "keys": ["2029-1-MTL"]},
-        {"label": "MTL 2027 2nd", "keys": ["2027-2-MTL"]},
-        {"label": "MTL 2028 4th", "keys": ["2028-4-MTL"]}
-      ]}
+      "MTL": {"players": [8477946], "picks": [{"label": "DET 2027 3rd", "keys": ["2027-3-DET"]}, {"label": "DET 2028 2nd (MTL later sent it to ANA)", "keys": ["2028-2-DET"]}]},
+      "DET": {"players": [8484799, 8481523, 8478470], "picks": [{"label": "MTL 2027 1st (top-10 protected; if top 10, MTL 2028 1st instead)", "keys": ["2027-1-MTL", "2028-1-MTL"]}, {"label": "MTL 2029 1st (top-10 protected)", "keys": ["2029-1-MTL"]}, {"label": "MTL 2027 2nd", "keys": ["2027-2-MTL"]}, {"label": "MTL 2028 4th", "keys": ["2028-4-MTL"]}]}
     },
     "source": "https://www.nhl.com/news/canadiens-acquire-forward-dylan-larkin-from-the-detroit-red-wings"
+  },
+  {
+    "date": "2026-11-20",
+    "title": "Max Sasson to the Rangers",
+    "teams": ["NYR", "VAN"],
+    "sides": {
+      "NYR": {"players": [8484136], "picks": []},
+      "VAN": {"players": [], "picks": [{"label": "NYR 2029 4th", "keys": ["2029-4-NYR"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-11-16",
+    "title": "Jeremy Davies to Minnesota",
+    "teams": ["MIN", "VGK"],
+    "sides": {
+      "MIN": {"players": [], "picks": [], "others": ["Jeremy Davies"]},
+      "VGK": {"players": [], "picks": [], "others": ["future considerations"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-11-15",
+    "title": "Spencer Martin for Arvid Soderblom",
+    "teams": ["CHI", "NYR"],
+    "sides": {
+      "CHI": {"players": [8477484], "picks": []},
+      "NYR": {"players": [8482821], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
   },
   {
     "date": "2026-11-01",
@@ -94,17 +120,44 @@
     "source": "https://www.nhl.com/news/2026-27-nhl-trades"
   },
   {
+    "date": "2026-11-01",
+    "title": "Remi Poirier to Washington",
+    "teams": ["NJD", "WSH"],
+    "sides": {
+      "NJD": {"players": [], "picks": [{"label": "WSH 2027 7th", "keys": ["2027-7-WSH"]}]},
+      "WSH": {"players": [], "picks": [], "others": ["Remi Poirier"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
     "date": "2026-10-23",
     "title": "Connor Hellebuyck to New Jersey",
     "teams": ["NJD", "WPG"],
     "sides": {
       "NJD": {"players": [8476945], "picks": []},
-      "WPG": {"players": [8482110, 8486030, 8475760, 8482076], "picks": [
-        {"label": "NJD 2029 2nd", "keys": ["2029-2-NJD"]},
-        {"label": "NJD 2027 7th", "keys": ["2027-7-NJD"]}
-      ]}
+      "WPG": {"players": [8482110, 8486030, 8475760, 8482076], "picks": [{"label": "NJD 2029 2nd", "keys": ["2029-2-NJD"]}, {"label": "NJD 2027 7th", "keys": ["2027-7-NJD"]}]}
     },
     "source": "https://www.nhl.com/news/jets-acquire-mercer-command-and-more-from-devils"
+  },
+  {
+    "date": "2026-10-15",
+    "title": "Aatu Räty to Toronto",
+    "teams": ["TOR", "VAN"],
+    "sides": {
+      "TOR": {"players": [8482691], "picks": []},
+      "VAN": {"players": [8484901], "picks": [], "others": ["Brandon Buhr"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-10-12",
+    "title": "Ryan Johnson for Caleb Jones and Daniel Laatsch",
+    "teams": ["BUF", "PIT"],
+    "sides": {
+      "BUF": {"players": [8478452], "picks": [], "others": ["Daniel Laatsch"]},
+      "PIT": {"players": [8481564], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
   },
   {
     "date": "2026-10-09",
@@ -112,11 +165,29 @@
     "teams": ["NSH", "MTL"],
     "sides": {
       "NSH": {"players": [8481593], "picks": []},
-      "MTL": {"players": [], "picks": [
-        {"label": "VGK 2027 2nd (via NSH)", "keys": ["2027-2-VGK"]}
-      ]}
+      "MTL": {"players": [], "picks": [{"label": "VGK 2027 2nd (via NSH)", "keys": ["2027-2-VGK"]}]}
     },
     "source": "https://www.nhl.com/news/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-10-07",
+    "title": "Spencer Stastney for Filip Hallander",
+    "teams": ["PIT", "EDM"],
+    "sides": {
+      "PIT": {"players": [8481056], "picks": []},
+      "EDM": {"players": [8480842], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-10-01",
+    "title": "David Goyette for Devin Kaplan",
+    "teams": ["PHI", "SEA"],
+    "sides": {
+      "PHI": {"players": [8483449], "picks": []},
+      "SEA": {"players": [8483461], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
   },
   {
     "date": "2026-09-28",
@@ -124,11 +195,19 @@
     "teams": ["TOR", "CBJ"],
     "sides": {
       "TOR": {"players": [8480893, 8477425, 8478007], "picks": []},
-      "CBJ": {"players": [8482720, 8478904, 8482126], "picks": [
-        {"label": "Later of WPG's and CBJ's 2027 2nds", "keys": ["2027-2-WPG", "2027-2-CBJ"]}
-      ]}
+      "CBJ": {"players": [8482720, 8478904, 8482126], "picks": [{"label": "Later of WPG's and CBJ's 2027 2nds", "keys": ["2027-2-WPG", "2027-2-CBJ"]}]}
     },
     "source": "https://www.nhl.com/mapleleafs/news/maple-leafs-complete-trade-with-columbus"
+  },
+  {
+    "date": "2026-09-25",
+    "title": "Jonas Johansson to Ottawa",
+    "teams": ["OTT", "TBL"],
+    "sides": {
+      "OTT": {"players": [8477992], "picks": []},
+      "TBL": {"players": [], "picks": [], "others": ["future considerations"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
   },
   {
     "date": "2026-09-01",
@@ -136,11 +215,158 @@
     "teams": ["NJD", "NSH"],
     "sides": {
       "NJD": {"players": [8482146], "picks": []},
-      "NSH": {"players": [], "picks": [
-        {"label": "COL 2028 1st (conditional; can become COL 2029 1st)", "keys": ["2028-1-COL", "2029-1-COL"]},
-        {"label": "NJD 2028 2nd", "keys": ["2028-2-NJD"]}
-      ]}
+      "NSH": {"players": [], "picks": [{"label": "COL 2028 1st (conditional; can become COL 2029 1st)", "keys": ["2028-1-COL", "2029-1-COL"]}, {"label": "NJD 2028 2nd", "keys": ["2028-2-NJD"]}]}
     },
     "source": "https://www.espn.com/nhl/team/transactions/_/name/njd/new%20jersey-devils"
+  },
+  {
+    "date": "2026-08-20",
+    "title": "Sutter Muzzatti to Detroit",
+    "teams": ["DET", "NSH"],
+    "sides": {
+      "DET": {"players": [8484425], "picks": []},
+      "NSH": {"players": [], "picks": [], "others": ["future considerations"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-08-19",
+    "title": "Cruz Lucius to Anaheim",
+    "teams": ["ANA", "PIT"],
+    "sides": {
+      "ANA": {"players": [8483479], "picks": []},
+      "PIT": {"players": [], "picks": [], "others": ["future considerations"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-08-17",
+    "title": "Stiven Sardarian to Carolina",
+    "teams": ["CAR", "BUF"],
+    "sides": {
+      "CAR": {"players": [], "picks": [], "others": ["Stiven Sardarian"]},
+      "BUF": {"players": [], "picks": [], "others": ["future considerations"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-27",
+    "title": "Sasha Pastujov for Sean Farrell",
+    "teams": ["MTL", "ANA"],
+    "sides": {
+      "MTL": {"players": [], "picks": [], "others": ["Sasha Pastujov"]},
+      "ANA": {"players": [], "picks": [], "others": ["Sean Farrell"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-13",
+    "title": "Zac Funk for Tyler Kopff",
+    "teams": ["BUF", "WSH"],
+    "sides": {
+      "BUF": {"players": [], "picks": [], "others": ["Zac Funk"]},
+      "WSH": {"players": [8485470], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-02",
+    "title": "Blake Coleman to Minnesota",
+    "teams": ["MIN", "CGY"],
+    "sides": {
+      "MIN": {"players": [8476399, 8476874], "picks": []},
+      "CGY": {"players": [8478136], "picks": [{"label": "MIN 2027 3rd", "keys": ["2027-3-MIN"]}, {"label": "MIN 2028 4th", "keys": ["2028-4-MIN"]}, {"label": "MIN 2029 2nd", "keys": ["2029-2-MIN"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Mavrik Bourque to Nashville",
+    "teams": ["NSH", "DAL"],
+    "sides": {
+      "NSH": {"players": [8482145, 8480950], "picks": []},
+      "DAL": {"players": [], "picks": [{"label": "NSH 2027 2nd", "keys": ["2027-2-NSH"]}, {"label": "NSH 2028 3rd", "keys": ["2028-3-NSH"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Vincent Trocheck to Utah",
+    "teams": ["UTA", "NYR"],
+    "sides": {
+      "UTA": {"players": [8476389], "picks": []},
+      "NYR": {"players": [8480434, 8484786], "picks": [{"label": "2027 3rd (the better of UTA's and TOR's)", "keys": ["2027-3-UTA", "2027-3-TOR"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Darnell Nurse to San Jose",
+    "teams": ["SJS", "EDM"],
+    "sides": {
+      "SJS": {"players": [8477498], "picks": []},
+      "EDM": {"players": [8482166, 8485603], "picks": []}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Marcus Pettersson to the Rangers",
+    "teams": ["NYR", "VAN"],
+    "sides": {
+      "NYR": {"players": [8477969], "picks": []},
+      "VAN": {"players": [], "picks": [{"label": "NYR 2030 1st (top-10 protected; 2030 isn't on the pick board, so it's valued like the Rangers' 2029 1st)", "keys": ["2029-1-NYR"]}]}
+    },
+    "source": "https://www.nhl.com/news/marcus-pettersson-traded-to-new-york-rangers-by-vancouver-canucks"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Nick Paul for Dennis Hildeby",
+    "teams": ["TOR", "TBL"],
+    "sides": {
+      "TOR": {"players": [8477426], "picks": []},
+      "TBL": {"players": [8483710], "picks": [{"label": "TOR 2027 4th", "keys": ["2027-4-TOR"]}, {"label": "TOR 2028 3rd", "keys": ["2028-3-TOR"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Devon Levi to Edmonton",
+    "teams": ["EDM", "BUF"],
+    "sides": {
+      "EDM": {"players": [8482221], "picks": [{"label": "BUF 2028 7th", "keys": ["2028-7-BUF"]}]},
+      "BUF": {"players": [], "picks": [{"label": "EDM 2028 3rd", "keys": ["2028-3-EDM"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Will Borgen to Boston",
+    "teams": ["BOS", "NYR"],
+    "sides": {
+      "BOS": {"players": [8478840], "picks": []},
+      "NYR": {"players": [], "picks": [{"label": "BOS 2027 2nd", "keys": ["2027-2-BOS"]}, {"label": "BOS 2028 3rd (conditional)", "keys": ["2028-3-BOS"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Joonas Korpisalo to the Rangers",
+    "teams": ["NYR", "BOS"],
+    "sides": {
+      "NYR": {"players": [8476914], "picks": []},
+      "BOS": {"players": [], "picks": [], "others": ["Kalle Vaisanen"]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
+  },
+  {
+    "date": "2026-07-01",
+    "title": "Keegan Kolesar to Detroit",
+    "teams": ["DET", "VGK"],
+    "sides": {
+      "DET": {"players": [8478434], "picks": []},
+      "VGK": {"players": [], "picks": [{"label": "DET 2029 3rd", "keys": ["2029-3-DET"]}, {"label": "DET 2027 7th", "keys": ["2027-7-DET"]}]}
+    },
+    "source": "https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"
   }
 ]
