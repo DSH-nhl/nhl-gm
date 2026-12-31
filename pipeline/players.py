@@ -600,9 +600,10 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
             n += 1
     # A prospect in the AHL is signed: a man on his entry-level deal, or on a short one at the minimum once that has run out. Without a
     # contract the game had him unsigned, with a deadline to sign him by.
+    # The same for a man on an NHL roster whose deal wasn't found (two or three at a time): without one he cost his team nothing.
     m = collections.Counter()
     for r in out:
-        if r["status"] == "prospect" and r["id"] in AHLP and "aav" not in r and players_raw[str(r["id"])].get("birth") and not (OV.get(str(r["id"])) or {}).get("none"):
+        if (r["status"] == "roster" or (r["status"] == "prospect" and r["id"] in AHLP)) and "aav" not in r and players_raw[str(r["id"])].get("birth") and not (OV.get(str(r["id"])) or {}).get("none"):
             end = elc_guess(players_raw[str(r["id"])], cur)
             elc = end > cur
             r.update(aav=ELC_TYP if elc else min_for(cur), aav_est=True, csrc="guess", yl=max(1, end - cur), exp=max(end, cur + 1), elc=elc, fa="RFA")
@@ -1443,6 +1444,10 @@ def main():
             pl = players.get(str(pid))
             if pid not in owner and pid not in nodeal and pl and any(x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in pl["seasons"]):
                 owner[pid] = (t, "other")
+    # checked by hand to have no NHL contract (an RFA who went to Europe): his team holds his rights, as with an unsigned draft pick
+    for pid in nodeal:
+        if owner.get(pid, (0, 0))[1] == "other":
+            owner[pid] = (owner[pid][0], "prospect")
     # who plays over here for his team this season, as far as the records show: only for them is a contract taken for granted (add_contracts)
     HERE.update(i for d in rosters.values() for i in d.get("minors", []))
     HERE.update(i for i, (t, s) in owner.items() if s == "other" and str(i) in players and any(
