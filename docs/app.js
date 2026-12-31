@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 51;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612312302";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612312307";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -7152,7 +7152,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     if (!out.length) return null; if (!out.includes(c.t)) return { in: 1, n: pts(c.t) - pts(out[0]) };
     return { in: 0, n: Math.min(pts(wc[1]), pts(my3[2])) - pts(c.t) };
   }
-  const lineText = (c) => { const g = lineGap(c); return !g ? "" : g.n === 0 ? `, level with the playoff line` : g.in ? `, ${g.n} point${g.n === 1 ? "" : "s"} clear of the playoff line` : `, ${g.n} point${g.n === 1 ? "" : "s"} out of a playoff spot`; };
+  const lineText = (c) => { const g = lineGap(c); return !g ? "" : g.in && g.n < 0 ? `, in a playoff spot by place in the division` : g.n === 0 ? `, level with the playoff line` : g.in ? `, ${g.n} point${g.n === 1 ? "" : "s"} clear of the playoff line` : `, ${g.n} point${g.n === 1 ? "" : "s"} out of a playoff spot`; };
   // your games still to play before a day, in order
   const gamesTo = (c, d1) => { const S = D.sim, d0 = stopDay(c.pos); return S.games.map((x, j) => ({ h: x[0], a: x[1], d: (S.days || [])[j] || 0, j })).filter((x) => (x.h === c.t || x.a === c.t) && x.d >= d0 && x.d < d1).sort((x, y) => x.d - y.d || x.j - y.j); };
   function nextGames(c, n) {
@@ -8330,7 +8330,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       return `<div class="card"><h2 style="margin-top:0">Who might be worth more elsewhere</h2>${S.slice(0, 6).map(({ p, w }) => `<div class="fa"><div class="faname"><b>${gmp(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(p.age)} · ${contractText(p)} · value ${fmt1(p.value)}</span><div class="small">${w}</div></div><div class="fabid">${askBtn("p" + p.id, 1)}<button class="linkbtn" data-blk="${p.id}">Put on the block</button></div>${askBox("p" + p.id)}</div>`).join("")}</div>`;
     };
     pkCalls(c); const { g, t } = c, html = inTrade(c, () => {
-      const mine = (g.blk || []).map((id) => PBY[id]).filter((p) => p && p.team === t), list = PL.players.filter((p) => p.team === t && (p.status === "roster" || (p.status === "prospect" && p.value >= 0.5)) && !mine.includes(p) && !p.hurt && (p.status === "prospect" || (p.aav != null && p.exp))).sort((a, b) => b.value - a.value);
+      const mine = (g.blk || []).map((id) => PBY[id]).filter((p) => p && p.team === t), list = PL.players.filter((p) => p.team === t && (p.status === "roster" || ((p.status === "prospect" || p.status === "other") && p.value >= 0.5)) && !mine.includes(p) && !p.hurt && (p.status === "prospect" || (p.aav != null && p.exp))).sort((a, b) => b.value - a.value);
       const bf = gmv.bf || (gmv.bf = { want: "any", from: "all" });
       const pks = teamPickAssets(t).map((x) => ({ ...x, code: "k" + x.id })), pOn = pks.filter((x) => (g.blkp || {})[x.code]), wOn = Object.keys(g.wnt || {}), sel = (k, l, on, lab) => `<select class="search" data-pko="${k}" aria-label="${lab}">${l.map(([v, x]) => `<option value="${v}" ${v === on ? "selected" : ""}>${x}</option>`).join("")}</select>`;
       const pRow = (x) => `<div class="fa"><div class="faname"><b>${esc(x.label)}</b> <span class="muted small">${x.sub} · value ${fmt1(x.val("bal"))}</span><div class="small">${pkSay(c, x.code)}</div><div style="margin-top:6px">${sel(x.code, PKW().map(([v, l]) => [v, v === "any" ? "Back: anything fair" : `Back: ${l.toLowerCase()}`]), pkOpt(c, x.code), "What you want back")}</div></div><div class="fabid">${askBtn(x.code, 1)}<button class="linkbtn" data-unpk="${x.code}">Take off</button></div>${askBox(x.code)}</div>`;
