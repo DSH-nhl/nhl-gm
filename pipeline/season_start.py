@@ -110,7 +110,7 @@ def build():
     (tmp / "docs" / "data").mkdir(parents=True)
     (tmp / "docs" / "data" / "lines.json").write_text(json.dumps({"teams": {a: t["lines"] for a, t in op["teams"].items() if t.get("lines")}}))
 
-    rosters = {a: {"roster": [], "prospects": [], "minors": []} for a in sorted(abbr.values())}
+    rosters = {a: {"roster": [], "prospects": [], "minors": [], "ahl": []} for a in sorted(abbr.values())}
     for k, p in players.items():
         pid = int(k)
         this = [s for s in p["seasons"] if s["season"] == CUR]
@@ -132,6 +132,8 @@ def build():
                 rosters[a]["roster"].append(pid)
             elif now and now["status"] == "prospect":
                 rosters[a]["prospects"].append(pid)
+                if (now.get("ml") or [""])[0] == "AHL":
+                    rosters[a]["ahl"].append(pid)
             elif now and (now["status"] == "roster" or (now["status"] == "other" and (now.get("gp") or (now.get("ml") or [""])[0] in ("AHL", "ECHL")))):
                 rosters[a]["minors"].append(pid)              # his team's, but not with it that night (Dec 31, 2026: a man with no NHL games yet was left out)
     H = tmp / "data" / "raw" / "history"

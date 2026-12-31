@@ -529,6 +529,21 @@ def accrued(p):
 
 
 HERE = set()                                                 # men in their team's minors this season (main)
+AHLP = set()                                                 # prospects playing in the AHL this season (main)
+ELC_TYP = 0.94                                               # the median cap hit of an AHL prospect's entry-level deal (102 read, Dec 31, 2026)
+
+
+def elc_guess(raw, cur):
+    """The summer a pro's entry-level deal ends when nothing says: from his first season as a pro at 19 or older (September 15), three
+    seasons if he was under 22 then, two at 22 or 23, one after that (CBA 9.1). On 273 AHL players whose deals were read (Dec 31, 2026) it
+    knew entry-level from not for 261, and the last season for 74% of the entry-level deals, within a year for the rest."""
+    b, pro = dt.date.fromisoformat(raw["birth"]), collections.Counter()
+    age = lambda y: (dt.date(y, 9, 15) - b).days / 365.25
+    for s in raw["seasons"]:
+        if s["type"] == 2 and s["league"] in ("AHL", "NHL", "ECHL"):
+            pro[s["season"] // 10000] += s.get("gamesPlayed") or 0
+    y = min([y for y, g in pro.items() if (g >= 10 or y == cur) and age(y) >= 19] or [cur])
+    return y + (3 if age(y) < 22 else 2 if age(y) < 24 else 1)
 
 
 def add_contracts(out, players_raw, played=0.0, signing_value=None):
@@ -583,7 +598,16 @@ def add_contracts(out, players_raw, played=0.0, signing_value=None):
             r.update(aav=min_for(cur), aav_est=True, csrc="guess", yl=1, exp=cur + 1, elc=False,
                      fa="RFA" if age_fa < 27 and accrued(players_raw[str(r["id"])]) + 1 < 7 else "UFA")
             n += 1
-    print("in the minors, contract taken to be the minimum:", n)
+    # A prospect in the AHL is signed: a man on his entry-level deal, or on a short one at the minimum once that has run out. Without a
+    # contract the game had him unsigned, with a deadline to sign him by.
+    m = collections.Counter()
+    for r in out:
+        if r["status"] == "prospect" and r["id"] in AHLP and "aav" not in r and players_raw[str(r["id"])].get("birth") and not (OV.get(str(r["id"])) or {}).get("none"):
+            end = elc_guess(players_raw[str(r["id"])], cur)
+            elc = end > cur
+            r.update(aav=ELC_TYP if elc else min_for(cur), aav_est=True, csrc="guess", yl=max(1, end - cur), exp=max(end, cur + 1), elc=elc, fa="RFA")
+            m["entry-level" if elc else "minimum"] += 1
+    print("in the minors, contract taken to be the minimum:", n, "| AHL prospects:", dict(m))
     # trade protection read from the team cap pages' Clauses column (wins over a clause found in a Wikipedia sentence)
     if caps:
         tcl = {}
@@ -1423,6 +1447,9 @@ def main():
     HERE.update(i for d in rosters.values() for i in d.get("minors", []))
     HERE.update(i for i, (t, s) in owner.items() if s == "other" and str(i) in players and any(
         x["season"] == CUR and x["league"] in ("NHL", "AHL", "ECHL") for x in players[str(i)]["seasons"]))
+    AHLP.update(i for d in rosters.values() for i in d.get("ahl", []))
+    AHLP.update(i for i, (t, s) in owner.items() if s == "prospect" and str(i) in players and any(
+        x["season"] == CUR and x["type"] == 2 and x["league"] == "AHL" and (x.get("gamesPlayed") or 0) > 0 for x in players[str(i)]["seasons"]))
     print("in the minors, on no list:", len(owner) - n0)
 
     # unsigned free agents (checked against Wikipedia for retirements and
