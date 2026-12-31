@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 51;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202612312145";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202612312146";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -8293,7 +8293,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
         else if (out && left === 0 && ufaX(p) && v.win > 0.8) { w = `His contract ${sum ? "has a season left" : "ends this summer"} and you're out of the race: a contender would pay for him now, and he can leave for nothing.`; k = v.win + 10; }
         else if (out && p.age >= 28 && v.win >= 1.5) w = "A veteran on a rebuilding team: worth more to a contender than to you.";
         else if (G1.length >= 3 && G1.indexOf(p) >= 1) w = "You have three goalies.";
-        else if (p.age < 26 && v.bal >= 2 && (F1.indexOf(p) >= 9 || D1.indexOf(p) >= 5)) w = "Young, and behind others here: worth more to a team that would play him.";
+        else if (p.age < 26 && v.bal >= 2 && !kid(p) && (F1.indexOf(p) >= 9 || D1.indexOf(p) >= 5)) w = "Young, and behind others here: worth more to a team that would play him.";
         if (w) S.push({ p, w, k }); });
       S.sort((a, b) => b.k - a.k); if (!S.length) return "";
       return `<div class="card"><h2 style="margin-top:0">Who might be worth more elsewhere</h2>${S.slice(0, 6).map(({ p, w }) => `<div class="fa"><div class="faname"><b>${gmp(p)}</b> <span class="muted small">${posOf(p)}, ${Math.floor(p.age)} · ${contractText(p)} · value ${fmt1(p.value)}</span><div class="small">${w}</div></div><div class="fabid">${askBtn("p" + p.id, 1)}<button class="linkbtn" data-blk="${p.id}">Put on the block</button></div>${askBox("p" + p.id)}</div>`).join("")}</div>`;
