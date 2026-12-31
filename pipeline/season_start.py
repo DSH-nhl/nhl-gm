@@ -35,7 +35,7 @@ OPENING = "2026-09-29"
 
 # picks that changed hands after opening night (see the dates in ownership.py): owner on opening night
 PICKS_BACK = {(2027, 2, "DET"): "ANA", (2027, 2, "VGK"): "NSH", (2027, 2, "MTL"): "MTL", (2027, 3, "DET"): "DET",
-              (2027, 4, "PHI"): "PHI", (2027, 5, "LAK"): "LAK", (2027, 7, "NJD"): "NJD", (2027, 7, "WSH"): "WSH",
+              (2027, 4, "FLA"): "PHI", (2027, 5, "LAK"): "LAK", (2027, 6, "NYR"): "NYR", (2027, 7, "NJD"): "NJD", (2027, 7, "WSH"): "WSH",
               (2028, 2, "DET"): "DET", (2028, 4, "MTL"): "MTL", (2029, 2, "NJD"): "NJD", (2029, 4, "NYR"): "NYR"}
 
 
@@ -153,6 +153,10 @@ def build():
     (tmp / "data" / "raw" / "schedules.json").write_text(json.dumps(sc))
     (tmp / "data" / "raw" / "stats.json").unlink(missing_ok=True)
     (tmp / "data" / "trades.json").write_text("[]")
+    cf = tmp / "data" / "contract_overrides.json"
+    ov = json.loads(cf.read_text())
+    ov.pop("away", None)                              # suspended since: he played on opening night
+    cf.write_text(json.dumps(ov))
     D = json.loads((tmp / "data" / "derived" / "defense.json").read_text())
     D["seasons"].pop(str(CUR), None)
     (tmp / "data" / "derived" / "defense.json").write_text(json.dumps(D))
@@ -170,9 +174,9 @@ def build():
             fa["players"][str(pid)].pop(k, None)
     ff.write_text(json.dumps(fa))
     with (tmp / "pipeline" / "ownership.py").open("a") as f:
-        f.write(f"\n\nAS_OF = {OPENING!r}\n_back = {PICKS_BACK!r}\nCONDITIONS = [c for c in CONDITIONS if 'Larkin' not in c['text']]\n"
-                "TRADED = [(y, r, o, _back.get((y, r, o), w), n) for y, r, o, w, n in TRADED if _back.get((y, r, o), w) != o]\nRULES = [x for x in RULES if x['if'].get('top', [0, ''])[1] != 'MTL']\n_resolve = resolve\n\n\n"
-                "def resolve(own, slot, later, rng):\n    o = _resolve(own, slot, later, rng)\n    for y in YEARS:\n        o[(y, 1, 'MTL')] = 'MTL'\n    return o\n")
+        f.write(f"\n\nAS_OF = {OPENING!r}\n_back = {PICKS_BACK!r}\nCONDITIONS = [c for c in CONDITIONS if 'Larkin' not in c['text'] and 'Mancini' not in c['text']]\n"
+                "TRADED = [(y, r, o, _back.get((y, r, o), w), n) for y, r, o, w, n in TRADED if _back.get((y, r, o), w) != o]\nRULES = [x for x in RULES if x['if'].get('top', [0, ''])[1] != 'MTL' and x['if'].get('missed') != [2027, 'NYR']]\n_resolve = resolve\n\n\n"
+                "def resolve(own, slot, later, rng):\n    o = _resolve(own, slot, later, rng)\n    for y in YEARS:\n        o[(y, 1, 'MTL')] = 'MTL'\n    for r in (5, 6):                              # Mancini trade, Dec 16\n        o[(2027, r, 'NYR')] = 'NYR'\n    return o\n")
 
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NHLGM_AS_OF": OPENING}
     for script in ("players.py", "picks.py"):

@@ -493,3 +493,5 @@ table.cnt2 .teamcell span::before { content: counter(pl) " · "; }
 table.cnt tbody td.sticky1 { padding-left: 34px; } table.cnt tbody td.sticky1::before { content: counter(pl); position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
 .faval { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; } .faval b { display: block; } .faval small { color: var(--ink-2); font-size: 11.5px; }
 @media (max-width: 640px) { .fa:has(.faval) { flex-wrap: nowrap; } .fa:has(.faval) .faname { flex: 1 1 auto; } }
+@media (max-width: 640px) { .fa.r1 { flex-wrap: nowrap; } .fa.r1 .faname { flex: 1 1 auto; } .fa.r1 .fabid { flex: 0 0 auto; } }
+.chn { display: block; white-space: nowrap; font-weight: 400; }

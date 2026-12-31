@@ -1416,6 +1416,14 @@ def main():
                 for pid in side.get("players", []):
                     if pid not in owner and str(pid) in players:
                         owner[pid] = (players[str(pid)].get("team") or "", "other")
+        # A man in the minors is on no NHL list, and his page can name the old team for weeks after a trade (Vincent Iorio,
+        # traded to Vancouver on Dec 16, was still a Ranger on Dec 31): he belongs to the team that got him.
+        for tr in sorted(json.loads(trades_file.read_text()), key=lambda t: t["date"]):
+            for a, side in tr["sides"].items():
+                for pid in side.get("players", []):
+                    if owner.get(pid, ("", ""))[1] == "other" and owner[pid][0] in tr["teams"] and owner[pid][0] != a:
+                        print("traded, still listed by his old team:", players[str(pid)].get("first"), players[str(pid)].get("last"), owner[pid][0], "->", a)
+                        owner[pid] = (a, "other")
 
     X = load_stats()                                 # faceoffs, hits, special-teams time, shootouts
     out = []
