@@ -1447,7 +1447,11 @@ def main():
     # checked by hand to have no NHL contract (an RFA who went to Europe): his team holds his rights, as with an unsigned draft pick
     for pid in nodeal:
         if owner.get(pid, (0, 0))[1] == "other":
-            owner[pid] = (owner[pid][0], "prospect")
+            b = (players.get(str(pid)) or {}).get("birth")
+            if b and dt.date(CUR // 10000, 7, 1).year - int(b[:4]) >= 28:
+                del owner[pid]                              # 27 and up nobody holds his rights: on a minor-league deal, he's off the lists (John Hayden)
+            else:
+                owner[pid] = (owner[pid][0], "prospect")
     # who plays over here for his team this season, as far as the records show: only for them is a contract taken for granted (add_contracts)
     HERE.update(i for d in rosters.values() for i in d.get("minors", []))
     HERE.update(i for i, (t, s) in owner.items() if s == "other" and str(i) in players and any(

@@ -1,5 +1,5 @@
 {
- "note": "Cap hits and terms read from team cap pages, one entry per team with the page they came from. aav = this season's cap hit to his team in $ millions (after salary another team keeps; full = the whole cap hit); end = summer the deal ends; ext = [cap hit, summer it ends] of a deal that starts when this one ends. dead = buyouts and salary kept on traded players: [what, $ millions a season, last summer, first season if later than this one]. Hand-checked contracts (contract_overrides.json) win over these; anything signed after the date read wins too. A team's own \"read\" date, when given, is when that copy of its page was made. cl = trade protection in the page's Clauses column for 2026-27 (NMC no-movement, NTC no-trade, M-NTC modified no-trade), read 2026-12-24; clauses = the same for players the contract list here doesn't carry. Dec 31, 2026: 72 men in the minors added from the same pages' player cards (Cap = his cap hit, the year = the summer the deal ends; the tables' later RFA years aren't contract years).",
+ "note": "Cap hits and terms read from team cap pages, one entry per team with the page they came from. aav = this season's cap hit to his team in $ millions (after salary another team keeps; full = the whole cap hit); end = summer the deal ends; ext = [cap hit, summer it ends] of a deal that starts when this one ends. dead = buyouts and salary kept on traded players: [what, $ millions a season, last summer, first season if later than this one]. Hand-checked contracts (contract_overrides.json) win over these; anything signed after the date read wins too. A team's own \"read\" date, when given, is when that copy of its page was made. cl = trade protection in the page's Clauses column for 2026-27 (NMC no-movement, NTC no-trade, M-NTC modified no-trade), read 2026-12-24; clauses = the same for players the contract list here doesn't carry. Dec 31, 2026: 72 men in the minors added from the same pages' player cards (Cap = his cap hit, the year = the summer the deal ends; the tables' later RFA years aren't contract years). Dec 31, 2026 (evening): 156 more (the last minor-leaguers and the AHL prospects) from the player cards of 20 teams.",
  "read": "2026-12-16",
  "source": "The Stanley Cap (thestanleycap.com)",
  "clauses_read": "2026-12-24",
@@ -36,7 +36,19 @@
    {"id": 8477573, "name": "Nathan Walker", "aav": 0.8875, "end": 2028},
    {"id": 8482090, "name": "Jack Finley", "aav": 0.875, "end": 2028},
    {"id": 8476897, "name": "Oskar Sundqvist", "aav": 0.85, "end": 2027},
-   {"id": 8480157, "name": "Calle Rosen", "aav": 0.875, "end": 2028}
+   {"id": 8480157, "name": "Calle Rosen", "aav": 0.875, "end": 2028},
+   {"id": 8484810, "name": "Lukas Fischer", "aav": 0.931667, "end": 2029, "elc": 1},
+   {"id": 8486134, "name": "Felix Trudeau", "aav": 1.01375, "end": 2028, "elc": 1},
+   {"id": 8483427, "name": "Michael Buchinger", "aav": 0.87, "end": 2027, "elc": 1},
+   {"id": 8484865, "name": "Colin Ralph", "aav": 1.075, "end": 2029, "elc": 1},
+   {"id": 8484229, "name": "Jakub Stancl", "aav": 0.866667, "end": 2028, "elc": 1},
+   {"id": 8484312, "name": "Georgii Romanov", "aav": 0.875, "end": 2028},
+   {"id": 8484393, "name": "Juraj Pekarcik", "aav": 0.87, "end": 2028, "elc": 1},
+   {"id": 8482121, "name": "Dylan Peterson", "aav": 0.85, "end": 2027},
+   {"id": 8484476, "name": "Nikita Susuev", "aav": 0.855, "end": 2028, "elc": 1},
+   {"id": 8482205, "name": "Will Cranley", "aav": 0.85, "end": 2027},
+   {"id": 8484151, "name": "Quinton Burns", "aav": 0.87, "end": 2028, "elc": 1},
+   {"id": 8483764, "name": "Marc-Andre Gaudet", "aav": 0.849167, "end": 2027, "elc": 1}
   ]},
   "SEA": {"url": "https://thestanleycap.com/teams/seattle-kraken", "players": [
    {"id": 8482665, "name": "Matty Beniers", "aav": 7.1429, "end": 2031},
@@ -67,7 +79,20 @@
    {"id": 8483497, "name": "Jani Nyman", "aav": 0.8917, "end": 2027, "elc": 1},
    {"id": 8484222, "name": "Eduard Sale", "aav": 0.9092, "end": 2028, "elc": 1},
    {"id": 8483442, "name": "Jagger Firkus", "aav": 0.8717, "end": 2027, "elc": 1},
-   {"id": 8484219, "name": "Carson Rehkopf", "aav": 0.9142, "end": 2028, "elc": 1}
+   {"id": 8484219, "name": "Carson Rehkopf", "aav": 0.9142, "end": 2028, "elc": 1},
+   {"id": 8483684, "name": "Tyson Jugnauth", "aav": 0.95, "end": 2028, "elc": 1},
+   {"id": 8483012, "name": "Logan Morrison", "aav": 0.85, "end": 2027},
+   {"id": 8484773, "name": "Julius Miettinen", "aav": 0.940833, "end": 2029, "elc": 1},
+   {"id": 8484162, "name": "Lukas Dragicevic", "aav": 0.823333, "end": 2028, "elc": 1},
+   {"id": 8486009, "name": "Ryden Evers", "aav": 1.075, "end": 2029, "elc": 1},
+   {"id": 8483010, "name": "Jon-Randall Avon", "aav": 0.85, "end": 2027},
+   {"id": 8484838, "name": "Alexis Bernier", "aav": 1.003333, "end": 2029, "elc": 1},
+   {"id": 8484760, "name": "Nathan Villeneuve", "aav": 0.940833, "end": 2029, "elc": 1},
+   {"id": 8484217, "name": "Caden Price", "aav": 0.865833, "end": 2028, "elc": 1},
+   {"id": 8484910, "name": "Victor Ostman", "aav": 0.85, "end": 2027},
+   {"id": 8484433, "name": "Kaden Hammell", "aav": 0.876667, "end": 2028, "elc": 1},
+   {"id": 8484415, "name": "Andrei Loshko", "aav": 0.87, "end": 2028, "elc": 1},
+   {"id": 8484891, "name": "Lleyton Roed", "aav": 0.85, "end": 2027}
   ]},
   "MIN": {"url": "https://thestanleycap.com/teams/minnesota-wild", "players": [
    {"id": 8478864, "name": "Kirill Kaprizov", "aav": 17.0, "end": 2034, "cl": "NMC"},
@@ -98,7 +123,13 @@
    {"id": 8484178, "name": "Riley Heidt", "aav": 0.9408, "end": 2028, "elc": 1},
    {"id": 8486182, "name": "Ben Dexheimer", "aav": 0.98, "end": 2027, "elc": true},
    {"id": 8484248, "name": "Jagger Joshua", "aav": 0.875, "end": 2028},
-   {"id": 8482693, "name": "Roman Schmidt", "aav": 0.85, "end": 2027}
+   {"id": 8482693, "name": "Roman Schmidt", "aav": 0.85, "end": 2027},
+   {"id": 8483918, "name": "Riley Mercer", "aav": 0.819667, "end": 2028, "elc": 1},
+   {"id": 8485074, "name": "Stevie Leskovar", "aav": 0.86, "end": 2028, "elc": 1},
+   {"id": 8484184, "name": "Rasmus Kumpulainen", "aav": 0.8975, "end": 2028, "elc": 1},
+   {"id": 8482686, "name": "Jack Peart", "aav": 0.925, "end": 2027, "elc": 1},
+   {"id": 8482863, "name": "Caedan Bankier", "aav": 0.85, "end": 2027},
+   {"id": 8482781, "name": "Carson Lambos", "aav": 0.85, "end": 2027}
   ]},
   "LAK": {"url": "https://thestanleycap.com/teams/los-angeles-kings", "players": [
    {"id": 8478550, "name": "Artemi Panarin", "aav": 11.0, "end": 2028, "cl": "NMC"},
@@ -191,7 +222,13 @@
    {"id": 8482209, "name": "Rory Kerins", "aav": 0.85, "end": 2027},
    {"id": 8479423, "name": "Alex Nylander", "aav": 0.85, "end": 2027},
    {"id": 8486056, "name": "Tyson Gross", "aav": 0.975, "end": 2027, "elc": true},
-   {"id": 8484821, "name": "Sam Morton", "aav": 0.85, "end": 2027}
+   {"id": 8484821, "name": "Sam Morton", "aav": 0.85, "end": 2027},
+   {"id": 8482949, "name": "Arsenii Sergeev", "aav": 0.86625, "end": 2027, "elc": 1},
+   {"id": 8484782, "name": "Andrew Basha", "aav": 0.8975, "end": 2029, "elc": 1},
+   {"id": 8484481, "name": "Axel Hurtig", "aav": 0.99, "end": 2029, "elc": 1},
+   {"id": 8485012, "name": "Kirill Zarubin", "aav": 1.0075, "end": 2029, "elc": 1},
+   {"id": 8482766, "name": "William Stromgren", "aav": 0.85, "end": 2027},
+   {"id": 8478211, "name": "Dryden Hunt", "aav": 0.825, "end": 2027}
   ]},
   "WSH": {"url": "https://thestanleycap.com/teams/washington-capitals", "players": [
    {"id": 8477949, "name": "Alex Tuch", "aav": 10.5, "end": 2034, "cl": "NMC"},
@@ -217,7 +254,16 @@
    {"id": 8484873, "name": "Cole Hutson", "aav": 0.9521, "end": 2028, "elc": 1},
    {"id": 8475795, "name": "Dylan McIlrath", "aav": 0.85, "end": 2027},
    {"id": 8480313, "name": "Logan Thompson", "aav": 5.85, "end": 2031, "cl": "M-NTC"},
-   {"id": 8479292, "name": "Charlie Lindgren", "aav": 3.0, "end": 2028}
+   {"id": 8479292, "name": "Charlie Lindgren", "aav": 3.0, "end": 2028},
+   {"id": 8484159, "name": "Andrew Cristall", "aav": 0.905, "end": 2028, "elc": 1},
+   {"id": 8484140, "name": "Cam Allen", "aav": 0.886667, "end": 2028, "elc": 1},
+   {"id": 8484772, "name": "Leon Muggli", "aav": 0.940833, "end": 2029, "elc": 1},
+   {"id": 8481064, "name": "Mitchell Gibson", "aav": 0.8125, "end": 2027},
+   {"id": 8482683, "name": "David Gucciardi", "aav": 0.855, "end": 2027, "elc": 1},
+   {"id": 8478867, "name": "Spencer Smallman", "aav": 0.775, "end": 2027},
+   {"id": 8483518, "name": "Alexander Suzdalev", "aav": 0.878333, "end": 2027, "elc": 1},
+   {"id": 8484404, "name": "Patrick Thomas", "aav": 0.878333, "end": 2028, "elc": 1},
+   {"id": 8482167, "name": "Bogdan Trineyev", "aav": 0.9, "end": 2028}
   ]},
   "WPG": {"url": "https://thestanleycap.com/teams/winnipeg-jets", "players": [
    {"id": 8478398, "name": "Kyle Connor", "aav": 12.0, "end": 2034, "cl": "NMC"},
@@ -242,7 +288,13 @@
    {"id": 8477938, "name": "Haydn Fleury", "aav": 0.95, "end": 2027},
    {"id": 8482459, "name": "Tyrel Bauer", "aav": 0.875, "end": 2028},
    {"id": 8479973, "name": "Stuart Skinner", "aav": 3.75, "end": 2028},
-   {"id": 8482076, "name": "Nico Daws", "aav": 1.1, "end": 2028}
+   {"id": 8482076, "name": "Nico Daws", "aav": 1.1, "end": 2028},
+   {"id": 8483526, "name": "Danil Zhilkin", "aav": 0.86, "end": 2027, "elc": 1},
+   {"id": 8484135, "name": "Parker Ford", "aav": 0.8125, "end": 2027},
+   {"id": 8484430, "name": "Jacob Julien", "aav": 0.895, "end": 2028, "elc": 1},
+   {"id": 8483520, "name": "Fabian Wagner", "aav": 0.858333, "end": 2027, "elc": 1},
+   {"id": 8486141, "name": "Lucas Wahlin", "aav": 0.91, "end": 2027},
+   {"id": 8483672, "name": "Garrett Brown", "aav": 1.05, "end": 2028, "elc": 1}
   ]},
   "PIT": {"url": "https://thestanleycap.com/teams/pittsburgh-penguins", "players": [
    {"id": 8471675, "name": "Sidney Crosby", "aav": 8.7, "end": 2027, "cl": "NMC"},
@@ -271,7 +323,12 @@
    {"id": 8483398, "name": "Declan Carlile", "aav": 1.5, "end": 2028},
    {"id": 8482470, "name": "Ilya Solovyov", "aav": 0.85, "end": 2027},
    {"id": 8481668, "name": "Arturs Silovs", "aav": 2.8, "end": 2027},
-   {"id": 8483703, "name": "Sergei Murashov", "aav": 0.9361, "end": 2027, "elc": 1}
+   {"id": 8483703, "name": "Sergei Murashov", "aav": 0.9361, "end": 2027, "elc": 1},
+   {"id": 8484869, "name": "Tanner Howe", "aav": 0.875, "end": 2029, "elc": 1},
+   {"id": 8484525, "name": "Finn Harding", "aav": 0.855, "end": 2028, "elc": 1},
+   {"id": 8483847, "name": "Brady Stonehouse", "aav": 0.845, "end": 2027, "elc": 1},
+   {"id": 8482446, "name": "Joel Blomqvist", "aav": 0.875, "end": 2028},
+   {"id": 8481526, "name": "Taylor Gauthier", "aav": 0.85, "end": 2027}
   ]},
   "NSH": {"url": "https://thestanleycap.com/teams/nashville-predators", "players": [
    {"id": 8476887, "name": "Filip Forsberg", "aav": 8.5, "end": 2030, "cl": "NMC"},
@@ -300,7 +357,12 @@
    {"id": 8485405, "name": "Brady Martin", "aav": 0.9742, "end": 2029, "elc": 1},
    {"id": 8483100, "name": "James Stefan", "aav": 0.87, "end": 2027, "elc": true},
    {"id": 8482103, "name": "Ozzy Wiesblatt", "aav": 0.775, "end": 2027},
-   {"id": 8485473, "name": "Isak Posch", "aav": 0.8725, "end": 2027, "elc": true}
+   {"id": 8485473, "name": "Isak Posch", "aav": 0.8725, "end": 2027, "elc": true},
+   {"id": 8484494, "name": "Aiden Fink", "aav": 0.95, "end": 2028, "elc": 1},
+   {"id": 8485636, "name": "Daniel Nieminen", "aav": 0.975, "end": 2029, "elc": 1},
+   {"id": 8484174, "name": "Andrew Gibson", "aav": 0.896667, "end": 2028, "elc": 1},
+   {"id": 8484187, "name": "Kalan Lind", "aav": 0.87, "end": 2028, "elc": 1},
+   {"id": 8484412, "name": "Joey Willis", "aav": 0.86, "end": 2028, "elc": 1}
   ]},
   "CAR": {"url": "https://thestanleycap.com/teams/carolina-hurricanes", "players": [
    {"id": 8478427, "name": "Sebastian Aho", "aav": 9.75, "end": 2032, "cl": "NMC"},
@@ -331,7 +393,17 @@
    {"id": 8480058, "name": "Pierre-Olivier Joseph", "aav": 0.85, "end": 2027},
    {"id": 8480051, "name": "Cayden Primeau", "aav": 0.9125, "end": 2028},
    {"id": 8480291, "name": "Skyler Brind'Amour", "aav": 0.85, "end": 2027},
-   {"id": 8484929, "name": "Juha Jaaska", "aav": 0.775, "end": 2027}
+   {"id": 8484929, "name": "Juha Jaaska", "aav": 0.775, "end": 2027},
+   {"id": 8484781, "name": "Dominik Badinka", "aav": 0.869067, "end": 2029, "elc": 1},
+   {"id": 8484428, "name": "Charles Alexis Legault", "aav": 0.915833, "end": 2027, "elc": 1},
+   {"id": 8484998, "name": "Noel Fransén", "aav": 0.99, "end": 2029, "elc": 1},
+   {"id": 8485563, "name": "Charlie Cerrato", "aav": 0.915, "end": 2028, "elc": 1},
+   {"id": 8482785, "name": "Justin Robidas", "aav": 0.85, "end": 2027},
+   {"id": 8484440, "name": "Ruslan Khazheyev", "aav": 0.845, "end": 2027, "elc": 1},
+   {"id": 8482187, "name": "Ronan Seeley", "aav": 0.85, "end": 2027},
+   {"id": 8482860, "name": "Aleksi Heimosalmi", "aav": 0.85, "end": 2027},
+   {"id": 8482888, "name": "Bryce Montgomery", "aav": 0.85491, "end": 2027},
+   {"id": 8483496, "name": "Viktor Neuchev", "aav": 0.85, "end": 2027}
   ]},
   "DET": {"url": "https://thestanleycap.com/teams/detroit-red-wings", "players": [
    {"id": 8482078, "name": "Lucas Raymond", "aav": 8.075, "end": 2032},
@@ -358,7 +430,13 @@
    {"id": 8476434, "name": "John Gibson", "aav": 6.4, "end": 2027, "cl": "M-NTC"},
    {"id": 8478470, "name": "Samuel Montembeault", "aav": 3.15, "end": 2027},
    {"id": 8480193, "name": "Daniil Tarasov", "aav": 2.0, "end": 2027},
-   {"id": 8484141, "name": "Trey Augustine", "aav": 1.075, "end": 2029, "elc": 1}
+   {"id": 8484141, "name": "Trey Augustine", "aav": 1.075, "end": 2029, "elc": 1},
+   {"id": 8485362, "name": "Carter Bear", "aav": 0.975, "end": 2029, "elc": 1},
+   {"id": 8484183, "name": "Jesse Kiiskinen", "aav": 0.923333, "end": 2028, "elc": 1},
+   {"id": 8484836, "name": "Ondrej Becher", "aav": 0.865, "end": 2027, "elc": 1},
+   {"id": 8481757, "name": "Carter Gylander", "aav": 0.85, "end": 2027},
+   {"id": 8481077, "name": "John Leonard", "aav": 0.85, "end": 2027},
+   {"id": 8484425, "name": "Sutter Muzzatti", "aav": 1.05, "end": 2028, "elc": 1}
   ]},
   "UTA": {"url": "https://thestanleycap.com/teams/utah-mammoth", "players": [
    {"id": 8483431, "name": "Logan Cooley", "aav": 10.0, "end": 2034},
@@ -445,7 +523,18 @@
    {"id": 8478476, "name": "Kyle Capobianco", "aav": 0.875, "end": 2028},
    {"id": 8479979, "name": "Jake Oettinger", "aav": 8.25, "end": 2033, "cl": "NMC"},
    {"id": 8479193, "name": "Casey DeSmith", "aav": 1.05, "end": 2027, "ext": [2.5, 2029]},
-   {"id": 8475168, "name": "Matt Duchene", "aav": 4.5, "end": 2029, "cl": "NMC"}
+   {"id": 8475168, "name": "Matt Duchene", "aav": 4.5, "end": 2029, "cl": "NMC"},
+   {"id": 8484146, "name": "Tristan Bertucci", "aav": 0.878333, "end": 2028, "elc": 1},
+   {"id": 8484523, "name": "Connor Punnett", "aav": 0.87, "end": 2027, "elc": 1},
+   {"id": 8486126, "name": "Jack Anderson", "aav": 1.05, "end": 2028, "elc": 1},
+   {"id": 8484442, "name": "Arno Tiefensee", "aav": 0.85, "end": 2027},
+   {"id": 8484822, "name": "Luke Krys", "aav": 0.875, "end": 2028},
+   {"id": 8482919, "name": "Justin Ertel", "aav": 0.8675, "end": 2027, "elc": 1},
+   {"id": 8478888, "name": "Cameron Hughes", "aav": 0.775, "end": 2027},
+   {"id": 8484468, "name": "Angus MacDonell", "aav": 0.85, "end": 2028, "elc": 1},
+   {"id": 8486174, "name": "Christian Fitzgerald", "aav": 0.9525, "end": 2027, "elc": 1},
+   {"id": 8485691, "name": "Jaxon Fuder", "aav": 0.916667, "end": 2029, "elc": 1},
+   {"id": 8485485, "name": "Harrison Scott", "aav": 0.875, "end": 2028}
   ]},
   "ANA": {"url": "https://thestanleycap.com/teams/anaheim-ducks", "players": [
    {"id": 8484153, "name": "Leo Carlsson", "aav": 18.0, "end": 2031},
@@ -472,7 +561,14 @@
    {"id": 8478024, "name": "Ville Husso", "aav": 2.2, "end": 2027},
    {"id": 8478873, "name": "Troy Terry", "aav": 7.0, "end": 2030, "cl": "M-NTC"},
    {"id": 8485400, "name": "Roger McQueen", "aav": 1.075, "end": 2029, "elc": 1},
-   {"id": 8484859, "name": "Stian Solberg", "aav": 0.9417, "end": 2029, "elc": 1}
+   {"id": 8484859, "name": "Stian Solberg", "aav": 0.9417, "end": 2029, "elc": 1},
+   {"id": 8483479, "name": "Cruz Lucius", "aav": 1.05, "end": 2028, "elc": 1},
+   {"id": 8484853, "name": "Herman Traff", "aav": 0.99, "end": 2029, "elc": 1},
+   {"id": 8484867, "name": "Ethan Procyszyn", "aav": 1.04, "end": 2029, "elc": 1},
+   {"id": 8483898, "name": "Tomas Suchanek", "aav": 0.87, "end": 2027, "elc": 1},
+   {"id": 8484395, "name": "Konnor Smith", "aav": 0.855, "end": 2028, "elc": 1},
+   {"id": 8484216, "name": "Coulson Pitre", "aav": 0.86, "end": 2027, "elc": 1},
+   {"id": 8484461, "name": "Dylan Roobroeck", "aav": 0.85, "end": 2027, "elc": 1}
   ]},
   "FLA": {"url": "https://thestanleycap.com/teams/florida-panthers", "players": [
    {"id": 8477493, "name": "Aleksander Barkov", "aav": 10.0, "end": 2030, "cl": "NMC"},
@@ -497,7 +593,15 @@
    {"id": 8474593, "name": "Jacob Markstrom", "aav": 6.0, "end": 2028, "cl": "M-NTC"},
    {"id": 8481033, "name": "Akira Schmid", "aav": 2.0, "end": 2028},
    {"id": 8479981, "name": "Jonah Gadjovich", "aav": 0.905, "end": 2028},
-   {"id": 8481655, "name": "Cole Schwindt", "aav": 0.875, "end": 2028}
+   {"id": 8481655, "name": "Cole Schwindt", "aav": 0.875, "end": 2028},
+   {"id": 8484224, "name": "Gracyn Sawchyn", "aav": 0.878333, "end": 2028, "elc": 1},
+   {"id": 8483878, "name": "Kai Schwindt", "aav": 0.836667, "end": 2027, "elc": 1},
+   {"id": 8483736, "name": "Tyler Muszelik", "aav": 0.96, "end": 2028, "elc": 1},
+   {"id": 8481600, "name": "Tobias Bjornfot", "aav": 0.85, "end": 2027},
+   {"id": 8484900, "name": "Cooper Black", "aav": 0.875, "end": 2028},
+   {"id": 8482914, "name": "Kirill Gerasimyuk", "aav": 0.875, "end": 2027, "elc": 1},
+   {"id": 8485071, "name": "Hunter St. Martin", "aav": 0.855833, "end": 2029, "elc": 1},
+   {"id": 8482760, "name": "Samu Salminen", "aav": 0.98, "end": 2028, "elc": 1}
   ]},
   "BUF": {"url": "https://thestanleycap.com/teams/buffalo-sabres", "players": [
    {"id": 8480064, "name": "Josh Norris", "aav": 7.95, "end": 2030, "cl": "M-NTC"},
@@ -575,7 +679,13 @@
    {"id": 8483869, "name": "Nolan Lalonde", "aav": 0.798333, "end": 2027, "elc": true},
    {"id": 8485472, "name": "Caleb MacDonald", "aav": 0.9225, "end": 2027, "elc": true},
    {"id": 8482881, "name": "Max McCue", "aav": 0.858333, "end": 2027, "elc": true},
-   {"id": 8486173, "name": "Josh Eernisse", "aav": 0.9525, "end": 2027, "elc": true}
+   {"id": 8486173, "name": "Josh Eernisse", "aav": 0.9525, "end": 2027, "elc": true},
+   {"id": 8484808, "name": "Charlie Elick", "aav": 0.906667, "end": 2029, "elc": 1},
+   {"id": 8484997, "name": "Evan Gardner", "aav": 0.870833, "end": 2029, "elc": 1},
+   {"id": 8482744, "name": "James Malatesta", "aav": 0.85, "end": 2027},
+   {"id": 8482451, "name": "Mikael Pyyhtia", "aav": 0.875, "end": 2028},
+   {"id": 8482678, "name": "Corson Ceulemans", "aav": 0.85, "end": 2027},
+   {"id": 8482692, "name": "Guillaume Richard", "aav": 0.8675, "end": 2027, "elc": 1}
   ]},
   "CHI": {"url": "https://thestanleycap.com/teams/chicago-blackhawks", "players": [
    {"id": 8484144, "name": "Connor Bedard", "aav": 15.0, "end": 2031},
@@ -611,7 +721,13 @@
    {"id": 8484171, "name": "Adam Gajan", "aav": 1.05, "end": 2028, "elc": 1},
    {"id": 8485554, "name": "Dillon Boucher", "aav": 0.85, "end": 2027},
    {"id": 8485166, "name": "Connor Mylymok", "aav": 0.85, "end": 2027},
-   {"id": 8484906, "name": "Dylan Anhorn", "aav": 0.85, "end": 2027}
+   {"id": 8484906, "name": "Dylan Anhorn", "aav": 0.85, "end": 2027},
+   {"id": 8483745, "name": "Jake Furlong", "aav": 0.870833, "end": 2027, "elc": 1},
+   {"id": 8484858, "name": "Anthony (AJ) Spellacy", "aav": 0.906667, "end": 2029, "elc": 1},
+   {"id": 8483480, "name": "Paul Ludwinski", "aav": 0.931667, "end": 2027, "elc": 1},
+   {"id": 8485729, "name": "Stanislav Berezhnoy", "aav": 0.975, "end": 2027, "elc": 1},
+   {"id": 8483677, "name": "Samuel Savoie", "aav": 0.878333, "end": 2027, "elc": 1},
+   {"id": 8482923, "name": "Taige Harding", "aav": 0.88, "end": 2027, "elc": 1}
   ]},
   "EDM": {"url": "https://thestanleycap.com/teams/edmonton-oilers", "players": [
    {"id": 8477934, "name": "Leon Draisaitl", "aav": 14.0, "end": 2033, "cl": "NMC"},
@@ -702,7 +818,13 @@
    {"id": 8484177, "name": "Lenni Hameenaho", "aav": 0.9725, "end": 2028, "elc": 1},
    {"id": 8479496, "name": "David Rittich", "aav": 1.0, "end": 2027},
    {"id": 8484987, "name": "Anton Silaev", "aav": 1.075, "end": 2029, "elc": 1},
-   {"id": 8484834, "name": "Ben Steeves", "aav": 0.85, "end": 2027}
+   {"id": 8484834, "name": "Ben Steeves", "aav": 0.85, "end": 2027},
+   {"id": 8484616, "name": "Matyas Melovsky", "aav": 0.9725, "end": 2028, "elc": 1},
+   {"id": 8483085, "name": "Mikael Diotte", "aav": 0.95, "end": 2027, "elc": 1},
+   {"id": 8483086, "name": "Jeremy Hanzel", "aav": 0.851667, "end": 2027, "elc": 1},
+   {"id": 8482941, "name": "Shane Lachance", "aav": 0.925, "end": 2027, "elc": 1},
+   {"id": 8484198, "name": "Etienne Morin", "aav": 0.903333, "end": 2028, "elc": 1},
+   {"id": 8484405, "name": "Cam Squires", "aav": 0.87, "end": 2028, "elc": 1}
   ]},
   "NYI": {"url": "https://thestanleycap.com/teams/new-york-islanders", "players": [
    {"id": 8481601, "name": "Simon Holmstrom", "aav": 3.625, "end": 2027},
@@ -772,7 +894,14 @@
    {"id": 8484786, "name": "Cole Beaudoin", "aav": 0.941667, "end": 2029, "elc": 1},
    {"id": 8484236, "name": "Carey Terrance", "aav": 0.961667, "end": 2028, "elc": 1},
    {"id": 8478446, "name": "Glenn Gawdin", "aav": 0.875, "end": 2028},
-   {"id": 8481743, "name": "Marc Del Gaizo", "aav": 0.875, "end": 2028}
+   {"id": 8481743, "name": "Marc Del Gaizo", "aav": 0.875, "end": 2028},
+   {"id": 8485039, "name": "Nathan Aspinall", "aav": 0.925, "end": 2029, "elc": 1},
+   {"id": 8485489, "name": "Callum Tung", "aav": 0.8725, "end": 2028, "elc": 1},
+   {"id": 8484785, "name": "Jacob Battaglia", "aav": 0.931667, "end": 2029, "elc": 1},
+   {"id": 8483750, "name": "Jackson Dorrington", "aav": 0.851667, "end": 2028, "elc": 1},
+   {"id": 8482928, "name": "Brody Lamb", "aav": 0.98, "end": 2028, "elc": 1},
+   {"id": 8483486, "name": "Bryce McConnell-Barker", "aav": 0.87, "end": 2027, "elc": 1},
+   {"id": 8484396, "name": "Yegor Sidorov", "aav": 0.865, "end": 2027, "elc": 1}
   ]},
   "OTT": {"url": "https://thestanleycap.com/teams/ottawa-senators", "players": [
    {"id": 8482116, "name": "Tim Stützle", "aav": 8.35, "end": 2031},
@@ -800,7 +929,18 @@
    {"id": 8481035, "name": "Samuel Ersson", "aav": 2.2, "end": 2028},
    {"id": 8478104, "name": "Sammy Blais", "aav": 0.925, "end": 2028},
    {"id": 8481577, "name": "Philip Tomasino", "aav": 0.9, "end": 2027},
-   {"id": 8483435, "name": "Jorian Donovan", "aav": 0.871667, "end": 2027, "elc": 1}
+   {"id": 8483435, "name": "Jorian Donovan", "aav": 0.871667, "end": 2027, "elc": 1},
+   {"id": 8484847, "name": "Gabriel Eliasson", "aav": 1.0075, "end": 2029, "elc": 1},
+   {"id": 8483470, "name": "Christian Kyrou", "aav": 0.85, "end": 2027},
+   {"id": 8483762, "name": "Kevin Reidler", "aav": 0.94625, "end": 2028, "elc": 1},
+   {"id": 8485142, "name": "Jackson Parsons", "aav": 0.829167, "end": 2028, "elc": 1},
+   {"id": 8484534, "name": "Djibril Toure", "aav": 0.85, "end": 2027},
+   {"id": 8485016, "name": "Blake Montgomery", "aav": 1.075, "end": 2029, "elc": 1},
+   {"id": 8485006, "name": "Lucas Ellinas", "aav": 0.875, "end": 2029, "elc": 1},
+   {"id": 8484429, "name": "Matthew Andonovski", "aav": 0.863333, "end": 2028, "elc": 1},
+   {"id": 8486212, "name": "Eskild Bakke Olsen", "aav": 0.91, "end": 2027, "elc": 1},
+   {"id": 8482458, "name": "Philippe Daoust", "aav": 0.85, "end": 2027},
+   {"id": 8483673, "name": "Oskar Pettersson", "aav": 0.865, "end": 2027, "elc": 1}
   ]},
   "PHI": {"url": "https://thestanleycap.com/teams/philadelphia-flyers", "players": [
    {"id": 8481533, "name": "Trevor Zegras", "aav": 9.125, "end": 2030},
@@ -973,7 +1113,12 @@
    {"id": 8482875, "name": "Aku Koskenvuo", "aav": 0.85, "end": 2027, "elc": true},
    {"id": 8486129, "name": "Brandon Buhr", "aav": 0.975, "end": 2027, "elc": true},
    {"id": 8483110, "name": "Anri Ravinskis", "aav": 0.8725, "end": 2027, "elc": true},
-   {"id": 8482839, "name": "Cole Clayton", "aav": 0.85, "end": 2027}
+   {"id": 8482839, "name": "Cole Clayton", "aav": 0.85, "end": 2027},
+   {"id": 8484202, "name": "Sawyer Mynio", "aav": 0.87, "end": 2028, "elc": 1},
+   {"id": 8484874, "name": "Riley Patterson", "aav": 0.923333, "end": 2029, "elc": 1},
+   {"id": 8483751, "name": "Ty Young", "aav": 0.85, "end": 2027, "elc": 1},
+   {"id": 8485635, "name": "Gabriel Chiarot", "aav": 0.916667, "end": 2029, "elc": 1},
+   {"id": 8484408, "name": "Vilmer Alriksson", "aav": 0.86, "end": 2028, "elc": 1}
   ]},
   "VGK": {"url": "https://thestanleycap.com/teams/vegas-golden-knights", "read": "2026-11-04", "players": [
    {"id": 8478403, "name": "Jack Eichel", "aav": 13.5, "end": 2034, "cl": "NMC"},
@@ -996,7 +1141,18 @@
    {"id": 8478499, "name": "Adin Hill", "aav": 6.25, "end": 2031},
    {"id": 8479394, "name": "Carter Hart", "aav": 2.0, "end": 2027},
    {"id": 8479550, "name": "Tanner Laczynski", "aav": 0.9, "end": 2029},
-   {"id": 8485251, "name": "Kai Uchacz", "aav": 0.845, "end": 2027, "elc": true}
+   {"id": 8485251, "name": "Kai Uchacz", "aav": 0.845, "end": 2027, "elc": true},
+   {"id": 8485661, "name": "Alexander Weiermair", "aav": 0.975, "end": 2029, "elc": 1},
+   {"id": 8483511, "name": "Matyas Sapovaliv", "aav": 0.86, "end": 2027, "elc": 1},
+   {"id": 8483523, "name": "Cameron Whitehead", "aav": 0.875, "end": 2027, "elc": 1},
+   {"id": 8483829, "name": "Joe Fleming", "aav": 0.85, "end": 2027},
+   {"id": 8485057, "name": "Trent Swick", "aav": 0.85, "end": 2028, "elc": 1},
+   {"id": 8483748, "name": "Ben Hemmerling", "aav": 0.844167, "end": 2027, "elc": 1},
+   {"id": 8484466, "name": "Tuomas Uronen", "aav": 0.8525, "end": 2028, "elc": 1},
+   {"id": 8484155, "name": "Mathieu Cataford", "aav": 0.855, "end": 2028, "elc": 1},
+   {"id": 8482933, "name": "Jakub Demek", "aav": 0.85, "end": 2027},
+   {"id": 8483451, "name": "Jordan Gustafson", "aav": 0.8575, "end": 2027, "elc": 1},
+   {"id": 8482512, "name": "Jackson Hallum", "aav": 0.925, "end": 2027, "elc": 1}
   ], "clauses": [{"id": 8475913, "name": "Mark Stone", "cl": "NMC"}, {"id": 8476448, "name": "William Karlsson", "cl": "M-NTC"}]}
  },
  "dead": {

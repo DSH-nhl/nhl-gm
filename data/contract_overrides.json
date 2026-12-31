@@ -1949,6 +1949,34 @@
    "source": "https://thestanleycap.com/teams/edmonton-oilers",
    "checked": "2026-12-31",
    "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8477401": {
+   "name": "John Hayden",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/seattle-kraken",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8485120": {
+   "name": "Charlie Paquette",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/dallas-stars",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8485631": {
+   "name": "Ashton Cumby",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/chicago-blackhawks",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
+  },
+  "8483474": {
+   "name": "Charlie Leddy",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/new-jersey-devils",
+   "checked": "2026-12-31",
+   "note": "No NHL contract on the team page: unsigned, or on a minor-league deal."
   }
  },
  "retired": {
