@@ -497,3 +497,4 @@ table.cnt tbody td.sticky1 { padding-left: 34px; } table.cnt tbody td.sticky1::b
 .chn { display: block; white-space: nowrap; font-weight: 400; }
 
 .rbtns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; text-align: center; }
+.selrow { display: flex; flex-wrap: wrap; gap: 6px; }

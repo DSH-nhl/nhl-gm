@@ -12,7 +12,7 @@ team = sys.argv[1]; seasons = int(sys.argv[2]) if len(sys.argv) > 2 else 1; star
 mode = sys.argv[4] if len(sys.argv) > 4 else "reb"; rnd = random.Random(int(sys.argv[5]) if len(sys.argv) > 5 else 1)
 bad, n = [], collections.Counter()
 JUDGE = """(() => { const c = HC, box = pkBox(c); if (!box) return []; return ctxOf(c.A)(() => inTrade(c, () => { MYDIR = [c.t, c.mode]; try { return box.list.filter((o) => o.pk && o.st === 'open').map((o) => { const v = (l) => packageValue(l.map((x) => assetVal(x).bal)), k = dealCheck(c, o.from, o.get, o.give, o.ret), early = o.get.some((x) => x[0] === 'k' && +x.split('-')[1] <= 2);
-  return { pk: o.pk, id: o.id, no: k.no, room: k.room, was: k.was, ratio: early ? v(o.give) / v(o.get) : null, opt: pkOpt(c, o.pk), fit: o.pk[1] !== 'p' || ((p, kd) => !!p && plays(p, o.pk[2]) && (kd !== 'kid' || p.age < 25) && (kd !== 'now' || p.status === 'roster'))(PBY[+o.get[0].slice(1)], wKind(c, o.pk.slice(1))), give: o.give.map(codeName), get: o.get.map(codeName) }; }); } finally { MYDIR = null; } })); })()"""
+  return { pk: o.pk, id: o.id, no: k.no, room: k.room, was: k.was, ratio: early ? v(o.give) / v(o.get) : null, opt: pkOpt(c, o.pk), fit: o.pk[1] !== 'p' || ((p, kd) => !!p && plays(p, o.pk.slice(2)) && (kd !== 'kid' || p.age < 25) && (kd !== 'now' || p.status === 'roster'))(PBY[+o.get[0].slice(1)], wKind(c, o.pk.slice(1))), give: o.give.map(codeName), get: o.get.map(codeName) }; }); } finally { MYDIR = null; } })); })()"""
 ASKS = """(() => { const c = HC, box = pkBox(c), u = new Set(c.g.unt || []); if (!box || !u.size) return []; return box.list.filter((o) => o.st === 'open' && (o.give.some((x) => u.has(x)) || (o.alt && o.alt.give.some((x) => u.has(x))))).map((o) => [o.id, o.give]); })()"""
 def unt(g, where):
     """nobody asks for an untouchable, and no link to a suggested deal gives one up"""
@@ -28,7 +28,7 @@ def visit(g, where):
     if ks and sum(k[0] == "k" for k in on) < 2:
         k = rnd.choice(ks[:6]); g.js("(k) => { const s = document.getElementById('blksel'); s.value = k; s.onchange(); }", k); t = boxes(g); n["on the block"] += 1
         if "is on the block" not in t: bad.append([where, "block", k, t])
-    r = rnd.choice(["1", "1", "2", "3", "pC", "pL", "pR", "pD", "pD", "pG"])
+    r = rnd.choice(["1", "1", "2", "3", "pC", "pL", "pR", "pD", "pRD", "pLD", "pG"])
     if "w" + r not in on:
         g.js("(r) => G.click(G.$(`[data-wpk='${r}']`))", r); t = boxes(g); n["asked for"] += 1
         if "The league knows" not in t: bad.append([where, "want", r, t])
