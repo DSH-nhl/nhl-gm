@@ -28,13 +28,17 @@ with GM(a) as g:
             dt, did, j = g.play()
             if j["phase"] != "season": break
         if y < summers: g.summer(bids=1)
+    # saving the file from the menu notes the time in the game, and nothing else (Dec 31: it wiped who had been put back in after an injury)
+    KEEP = "JSON.stringify((({ t1, bku, ...x }) => x)(gmLoad()))"; was = g.T(KEEP); g.go("#/gm/menu"); g.js("() => G.click(G.$(`[data-bk='-1']`))"); g.page.wait_for_selector("#bksave"); g.js("() => { const b = G.$('#bksave'); b.removeAttribute('href'); b.click(); }"); g.page.wait_for_timeout(50)
+    if g.T(KEEP) != was or not g.T("gmLoad().bku"): print("DIFFERENT: backing up changed the game")
+    g.home()
     g.page.wait_for_timeout(500); name, data = g.T(MAKE); homes = g.js("() => localStorage.getItem('__homes')"); first = g.dump(); A, ea = on(g)
 print(name, f"{len(data) * 3 / 4 / 1048576:.2f} MB")
 with GM(b) as g:
     print(g.T(OPEN % json.dumps(data))); g.js("(h) => localStorage.setItem('__homes', h)", homes); g.go("#/gm/menu"); g.js("() => G.click(G.$(`[data-load='0']`))"); g.page.wait_for_function("document.querySelector('.gmhead')"); second = g.dump(); B, eb = on(g)
 def clean(x):
     x = json.loads(json.dumps(x))
-    for k in ("fz", "fs", "t1", "bk"): x["g"].pop(k, None)
+    for k in ("fz", "fs", "t1", "bku"): x["g"].pop(k, None)
     x.pop("L", None); return x                     # the trade engine's notes are worked out again when they're needed
 bad = 0
 for i, (x, y) in enumerate([(first, second)] + list(zip(A, B))):

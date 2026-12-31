@@ -495,3 +495,5 @@ table.cnt tbody td.sticky1 { padding-left: 34px; } table.cnt tbody td.sticky1::b
 @media (max-width: 640px) { .fa:has(.faval) { flex-wrap: nowrap; } .fa:has(.faval) .faname { flex: 1 1 auto; } }
 @media (max-width: 640px) { .fa.r1 { flex-wrap: nowrap; } .fa.r1 .faname { flex: 1 1 auto; } .fa.r1 .fabid { flex: 0 0 auto; } }
 .chn { display: block; white-space: nowrap; font-weight: 400; }
+
+.rbtns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; text-align: center; }

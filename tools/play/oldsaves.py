@@ -47,7 +47,7 @@ def same_rule():
     find = lambda s: re.search(r"const RV_NOW = \d+;", s); a, b = find(pathlib.Path(before).read_text()), find((DOCS / "app.js").read_text())
     return [(b.group(0), a.group(0))] if a and b and a.group(0) != b.group(0) else []
 
-NEW = {"fl", "lfx", "hpo", "mr", "mrs"}      # kept with the game since Dec 30 (rule 44's build; mr, mrs: the scouts' midseason report, Dec 31), for the pages only: an older build doesn't write them
+NEW = {"fl", "lfx", "hpo", "mr", "mrs", "mro", "yl"}      # kept with the game since Dec 30 (rule 44's build; mr, mrs: the scouts' midseason report, Dec 31), for the pages only: an older build doesn't write them
 def strip(o):
     return {k: strip(v) for k, v in o.items() if k not in NEW} if isinstance(o, dict) else [strip(x) for x in o] if isinstance(o, list) else o
 
