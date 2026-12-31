@@ -4359,7 +4359,7 @@
     "id": 2026020645,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "CBJ",
     "away": "WSH",
     "home_score": 3,
@@ -18946,7 +18946,7 @@
     "home": "OTT",
     "away": "PIT",
     "home_score": 5,
-    "away_score": 2,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -20875,7 +20875,7 @@
     "home": "OTT",
     "away": "PIT",
     "home_score": 5,
-    "away_score": 2,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -23807,7 +23807,7 @@
     "home": "VGK",
     "away": "STL",
     "home_score": 2,
-    "away_score": 2,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -28657,7 +28657,7 @@
     "home": "VGK",
     "away": "STL",
     "home_score": 2,
-    "away_score": 2,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -30549,7 +30549,7 @@
     "id": 2026020645,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "CBJ",
     "away": "WSH",
     "home_score": 3,
