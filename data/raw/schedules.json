@@ -3389,7 +3389,7 @@
     "id": 2026020643,
     "date": "2026-12-31",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "DET",
     "away": "CAR",
     "home_score": 3,
@@ -9220,7 +9220,7 @@
     "id": 2026020643,
     "date": "2026-12-31",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "DET",
     "away": "CAR",
     "home_score": 3,
@@ -23803,12 +23803,12 @@
     "id": 2026020646,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "VGK",
     "away": "STL",
     "home_score": 2,
-    "away_score": 3,
-    "last_period": null
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020661,
@@ -28653,12 +28653,12 @@
     "id": 2026020646,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "VGK",
     "away": "STL",
     "home_score": 2,
-    "away_score": 3,
-    "last_period": null
+    "away_score": 4,
+    "last_period": "REG"
    },
    {
     "id": 2026020667,
