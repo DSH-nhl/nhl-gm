@@ -7,13 +7,13 @@
  "horizon_seasons": 10,
  "mean_spearman": {
   "order": 0.392,
-  "model": 0.332,
+  "model": 0.331,
   "blend": 0.398
  },
  "mean_top32_value": {
-  "order": 635.155,
-  "model": 571.055,
-  "blend": 643.391
+  "order": 635.1,
+  "model": 571.009,
+  "blend": 643.327
  },
  "drafts_beating_order": {
   "model": {
@@ -30,14 +30,14 @@
    "draft": 2006,
    "skaters": 183,
    "spearman": {
-    "order": 0.445,
+    "order": 0.446,
     "model": 0.342,
     "blend": 0.445
    },
    "top32_value": {
-    "order": 455.7,
+    "order": 455.6,
     "model": 363.8,
-    "blend": 450.7
+    "blend": 450.6
    },
    "blend_weights": [
     0.64,
@@ -53,9 +53,9 @@
     "blend": 0.397
    },
    "top32_value": {
-    "order": 564.8,
-    "model": 480.2,
-    "blend": 574.6
+    "order": 564.7,
+    "model": 480.1,
+    "blend": 574.5
    },
    "blend_weights": [
     0.625,
@@ -72,7 +72,7 @@
    },
    "top32_value": {
     "order": 632.3,
-    "model": 475.3,
+    "model": 475.2,
     "blend": 594.8
    },
    "blend_weights": [
@@ -84,14 +84,14 @@
    "draft": 2009,
    "skaters": 185,
    "spearman": {
-    "order": 0.421,
-    "model": 0.356,
+    "order": 0.42,
+    "model": 0.355,
     "blend": 0.424
    },
    "top32_value": {
-    "order": 632.1,
+    "order": 631.9,
     "model": 536.8,
-    "blend": 642.8
+    "blend": 642.6
    },
    "blend_weights": [
     0.639,
@@ -107,9 +107,9 @@
     "blend": 0.402
    },
    "top32_value": {
-    "order": 619.8,
-    "model": 538.9,
-    "blend": 583.6
+    "order": 619.7,
+    "model": 538.8,
+    "blend": 583.5
    },
    "blend_weights": [
     0.636,
@@ -126,8 +126,8 @@
    },
    "top32_value": {
     "order": 621.6,
-    "model": 521.6,
-    "blend": 591.2
+    "model": 521.5,
+    "blend": 591.1
    },
    "blend_weights": [
     0.611,
@@ -143,8 +143,8 @@
     "blend": 0.324
    },
    "top32_value": {
-    "order": 456.4,
-    "model": 414.6,
+    "order": 456.3,
+    "model": 414.5,
     "blend": 427.5
    },
    "blend_weights": [
@@ -217,7 +217,7 @@
    "top32_value": {
     "order": 578.6,
     "model": 620.3,
-    "blend": 720.2
+    "blend": 720.1
    },
    "blend_weights": [
     0.632,
