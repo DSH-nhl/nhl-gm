@@ -4,6 +4,10 @@ on:
     - cron: "23 22 * 1,4 *"     # daily in January and April, when Central Scouting's lists come out
     - cron: "23 22 3 * *"       # and once a month the rest of the year
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Read a past class's articles instead and check them against the NHL's records (a year)"
+        default: ""
 permissions:
   contents: write
 concurrency:
@@ -12,7 +16,7 @@ concurrency:
 jobs:
   draft:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +24,18 @@ jobs:
           python-version: "3.12"
       - name: Central Scouting lists
         run: python pipeline/fetch_rankings.py
+      - name: October's watch list (PDF)
+        continue-on-error: true
+        run: |
+          command -v pdftotext || (sudo apt-get update -q && sudo apt-get install -y -q poppler-utils)
+          python pipeline/fetch_watch.py
+      - name: Check the article reader on a past class
+        if: inputs.test != ''
+        run: python pipeline/draft_stats.py test ${{ inputs.test }}
+      - name: Last three seasons and tournaments, from Wikipedia
+        if: inputs.test == ''
+        continue-on-error: true
+        run: python pipeline/draft_stats.py
       - run: pip install numpy
       - name: Rank the class
         run: test ! -f pipeline/draft_class.py || python pipeline/draft_class.py
@@ -28,6 +44,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data/raw/history/cs_rankings.json
+          for f in data/raw/history/draft_watch.json data/derived/draft_stats.json; do test ! -f $f || git add $f; done
           test ! -f docs/data/draft.json || git add docs/data/draft.json
           git diff --cached --quiet || git commit -m "Draft lists $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q origin main

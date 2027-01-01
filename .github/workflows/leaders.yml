@@ -17,13 +17,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: This season's captains and alternates
+        continue-on-error: true
+        run: python pipeline/letters.py
       - name: Letters and awards from Wikipedia
         run: python pipeline/leaders.py
       - name: Commit
         run: |
           git config user.name "nhl-gm data bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/derived/leaders.json
+          git add data/derived/leaders.json data/letters.json
           git diff --cached --quiet || git commit -m "Captains and character awards $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q origin main
           git push
