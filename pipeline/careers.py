@@ -165,6 +165,19 @@ def tournaments(rec, season):
     return out
 
 
+def missing(rec, have, more):
+    """Tournaments his Wikipedia article has and the NHL's records don't (leaders.py "intl"). One the NHL files a year apart with the
+    same line is the same one."""
+    add = []
+    for y, ev, t, *line in more:
+        if not 1 <= (line or [0])[0] <= 12 or len(line) != (4 if rec["pos"] == "G" else 3):
+            continue
+        if any(h[1] == ev and (h[0] == y or abs(h[0] - y) == 1 and h[3:3 + len(line)] == line) for h in have + add):
+            continue
+        add.append([y, ev, t] + line + [None])
+    return sorted(have + add, key=lambda r: (r[0], {"Hlinka Gretzky Cup": 0, "World Juniors": 2, "Olympics": 3, "U18 Worlds": 4, "World Championship": 5}.get(r[1], 1))) if add else have
+
+
 def peers(P, draft):
     """Points per game of every drafted skater by position, league and age (drafts since 2001, seasons to last year), sorted."""
     import playermodel as pm
@@ -254,14 +267,15 @@ def main():
     season = cur["meta"]["season"]
     pool = peers(P, json.loads((HIST / "draft.json").read_text()))
     lf = ROOT / "data" / "derived" / "leaders.json"       # letters and character awards (leaders.py)
-    LD = json.loads(lf.read_text())["players"] if lf.exists() else {}
+    LJ = json.loads(lf.read_text()) if lf.exists() else {}
+    LD, INT = LJ.get("players", {}), LJ.get("intl", {})
     out = {}
     for p in cur["players"]:
         rec = P.get(str(p["id"]))
         c = career(rec, season) if rec else {}
         if rec and p["age"] < 28 and (p["status"] == "prospect" or (p.get("cgp") or 0) < YOUNG_GP or p["age"] < YOUNG_AGE):      # a prospect, or young: where he comes from
             c["o"] = elsewhere(rec, season)
-            c["i"] = tournaments(rec, season)
+            c["i"] = missing(rec, tournaments(rec, season), INT.get(str(p["id"]), []))
             c["v"] = path(rec, pool, season) if p["status"] == "prospect" or (p.get("cgp") or 0) < YOUNG_GP else []
             c["c"] = [x[:3] for x in LD.get(str(p["id"]), []) if x[1]]
             c = {k: v for k, v in c.items() if v}

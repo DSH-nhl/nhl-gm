@@ -5,9 +5,12 @@ Nobody publishes free, checked reports on what players are like, and the site do
 looked up is who was trusted with a letter and who won the junior leagues' character awards, so that's what this reads:
 every sentence with "captain" or one of those awards in the English articles of prospects and players under 26.
 
+Also his tournaments for his country from the article's own table: the NHL's records miss some (Gavin McKenna's 20 points at the 2024
+U18 Worlds). careers.py adds those the NHL doesn't have.
+
 Runs in GitHub Actions (leaders.yml, weekly). Writes data/derived/leaders.json:
 {id: [[kind, where or what, start year of the season (a tournament: the year), the sentence, cut short], ...]}, kinds C (captain),
-A (alternate), W (award).
+A (alternate), W (award); and "intl": {id: [[season's start year, tournament, country, his line], ...]}.
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -101,6 +104,17 @@ def facts(text, last):
     return out
 
 
+def played(title):
+    """His tournaments from the article's table, filed like the NHL's: by the season's start year, the country's name the NHL's way."""
+    import urllib.parse
+
+    from contracts import get
+    from draft_stats import API, career
+    c = career(get(API + "parse&prop=text&page=" + urllib.parse.quote(title))["parse"]["text"])
+    name = {"United States": "USA", "Czech Republic": "Czechia"}
+    return [[y - (ev != "Hlinka Gretzky Cup"), ev, name.get(t, t)] + line for y, ev, t, *line in (c[1] if c else []) if ev in ("World Juniors", "U18 Worlds", "Hlinka Gretzky Cup", "World Championship", "Olympics")]
+
+
 def main():
     P = json.loads(gzip.decompress((HIST / "players.json.gz").read_bytes()))
     act = HIST / "active.json.gz"
@@ -111,15 +125,21 @@ def main():
     titles = wikidata_titles()
     todo = [(i, titles[i]) for i in want if i in titles]
     old = json.loads(OUT.read_text())["players"] if OUT.exists() else {}
-    out, failed = {}, 0
+    was = json.loads(OUT.read_text()).get("intl", {}) if OUT.exists() else {}
+    out, intl, failed = {}, {}, 0
 
     def work(x):
-        try:
-            return x[0], article_text(x[1])[0]
-        except Exception:  # noqa: BLE001
-            return x[0], None
+        got = []
+        for f in (lambda t: article_text(t)[0], played):
+            try:
+                got.append(f(x[1]))
+            except Exception:  # noqa: BLE001
+                got.append(None)
+        return x[0], got[0], got[1]
     with cf.ThreadPoolExecutor(4) as ex:
-        for i, text in ex.map(work, todo):
+        for i, text, ev in ex.map(work, todo):
+            if ev or str(i) in was and ev is None:
+                intl[str(i)] = ev or was[str(i)]
             if text is None:
                 failed += 1
                 if str(i) in old:
@@ -129,8 +149,8 @@ def main():
             f = [x[:3] + [x[3][:240]] for x in tidy(facts(text, (rec or {}).get("last")), rec)]
             if f:
                 out[str(i)] = f
-    OUT.write_text(json.dumps({"read": dt.date.today().isoformat(), "source": "English Wikipedia (CC BY-SA)", "articles": len(todo), "players": out}, ensure_ascii=False, indent=0))
-    print("articles", len(todo), "| failed", failed, "| with a fact", len(out), flush=True)
+    OUT.write_text(json.dumps({"read": dt.date.today().isoformat(), "source": "English Wikipedia (CC BY-SA)", "articles": len(todo), "players": out, "intl": intl}, ensure_ascii=False, indent=0))
+    print("articles", len(todo), "| failed", failed, "| with a fact", len(out), "| with tournaments", len(intl), flush=True)
 
 
 if __name__ == "__main__":
