@@ -225,7 +225,7 @@ def key(first, last, birth):
 
 
 def people_of(year, top):
-    """The class: Central Scouting's ranked lists when they're out (the first `top` of each list), else its October watch list (A and B)."""
+    """The class: Central Scouting's ranked lists when they're out (the first `top` of each list), else its October watch list (A, B and C)."""
     C = json.loads((HIST / "cs_rankings.json").read_text()).get(str(year)) or {}
     nice = lambda s: re.sub(r"(^|[ \-'])(\w)", lambda m: m.group(1) + m.group(2).upper(), s.lower())
     out = []
@@ -237,7 +237,7 @@ def people_of(year, top):
     wf = HIST / "draft_watch.json"
     if not out and wf.exists():
         for r in json.loads(wf.read_text()).get(str(year)) or []:
-            if r[9] in ("A", "B"):
+            if r[9] in ("A", "B", "C"):
                 out.append((key(r[1], r[0], r[5]), nice(r[1]), nice(r[0]), r[5]))
     return out
 
