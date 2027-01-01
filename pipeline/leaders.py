@@ -56,11 +56,13 @@ def club_of(rec, y, s):
          if x["type"] == 2 and x["league"] not in careers.EVENTS and x["league"] != "NHL" and (x.get("gamesPlayed") or 0) >= 3]
     words = lambda t: [w for w in re.split(r"[ .]+", t) if len(w) > 3 and w not in ("Univ", "State", "North", "South", "Jr", "Academy", "Hockey", "National", "Team", "City", "Saint")]
     hit = [x for x in l if any(re.search(rf"\b{re.escape(w)}\b", s) for w in words(x[1])) and abs(x[0] - y) <= 2]
+    if len({x[1] for x in hit}) > 1:
+        return None, y                                   # traded that season: which of the two isn't clear
     if hit:
         x = min(hit, key=lambda x: (abs(x[0] - y), -x[2]))
         return x[1], x[0]
     here = {x[1] for x in l if x[0] == y}
-    return (here.pop(), y) if len(here) == 1 and not re.search(r"tournament|roster|national|country|Canadian|U\.S\.", s) else (None, y)
+    return (here.pop(), y) if len(here) == 1 and not re.search(r"tournament|roster|national|country|Canadian|U\.S\.|\b(?:[4-8]|four|five|six|seven|eight) games", s) else (None, y)
 
 
 def tidy(raw, rec):
