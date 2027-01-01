@@ -170,7 +170,7 @@ def missing(rec, have, more):
     same line is the same one."""
     add = []
     for y, ev, t, *line in more:
-        if not 1 <= (line or [0])[0] <= 12 or len(line) != (4 if rec["pos"] == "G" else 3):
+        if not 1 <= (line or [0])[0] <= 12 or len(line) != (4 if rec["pos"] == "G" else 3) or y < int((rec.get("birth") or "1900")[:4]) + 15:
             continue
         if any(h[1] == ev and (h[0] == y or abs(h[0] - y) == 1 and h[3:3 + len(line)] == line) for h in have + add):
             continue

@@ -228,7 +228,7 @@ class GM:
             if self.js("() => { const b = G.$('#year2'); return G.click(b); }"): self.page.wait_for_function("document.getElementById('stage')"); return did
             left, over_floor = self.summer_room()
             if left < 0:
-                r = self.T("""(() => { const c = HC, A = c.A; return ctxOf(A)(() => { const S = summerOf(A, c.run), M = A.mkt, T = mktTeams(S, M), l = T[c.t].ros.filter((r) => r.hit >= 1 && !r.rook).sort((a, b) => shedWhy(a.p) - shedWhy(b.p));
+                r = self.T("""(() => { const c = HC, A = c.A; return ctxOf(A)(() => { const S = summerOf(A, c.run), M = A.mkt || noMkt(), T = mktTeams(S, M), l = T[c.t].ros.filter((r) => r.hit >= 1 && !r.rook).sort((a, b) => shedWhy(a.p) - shedWhy(b.p));
                   const need = campOf(S, M).T[c.t].cap - S.capN; const X = T[c.t], cap0 = capOf(X, S), eff = new Map(l.map((r) => [r, cap0 - capOf({ keep: X.keep, ros: X.ros.filter((z) => z !== r) }, S)])), e = (r) => eff.get(r); l.sort((a, b) => (e(b) >= need ? 1 : 0) - (e(a) >= need ? 1 : 0) || (e(a) >= need ? e(a) - e(b) : e(b) - e(a))); /* by what it takes off the cap: with more than 23 men, moving a cheap one takes off nothing */ for (const r of l) { const v = shedWhy(r.p); if (v < -3) continue; const to = Object.keys(T).filter((a) => a !== c.t && S.capN - T[a].cap >= r.hit).sort((a, z) => T[a].cap - T[z].cap)[0]; if (to) { A.shed = (A.shed || []).concat({ p: r.p.id, to, n: 1 }); return "gave " + r.p.name + " to " + to; } } return ""; }); })()""")
                 self.T("gmSave(HC.g)"); did.append(r or "nobody to move")
                 if not r: break

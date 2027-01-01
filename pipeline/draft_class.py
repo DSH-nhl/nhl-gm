@@ -12,7 +12,8 @@ Test (each draft left out in turn, 2009-2016): the 32 best players on this
 board against the 32 players NHL teams actually took first, five months
 later. Also writes last year's board next to where those players were picked.
 
-Writes docs/data/draft.json; until the list is out its status is "waiting".
+Writes docs/data/draft.json; until the list is out its status is "waiting", and "watch" has the players Central Scouting graded A, B or C in
+October (fetch_watch.py). Players with a Wikipedia article carry their last three seasons and tournaments ("st", draft_stats.py).
 """
 import bisect
 import collections
@@ -42,7 +43,63 @@ def norm(s):
 
 def nice(s):
     """SAULT STE. MARIE -> Sault Ste. Marie (the lists are in capitals)."""
-    return " ".join(w if len(w) <= 3 and w in ("BC", "USA", "HC", "IF", "HK", "SKA", "CSKA", "U18", "U20") else w.capitalize() for w in (s or "").split())
+    keep = ("BC", "USA", "HC", "IF", "HK", "SKA", "CSKA", "MODO", "U18", "U20")
+    return " ".join(w if w in keep else re.sub(r"(^|[-/])(\w)", lambda m: m.group(1) + m.group(2).upper(), w.lower()) for w in (s or "").split())
+
+
+COLLEGE = {"MIC": "Michigan", "BU": "Boston University", "BC": "Boston College", "NDU": "Notre Dame", "NDK": "North Dakota", "MIN": "Minnesota", "PSU": "Penn State", "MSU": "Michigan State",
+           "NEO": "Omaha", "HAR": "Harvard", "PRO": "Providence", "VER": "Vermont", "UNH": "New Hampshire", "MAS": "UMass", "WIS": "Wisconsin", "NE": "Northeastern", "COR": "Cornell",
+           "DEN": "Denver", "UMD": "Minnesota Duluth", "PRI": "Princeton", "WMU": "Western Michigan"}
+
+
+def league(s):
+    """RUSSIA-JR. -> Russia juniors, SWEDEN-2 -> Sweden 2nd, H-EAST -> NCAA, HIGH-MN -> high school, MN."""
+    s = (s or "").strip()
+    if s.startswith("NCAA") or s in ("H-EAST", "NCHC", "ECAC", "BIG10", "CCHA", "AHA", "WCHA"):
+        return "NCAA"
+    if "NTDP" in s:
+        return "USNTDP"
+    m = re.match(r"^([A-Z]{4,})(?:-(JR\.? ?U?\d*|\d))?$", s)
+    if s.startswith("HIGH-"):
+        return f"high school, {s[5:]}"
+    if not m or s in ("USHL", "BCHL", "NAHL", "GOHL", "LHJQ", "QMJHL", "GOJHL", "AJHL", "OJHL", "MJHL", "SJHL", "ECHL"):
+        return "QMJHL" if s == "LHJQ" else s
+    a, b = {"SWISS": "Switzerland"}.get(m.group(1), m.group(1).capitalize()), m.group(2)
+    return a + ("" if not b else f" {b}{ {'2': 'nd', '3': 'rd'}.get(b, 'th') }" if b.isdigit() else " juniors")
+
+
+def proper(s):
+    """MCASLAN -> McAslan, L'ITALIEN -> L'Italien, SALEN FORSBERG -> Salen Forsberg."""
+    s = re.sub(r"(^|[ \-'’])(\w)", lambda m: m.group(1) + m.group(2).upper(), (s or "").lower())
+    return re.sub(r"\bMc(\w)", lambda m: "Mc" + m.group(1).upper(), s)
+
+
+AFTER = {"World Juniors", "U18 Worlds", "World Championship", "Olympics"}      # played after New Year's: filed under the season, like everywhere on the site
+
+
+def background(year):
+    """{"firstlast|birth date": {n: his name as written, o: seasons, i: tournaments, c: letters and awards}} of the class, from draft_stats.py."""
+    f = ROOT / "data" / "derived" / "draft_stats.json"
+    d = json.loads(f.read_text()) if f.exists() else {}
+    out = {}
+    for k, v in (d.get("players") or {}).items() if d.get("year") == year else []:
+        st = {"t": v["t"], "o": [r for r in v.get("o", []) if r[0] >= year - 4], "i": [[r[0] - (r[1] in AFTER)] + r[1:] for r in v.get("i", [])], "c": v.get("c", [])}
+        if st["o"] or st["i"] or st["c"]:
+            out[k] = {"n": re.sub(r" \(.*", "", v["t"]), "st": {a: b for a, b in st.items() if b}}
+    return out
+
+
+def watching(year, ST):
+    """Central Scouting's October list: graded, not ranked."""
+    f = RAW / "draft_watch.json"
+    out, n = [], {}
+    for last, first, pos, h, w, b, reg, club, lg, rate, col, hand in (json.loads(f.read_text()).get(str(year)) or []) if f.exists() else []:
+        n[rate] = n.get(rate, 0) + 1
+        if rate in "ABC":
+            x = ST.get(f"{norm(first + last)}|{b}", {})
+            out.append({"name": x.get("n") or f"{proper(first)} {proper(last)}", "pos": pos, "g": rate, "age": round(age({"y": year, "b": b}), 1), "h": round(h), "w": w, "reg": reg, "club": nice(club),
+                        "lg": league(lg), **({"col": re.sub(r"^(\w+) \((\d+)\)$", lambda m: f"{COLLEGE.get(m.group(1), m.group(1))}, {m.group(2)}", col)} if col else {}), **({"hand": hand} if hand else {}), **({"st": x["st"]} if x else {})})
+    return out, n
 
 
 def age(r):
@@ -150,26 +207,32 @@ def main():
         return {"reg": round(sum(v >= 10 for v in done) / len(done), 3), "star": round(sum(v >= 50 for v in done) / len(done), 3),
                 "lo": at(0.2), "hi": at(0.8), "drafted": round(sum(p < 999 for p in picks) / len(picks), 2)}
 
+    now = dt.datetime.now(dt.timezone.utc)
+    coming = now.year + (1 if now.month >= 8 else 0)
+    ST = background(coming)
+    wf = RAW / "draft_watch.json"                       # the grade he had in October, next to where he's ranked now
+    OCT = {(norm(r[0]), r[5]): r[9] for r in (json.loads(wf.read_text()).get(str(coming)) or [])} if wf.exists() else {}
+
     def board(y, which, n):
         l = rows_of(y, which)
         for r in l:
             r["v"] = float(np.exp(np.array(feats(r)) @ b))
         l.sort(key=lambda r: -r["v"])
         return [dict(n=k + 1, name=r["name"], pos=r["pos"], list=CATS[r["c"]], rank=r["rank"], age=round(age(r), 1), h=r["h"], w=r["w"], nat=r["nat"],
-                     club=r["club"], lg=r["lg"], v=round(r["v"], 1), eq=as_pick(r["v"]), **near(k + 1), pick=r["pick"], by=r["by"],
-                     **({"hand": r["hand"]} if r["hand"] else {})) for k, r in enumerate(l[:n])]      # shoots/catches, when Central Scouting gives it
+                     club=r["club"], lg=league(r["lg"]), v=round(r["v"], 1), eq=as_pick(r["v"]), **near(k + 1), pick=r["pick"], by=r["by"],
+                     **({"hand": r["hand"]} if r["hand"] else {}), **({"g": OCT[w]} if (w := (norm(" ".join(r["name"].split(" ")[1:])), r["b"])) in OCT else {}), **({"st": ST[q]["st"]} if (q := f"{norm(r['name'])}|{r['b']}") in ST else {})) for k, r in enumerate(l[:n])]      # shoots/catches, when Central Scouting gives it
 
-    now = dt.datetime.now(dt.timezone.utc)
-    coming = now.year + (1 if now.month >= 8 else 0)
     cur = C.get(str(coming), {})
     which = 10 if any(r[10] for l in cur.values() for r in l) else 9
+    watch, graded = ([], {}) if cur else watching(coming, ST)
     out = {"generated_utc": now.strftime("%Y-%m-%dT%H:%MZ"), "year": coming,
            "status": "waiting" if not cur else "final" if which == 10 else "midterm",
            "test": {"years": [tested[0], tested[-1]], "board32": round(float(np.mean([x[0] for x in res]))), "said32": round(float(np.mean([x[1] for x in res]))),
                     "teams32": round(float(np.mean([x[2] for x in res]))), "beat": sum(x[0] > x[2] for x in res), "players": len(train)},
-           "board": board(coming, which, 250) if cur else [],
+           "board": board(coming, which, 250) if cur else [], "watch": watch, "graded": graded,
            "last": {"year": coming - 1, "board": board(coming - 1, 9, 64)}}
     OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+    print("to watch", len(watch), graded, "| with a background", sum("st" in x for x in watch + out["board"]))
     print(out["status"], out["test"], [round(worth[i - 1], 1) for i in (1, 2, 5, 10, 32, 100)])
     for r in (out["board"] or out["last"]["board"])[:32]:
         print(r["n"], r["name"], r["pos"], r["list"], r["rank"], r["v"], r["eq"], r["reg"], r["star"], (r["lo"], r["hi"]), r["pick"], r["by"])

@@ -1,7 +1,7 @@
 """NHL Central Scouting's preliminary "players to watch" list (a PDF, out in October), for the months before its ranked list in January.
 
-It doesn't rank anybody: every player gets a letter. A = a candidate for the first round, B = second or third, C = fourth to sixth
-(the NHL's own words). The address of the PDF is different every year, so the year's goes in WATCH by hand; a year already read is skipped.
+It doesn't rank anybody: every player gets a letter. A = a candidate for the first round, B = the second or third, C = the fourth or
+fifth, W = the sixth or seventh, LV = hurt, not seen enough (the list's own key). The address of the PDF is different every year, so the year's goes in WATCH by hand; a year already read is skipped.
 
 Runs in GitHub Actions (draft.yml; needs pdftotext). Writes data/raw/history/draft_watch.json:
 {year: [[last, first, pos, height in inches, weight, birth date, region NA/ITL, club, league, rating, college, shoots/catches], ...]}

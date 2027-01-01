@@ -106,6 +106,45 @@ def ahl_goalies(players):
     return out
 
 
+# A goalie with no NHL games and no AHL record: his save percentage since his draft in junior, college, Europe or the ECHL, against the
+# drafted goalies in the same league (a season either side), multiplies his forecast the same way. On 1,142 real seasons of 403 goalies
+# the forecast's deviance falls 11%, in 21 of 23 drafts; none of the worst fifth played 40 NHL games in the next four years, and a
+# quarter of the best tenth did. Once he has an AHL record it adds nothing (goalie_junior_backtest.py).
+JG = {"beta": 1.94, "c": 0.19, "k0": 3000, "lo": 0.35, "hi": 2.5, "w": (1.0, 0.7, 0.5), "min": 15, "pool": 300}
+
+
+def junior_goalies(players, draft, skip):
+    """{player id: (multiplier, his save percentage in those seasons, the drafted goalies' in the same leagues)}"""
+    from goalie_junior_backtest import SKIP
+    seas = [CUR, LAST_FULL, LAST_FULL - 10001]
+    year = {int(d["playerId"]): d["draftYear"] for d in draft if d.get("playerId")}
+    own, tot = {}, {}
+    for k, p in players.items():
+        if p.get("pos") != "G" or int(k) not in year:
+            continue
+        for x in p["seasons"]:
+            sv, gp = x.get("savePctg"), x.get("gamesPlayed") or 0
+            if x["type"] != 2 or x["league"] in SKIP or not sv or not 0.8 < sv < 0.97 or gp < 3:
+                continue
+            n = 28.5 * gp
+            if x["season"] in seas and x["season"] // 10000 + 1 > year[int(k)]:
+                own.setdefault(int(k), []).append((x["league"], x["season"], n, sv))
+            for d in (-10001, 0, 10001):
+                t = tot.setdefault((x["league"], x["season"] + d), [0.0, 0.0])
+                t[0] += n; t[1] += n * sv
+    out = {}
+    for pid, l in own.items():
+        if pid in skip:
+            continue
+        r = [(JG["w"][seas.index(s)] * n, sv, tot[lg, s][1] / tot[lg, s][0]) for lg, s, n, sv in l if tot[lg, s][0] >= 28.5 * JG["pool"]]
+        sh = sum(a for a, _, _ in r)
+        if sh < 28.5 * JG["min"]:
+            continue
+        v = 100 * sum(a * (sv - m) for a, sv, m in r) / (sh + JG["k0"])
+        out[pid] = (min(JG["hi"], max(JG["lo"], math.exp(JG["beta"] * v - JG["c"]))), sum(a * sv for a, sv, _ in r) / sh, sum(a * m for a, _, m in r) / sh)
+    return out
+
+
 def gp_bucket(g):
     for i, (a, b) in enumerate(GP_BUCKETS):
         if a <= g <= b:
@@ -1377,8 +1416,22 @@ def signing_values(players, panel, models, gmodel, mgpp, blend, now16):
     return signed
 
 
+def world_juniors(players):
+    """World Juniors lines the NHL's records lack, from the players' Wikipedia articles (leaders.py "intl"): having been there counts in a
+    prospect's forecast (prospects.background)."""
+    import careers
+    f = ROOT / "data" / "derived" / "leaders.json"
+    for k, l in (json.loads(f.read_text()).get("intl", {}) if f.exists() else {}).items():
+        rec = players.get(k)
+        if rec and rec["pos"] != "G":
+            have = careers.tournaments(rec, CUR)
+            for y, ev, t, gp, g, a, _ in [r for r in careers.missing(rec, have, [x for x in l if x[1] == "World Juniors"]) if r not in have]:
+                rec["seasons"].append({"season": y * 10001 + 1, "type": 2, "league": "WJC-20", "team": f"{t} U20", "seq": 0, "gamesPlayed": gp, "goals": g, "assists": a, "points": g + a})
+
+
 def main():
     players, teams = psmod.load()
+    world_juniors(players)
     panel, tgp, rows = pm.build_panel(players, teams)
     draft = json.loads((HIST / "draft.json").read_text())
     rosters = json.loads((HIST / "rosters.json").read_text())["teams"]
@@ -1475,6 +1528,7 @@ def main():
     RETIRED = {**_ov.get("retired", {}), **_ov.get("signed_elsewhere", {})}
     AWAY = _ov.get("away", {})
     AGK = ahl_goalies(players)
+    JGK = junior_goalies(players, draft, AGK)
     lf = ROOT / "data" / "letters.json"
     LT = json.loads(lf.read_text())["teams"] if lf.exists() else {}
     LETTER = {i: k for t, v in LT.items() for k, l in (("A", v["a"]), ("C", [v["c"]])) for i in l if i and owner.get(i, ("",))[0] == t}
@@ -1612,6 +1666,9 @@ def main():
                 if pid in AGK:
                     vec = vec * AGK[pid][0]
                     g_extra["ak"] = [round(AGK[pid][0], 2), round(1000 * AGK[pid][1]), round(1000 * AGK[pid][2])]
+                elif pid in JGK and career_gp == 0:
+                    vec = vec * JGK[pid][0]
+                    g_extra["jk"] = [round(JGK[pid][0], 2), round(1000 * JGK[pid][1]), round(1000 * JGK[pid][2])]
             w = career_gp / 82
             seasons = w * seasons_nhl + (1 - w) * vec
             sq_parts = (w, seasons_nhl * 1.0, vec * 1.0)

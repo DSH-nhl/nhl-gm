@@ -140,6 +140,7 @@ select.search { padding-right: 28px; }
 td.rkst { text-align: center; }
 @media (max-width: 640px) { td.rdnm { white-space: normal; min-width: 124px; } }
 .stats tr.me td.sticky1 { background: color-mix(in srgb, var(--s2) 14%, var(--surface)); }
+.stats tr.stx td { padding: 0; white-space: normal; text-align: left; } .stin { position: sticky; left: 0; max-width: min(620px, calc(100vw - 46px)); padding: 2px 12px 12px; } .stin h3 { margin: 10px 0 4px; } .teamcell .linkbtn { align-self: flex-start; margin-top: 4px; font-size: 12.5px; padding: 5px 10px; }
 tbody tr.click:hover td.sticky1 { background: color-mix(in srgb, var(--s1) 7%, var(--surface)); }
 @media (max-width: 640px) { .stats .sticky1 { min-width: 128px; max-width: 150px; } }
 
