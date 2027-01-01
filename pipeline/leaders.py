@@ -26,7 +26,7 @@ AWARDS = [
     (r"Scholastic Player of the Year", "scholastic player of the year"), (r"most sportsmanlike", "most sportsmanlike player in his league"),
     (r"Yanick Dupr", "AHL's Yanick Dupré award (community service)"), (r"Fred T\. Hunt", "AHL's Fred T. Hunt award (sportsmanship, determination)"),
 ]
-CAP = re.compile(r"\b(?P<k>co-|alternate |assistant )?captain(?:cy|s)?\b", re.I)
+CAP = re.compile(r"\b(?P<k>co-|alternate |assistant )?captain(?:cy|s)?\b(?!['’]s)", re.I)
 DID = re.compile(r"\b(?:named|appointed|selected|announced|served|serving|serves|became|made|elected|voted|chosen|wore|captained|was|as)\b", re.I)
 OF = re.compile(r"captain(?:cy)? (?:of|for|with|by) (?:both )?(?:the |their |his |its )?(?P<t>(?:University of |U\.?S\.? |Team )?[A-Z][\w.'’\-]*(?: (?:[A-Z][\w.'’\-]*|de|of|[uU]\d\d|under-\d\d))*)")
 NOTC = re.compile(r"captain,? [A-Z][a-zé]+ [A-Z]|team captain [A-Z]")
@@ -54,7 +54,7 @@ def facts(text, last):
             if re.search(rx, s) and not any(f[1] == what for f in out) and not re.search(r"nominee|finalist|nominated", s):
                 out.append(["W", what, year, s[:220]])
         for m in CAP.finditer(s):
-            if NOTC.search(s[m.start():]) or re.search(r"(?:his|whose) (?:father|brother|grandfather|uncle|sister|mother)", s) or not DID.search(s[:m.start()]) and "captained" not in s.lower():
+            if NOTC.search(s[m.start():]) or re.search(r"(?i)\b(?:his|whose) (?:\w+ )?(?:father|brother|grandfather|uncle|sister|mother)", s) or not DID.search(s[:m.start()]) and "captained" not in s.lower():
                 continue
             t = OF.search(s[m.start():])
             out.append(["A" if (m.group("k") or "").strip().lower() in ("alternate", "assistant") else "C", t.group("t").strip(" .,") if t else "", year, s[:260]])
