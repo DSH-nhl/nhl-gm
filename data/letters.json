@@ -1,6 +1,6 @@
 {
- "note": "Captains and alternate captains for 2026-27, from Wikipedia's List of current NHL captains and alternate captains (CC BY-SA). c = captain's player id (0: no captain), since = start year of his first season as this team's captain, a = alternates, home and road. Hand-copied: re-read the page after a trade of a man with a letter and before each season.",
- "read": "2026-12-28",
+ "note": "Captains and alternate captains for the season, from Wikipedia's List of current NHL captains and alternate captains (CC BY-SA), read every week by pipeline/letters.py. c = captain's player id (0: no captain), since = start year of his first season as this team's captain, a = alternates, home and road.",
+ "read": "2027-01-01",
  "source": "https://en.wikipedia.org/wiki/List_of_current_NHL_captains_and_alternate_captains",
  "teams": {
   "ANA": {
@@ -48,19 +48,6 @@
     "Tage Thompson"
    ]
   },
-  "CGY": {
-   "c": 8474150,
-   "since": 2023,
-   "a": [
-    8476456,
-    8480727
-   ],
-   "names": [
-    "Mikael Backlund",
-    "Jonathan Huberdeau",
-    "Zach Whitecloud"
-   ]
-  },
   "CAR": {
    "c": 8473533,
    "since": 2019,
@@ -74,6 +61,29 @@
     "Sebastian Aho",
     "Jordan Martinook",
     "Jaccob Slavin"
+   ]
+  },
+  "CBJ": {
+   "c": 0,
+   "since": null,
+   "a": [
+    8478460
+   ],
+   "names": [
+    "Zach Werenski"
+   ]
+  },
+  "CGY": {
+   "c": 8474150,
+   "since": 2023,
+   "a": [
+    8476456,
+    8480727
+   ],
+   "names": [
+    "Mikael Backlund",
+    "Jonathan Huberdeau",
+    "Zach Whitecloud"
    ]
   },
   "CHI": {
@@ -102,16 +112,6 @@
     "Cale Makar"
    ]
   },
-  "CBJ": {
-   "c": 0,
-   "a": [
-    8478460
-   ],
-   "names": [
-    "",
-    "Zach Werenski"
-   ]
-  },
   "DAL": {
    "c": 8473994,
    "since": 2013,
@@ -131,13 +131,13 @@
   },
   "DET": {
    "c": 0,
+   "since": null,
    "a": [
     8479337,
     8482078,
     8481542
    ],
    "names": [
-    "",
     "Alex DeBrincat",
     "Lucas Raymond",
     "Moritz Seider"
@@ -214,6 +214,19 @@
     "Mike Matheson"
    ]
   },
+  "NJD": {
+   "c": 8480002,
+   "since": 2020,
+   "a": [
+    8479407,
+    8481559
+   ],
+   "names": [
+    "Nico Hischier",
+    "Jesper Bratt",
+    "Jack Hughes"
+   ]
+  },
   "NSH": {
    "c": 8474600,
    "since": 2017,
@@ -229,19 +242,6 @@
     "Filip Forsberg",
     "Ryan O'Reilly",
     "Steven Stamkos"
-   ]
-  },
-  "NJD": {
-   "c": 8480002,
-   "since": 2020,
-   "a": [
-    8479407,
-    8481559
-   ],
-   "names": [
-    "Nico Hischier",
-    "Jesper Bratt",
-    "Jack Hughes"
    ]
   },
   "NYI": {
@@ -315,23 +315,6 @@
     "Evgeni Malkin"
    ]
   },
-  "SJS": {
-   "c": 8484801,
-   "since": 2026,
-   "a": [
-    8476624,
-    8477498,
-    8475726,
-    8477505
-   ],
-   "names": [
-    "Macklin Celebrini",
-    "Barclay Goodrow",
-    "Darnell Nurse",
-    "Tyler Toffoli",
-    "Alexander Wennberg"
-   ]
-  },
   "SEA": {
    "c": 8474586,
    "since": 2024,
@@ -347,6 +330,23 @@
     "Vince Dunn",
     "Adam Larsson",
     "Brandon Montour"
+   ]
+  },
+  "SJS": {
+   "c": 8484801,
+   "since": 2026,
+   "a": [
+    8476624,
+    8477498,
+    8475726,
+    8477505
+   ],
+   "names": [
+    "Macklin Celebrini",
+    "Barclay Goodrow",
+    "Darnell Nurse",
+    "Tyler Toffoli",
+    "Alexander Wennberg"
    ]
   },
   "STL": {
@@ -407,6 +407,7 @@
   },
   "VAN": {
    "c": 0,
+   "since": null,
    "a": [
     8478444,
     8484798,
@@ -416,7 +417,6 @@
     8480012
    ],
    "names": [
-    "",
     "Brock Boeser",
     "Zeev Buium",
     "Filip Hronek",
@@ -438,6 +438,19 @@
     "William Karlsson"
    ]
   },
+  "WPG": {
+   "c": 8476392,
+   "since": 2023,
+   "a": [
+    8477504,
+    8476460
+   ],
+   "names": [
+    "Adam Lowry",
+    "Josh Morrissey",
+    "Mark Scheifele"
+   ]
+  },
   "WSH": {
    "c": 8471214,
    "since": 2009,
@@ -451,19 +464,6 @@
     "Matt Roy",
     "Dylan Strome",
     "Tom Wilson"
-   ]
-  },
-  "WPG": {
-   "c": 8476392,
-   "since": 2023,
-   "a": [
-    8477504,
-    8476460
-   ],
-   "names": [
-    "Adam Lowry",
-    "Josh Morrissey",
-    "Mark Scheifele"
    ]
   }
  }
