@@ -42,7 +42,8 @@ def look(g, last):
         if b[6] < b[2]: note(w, b[1], "AHL line", b[6], "games, box", b[2])
         old = last and last["y"] == q["y"] and next((x for x in last["bx"] or [] if x[0] == b[0] and len(x) == 9), None)
         if old and (b[6] < old[6] or b[7] < old[7]): note(w, b[1], "line shrank", old, b)
-    if q["bx"] and sum(b[3] for b in q["bx"] if len(b) == 9) > q["gfm"]: note(w, "more goals than the team")
+    own = [b for b in q["bx"] or [] if len(b) == 9 and b[1] not in GOT]      # goals for his last AHL team come with a man you traded for
+    if sum(b[3] for b in own) > q["gfm"]: note(w, "more goals than the team", sum(b[3] for b in own), q["gfm"], [[b[1], b[3]] for b in own if b[3]])
     n["hot"] = n.get("hot", 0) + len(q["hot"])
     for b in q["ms"]["bad"]: note(w, "midseason report:", b)
     for v in q["vets"]:

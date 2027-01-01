@@ -35,6 +35,7 @@ import sq_backtest as sqb
 from contracts import min_for, elc_max   # league minimum and entry-level maximum by season
 import pointshares as psmod
 import prospects as prmod
+import rental_prices
 import goalies as gmod
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -1803,7 +1804,7 @@ def main():
         "goalie_credit": GOALIE_CREDIT,
         "contracts": contract_model,
         "shot_quality": shot_quality,
-        "perfect_team": perfect, "box_score": gaps, "max_share": MAX_SHARE, "max_term": MAX_TERM,
+        "perfect_team": perfect, "box_score": gaps, "rentals": rental_prices.table(), "max_share": MAX_SHARE, "max_term": MAX_TERM,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")},
         "players": len(out), "stats_utc": X.get("fetched_utc"), "faceoff_goal": [FO_EV, FO_ST],
     }

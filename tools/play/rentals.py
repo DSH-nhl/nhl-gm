@@ -24,30 +24,8 @@ def deals(l):
     return out
 
 def real():
-    H = ROOT / "data/raw/history"; T = json.load(open(H / "deadline_trades.json")); P = json.loads(gzip.decompress((H / "players.json.gz").read_bytes()))
-    last = {y: max(t["date"] for t in T if t["date"][:4] == str(y)) for y in {int(t["date"][:4]) for t in T}}
-    def line(i, y):
-        p = P.get(str(i))
-        if not p: return None
-        g = lambda s, k: sum(x.get(k) or 0 for x in p["seasons"] if x["league"] == "NHL" and x["type"] == 2 and x["season"] == s)
-        a, b = (y - 1) * 10000 + y, (y - 2) * 10000 + y - 1
-        return {"pos": p["pos"], "age": (dt.date(y, 3, 7) - dt.date.fromisoformat(p["birth"])).days / 365.25, "gp": g(a, "gamesPlayed"), "p82": 82 * (g(a, "goals") + g(a, "assists") + .5 * (g(b, "goals") + g(b, "assists"))) / max(1, g(a, "gamesPlayed") + .5 * g(b, "gamesPlayed")),
-                "cgp": sum(x.get("gamesPlayed") or 0 for x in p["seasons"] if x["league"] == "NHL" and x["type"] == 2 and x["season"] <= a), "name": p["last"]}
-    legs = {}
-    for t in T:
-        for s in t["got"].values():
-            for x in s:
-                if x[0] == "p" and x[1]: legs.setdefault((x[1], t["date"][:4]), []).append(t)
-    out = []
-    for t in T:
-        y = int(t["date"][:4]); a, b = t["teams"]
-        for buy, sell in ((a, b), (b, a)):
-            g, back = t["got"][buy], t["got"][sell]; reg = [(x, line(x[1], y)) for x in g if x[0] == "p" and x[1]]; reg = [(x, l) for x, l in reg if l and l["gp"] >= 25 and l["cgp"] >= 100]
-            if len(reg) != 1 or len(legs[reg[0][0][1], str(y)]) > 1: continue          # a third team in it: Wikipedia splits those into pairs that don't add up
-            x, l = reg[0]; vet = [line(z[1], y) for z in back if z[0] == "p" and z[1]]
-            if x[4] != 1 or l["age"] < 26.7 or l["pos"] == "G" or not back or any(v and v["cgp"] >= 100 and v["gp"] >= 25 for v in vet) or (dt.date.fromisoformat(last[y]) - dt.date.fromisoformat(t["date"])).days > 45: continue
-            pk = sorted([z[2], z[1] - y] for z in back if z[0] == "k"); out.append(["D" if l["pos"] == "D" else "F", l["p82"], l["age"], pk[0][0] if pk else 9, pk, [z[2] for z in back if z[0] == "p"], x[3] > 0, None, None, f"{l['name']} {y}", None, None])
-    return out
+    sys.path.insert(0, str(ROOT / "pipeline")); import rental_prices
+    return [[r["pos"], r["p82"], r["age"], r["picks"][0][0] if r["picks"] else 9, [[p[0], p[1] - r["y"]] for p in r["picks"]], r["men"], r["kept"] > 0, None, None, f"{r['name']} {r['y']}", None, None] for r in rental_prices.real()]
 
 def table(l, r, n):
     w = {1: 7.5, 2: 3.8, 3: 1.9, 4: 1.3, 5: 1.1, 6: 1.0, 7: 0.9}                      # a contender's picks on the site's scale, for a rough total
