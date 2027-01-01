@@ -76,11 +76,13 @@ def trades(w, y):
     t, out = w[w.index("==Trades=="):], []
     t = t[:t.index("== Waivers") if "== Waivers" in t else len(t)]
     for row in re.split(r"\n\|-[^\n]*", t):
-        d = re.search(r"^\|\s*((?:January|February|March) \d{1,2}, %d)" % y, row, re.M)
+        d = re.search(r"^\|[^\n]*?((?:January|February|March) \d{1,2}, %d)" % y, row, re.M)
         if not d:
+            if re.search(r"To '*\[\[", row) and re.search(r"(?:January|February|March)", row):
+                print("  no date read:", row[:200].replace("\n", " "))
             continue
         day = dt.datetime.strptime(d.group(1), "%B %d, %Y").date().isoformat()
-        sides = re.findall(r"To '*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]'*\s*<hr ?/?>(.*?)(?=\n\|\s*(?:valign|$)|\Z)", row, re.S)
+        sides = re.findall(r"To '*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]'*\s*(?:\{\{efn.*?\}\}\s*)?(?:<[^>]*>\s*)*?<hr ?/?>(.*?)(?=\n\|\s*(?:valign|align|style|$)|\n\|\s*To '*\[\[|\Z)", row, re.S)
         if len(sides) != 2 or not f"{y}-01-10" <= day <= DEADLINE[y]:
             if len(sides) != 2 and day >= f"{y}-01-10":
                 print("  not two sides:", day, row[:160].replace("\n", " "))
@@ -158,8 +160,10 @@ def main():
                     x[4], x[5] = 1, f"deal from {y}"
     n = [x for t in allt for s in t["got"].values() for x in s if x[0] == "p"]
     print("men traded", len(n), "| no id", sum(not x[1] for x in n), "| ended", sum(x[4] == 1 for x in n), "| didn't", sum(x[4] == 0 for x in n), "| unknown", sum(x[4] is None for x in n))
-    for t in allt[-25:]:
-        print(json.dumps(t, ensure_ascii=False))
+    for d in ("2023-02-17", "2024-03-06", "2025-03-05", "2023-02-23"):
+        for t in allt:
+            if t["date"] == d:
+                print(json.dumps(t, ensure_ascii=False))
     OUT.write_text("[\n" + ",\n".join(json.dumps(t, ensure_ascii=False, separators=(",", ":")) for t in allt) + "\n]")
 
 
