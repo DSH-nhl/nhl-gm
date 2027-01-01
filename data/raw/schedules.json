@@ -505,7 +505,7 @@
     "home": "ANA",
     "away": "NJD",
     "home_score": 0,
-    "away_score": 0,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -1460,11 +1460,11 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "CHI",
     "away": "BOS",
     "home_score": 3,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
@@ -6288,11 +6288,11 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "CRIT",
     "home": "CHI",
     "away": "BOS",
     "home_score": 3,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
@@ -11160,12 +11160,12 @@
     "id": 2026020650,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "NSH",
     "away": "FLA",
-    "home_score": 3,
+    "home_score": 4,
     "away_score": 3,
-    "last_period": null
+    "last_period": "SO"
    },
    {
     "id": 2026020656,
@@ -13111,7 +13111,7 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "PRE",
     "home": "PIT",
     "away": "MIN",
     "home_score": null,
@@ -15066,7 +15066,7 @@
     "home": "ANA",
     "away": "NJD",
     "home_score": 0,
-    "away_score": 0,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -16021,12 +16021,12 @@
     "id": 2026020650,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "NSH",
     "away": "FLA",
-    "home_score": 3,
+    "home_score": 4,
     "away_score": 3,
-    "last_period": null
+    "last_period": "SO"
    },
    {
     "id": 2026020659,
@@ -19927,7 +19927,7 @@
     "home": "SJS",
     "away": "PHI",
     "home_score": 0,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
@@ -20882,7 +20882,7 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "PRE",
     "home": "PIT",
     "away": "MIN",
     "home_score": null,
@@ -22859,7 +22859,7 @@
     "home": "SJS",
     "away": "PHI",
     "home_score": 0,
-    "away_score": 1,
+    "away_score": 2,
     "last_period": null
    },
    {
