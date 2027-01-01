@@ -384,6 +384,10 @@ def apply_team_caps(C):
         read = v.get("read", J["read"])
         for p in v["players"]:
             k, end = str(p["id"]), p["end"] - 1              # end: start year of his last season
+            if p.get("slide"):                               # entry-level, under 20 with fewer than 10 NHL games: it starts next season, and the page shows the dates before the slide
+                C[k] = {"aav": p["aav"], "src": "capsheet", "url": v["url"], "read": read, "years": end - cur + 1, "start": cur + 1, "end": end + 1,
+                        "elc": True, "signed": None, "wiki": (C.get(k) or {}).get("wiki"), "text": ""}
+                continue
             c = dict(C.get(k) or {})
             if end < cur or (c.get("signed") or "") > read[:7] and not c.get("future_only"):
                 continue                                     # expired since, or he has signed something newer
@@ -1389,6 +1393,7 @@ def main():
         "unit": "career point shares above replacement", "paper": PAPER,
         "replacement": {g: round(panel.rep[(LAST_FULL, g)], 2) for g in ("F", "D", "G")}}))
     pmodels = prmod.fit(prmod.training_rows(players, panel, draft))
+    bgm = prmod.fit_background(players, draft)
     gmodel = gmod.GoalieModel(players, panel)
     lgt = [t for t in teams if t["seasonId"] == LAST_FULL]
     mgpp = sum(t["goalsFor"] for t in lgt) / sum(t["points"] for t in lgt)   # league goals per standings point
@@ -1470,6 +1475,9 @@ def main():
     RETIRED = {**_ov.get("retired", {}), **_ov.get("signed_elsewhere", {})}
     AWAY = _ov.get("away", {})
     AGK = ahl_goalies(players)
+    lf = ROOT / "data" / "letters.json"
+    LT = json.loads(lf.read_text())["teams"] if lf.exists() else {}
+    LETTER = {i: k for t, v in LT.items() for k, l in (("A", v["a"]), ("C", [v["c"]])) for i in l if i and owner.get(i, ("",))[0] == t}
     fa_file = DERIVED / "free_agents.json"
     fa_info = json.loads(fa_file.read_text())["players"] if fa_file.exists() else {}
     from contracts import fa_candidates
@@ -1580,6 +1588,9 @@ def main():
                 if base:
                     lp = math.log(min(dd.get("overallPick") or 234, 234))
                     pred = prmod.predict(pmodels, grp, pm.age_at(p["birth"], base), lp, ml[0], ml[2] / ml[1], career_gp)
+                    bf, bu, bz, bn = prmod.background(bgm, p, grp, lp, base, pred)      # the two seasons before that one, and the World Juniors
+                    pred = pred * bf
+                    g_extra["bg"] = [round(bu, 2), round(bz, 1), bn]
                     if base == CUR:
                         vec = np.concatenate([[0.0], pred[:HORIZON]])
                     else:
@@ -1626,6 +1637,8 @@ def main():
             "value": round(val_pv, 2), "total": round(val_tot, 2), "basis": how,
         }
         rec.update(g_extra)
+        if pid in LETTER:
+            rec["ltr"] = LETTER[pid]                     # "C" or "A" in the real NHL this season (data/letters.json)
         if status == "other" and str(pid) in AWAY:       # not hurt, not in the minors: suspended until he's traded (hand-kept)
             rec["aw"] = {k: AWAY[str(pid)][k] for k in ("k", "d", "u") if AWAY[str(pid)].get(k)}
         if grp != "G":

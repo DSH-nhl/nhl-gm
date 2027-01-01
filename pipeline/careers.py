@@ -2,7 +2,8 @@
 
 Run as a script (after players.py) it writes docs/data/careers.json: every NHL season a
 player finished before this one, regular season and playoffs, from the NHL's own records;
-for a man with no NHL seasons, his last four seasons elsewhere. The player pages load it
+for prospects and young players also this season and the three before it in every other league ("o"), the World Juniors
+and other tournaments ("i"), how his scoring compared with drafted players his age in the same league ("v"), and letters and character awards ("c"). The player pages load it
 when they need it.
 
 `rights(...)` gives the last year an unsigned draft pick can be signed:
@@ -14,11 +15,13 @@ when they need it.
   August 15 after he leaves school if that's later; Russians have no limit.
 (FlamesNation, July 2026; Pro Hockey Rumors, March 2026.)
 """
+import bisect
 import collections
 import datetime as dt
 import gzip
 import json
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HIST = ROOT / "data" / "raw" / "history"
@@ -117,6 +120,87 @@ def skater_row(s):
     return [s.get("gamesPlayed") or 0, s.get("goals") or 0, s.get("assists") or 0, s.get("plusMinus") or 0]
 
 
+TOURN = {"WJC-20": "World Juniors", "WJC-A": "World Juniors", "WJC-18": "U18 Worlds", "WJ18-A": "U18 Worlds", "Hlinka Gretzky Cup": "Hlinka Gretzky Cup", "WC": "World Championship", "OG": "Olympics", "Memorial Cup": "Memorial Cup"}
+YOUNG_GP, YOUNG_AGE = 82, 25
+
+
+def other_row(rec, s):
+    """One line outside the NHL: skaters as skater_row; goalies [games, wins, losses, save % x 1000, shutouts]."""
+    if rec["pos"] == "G":
+        return [s.get("gamesPlayed") or 0, s.get("wins"), s.get("losses"), round(1000 * s["savePctg"]) if s.get("savePctg") else None, s.get("shutouts")]
+    return [s.get("gamesPlayed") or 0, s.get("goals") or 0, s.get("assists") or 0, s.get("plusMinus")]
+
+
+def add_up(rec, a, b):
+    """Two lines for the same team put together (a goalie's save percentage by games)."""
+    if not a:
+        return b
+    o = [x if y is None else y if x is None else x + y for x, y in zip(a, b)]
+    if rec["pos"] == "G" and a[3] is not None and b[3] is not None:
+        o[3] = round((a[3] * a[0] + b[3] * b[0]) / max(1, a[0] + b[0]))
+    return o
+
+
+def elsewhere(rec, season, back=3):
+    """This season and the three before it outside the NHL, every league and team he had 3 games with, oldest first."""
+    rows = collections.OrderedDict()
+    for s in sorted(rec["seasons"], key=lambda s: (s["season"], s.get("seq") or 0)):
+        if s["league"] in EVENTS or s["league"] == "NHL" or s["type"] not in (2, 3) or not season - back * 10001 <= s["season"] <= season or not s.get("gamesPlayed"):
+            continue
+        r = rows.setdefault((s["season"], s["league"], s["team"]), [None, None])
+        r[s["type"] - 2] = add_up(rec, r[s["type"] - 2], other_row(rec, s))
+    return [[y // 10000, f"{lg}, {clean(t)}"] + (r[0] or [0] * len(r[1])) + (r[1] or []) for (y, lg, t), r in rows.items() if (r[0] or [0])[0] >= 3 or (r[1] or [0])[0] >= 3]
+
+
+def tournaments(rec, season):
+    """World Juniors, U18 Worlds and the like: [start year, tournament, country or club, his line]."""
+    out = []
+    for s in sorted(rec["seasons"], key=lambda s: (s["season"], s.get("seq") or 0)):
+        if s["league"] in TOURN and s["type"] in (2, 3) and s["season"] <= season and s.get("gamesPlayed"):
+            t = re.sub(r" (U20|U18|Jr\.?|JR|Juniors|20|18)$", "", clean(s["team"]))
+            if out and out[-1][:3] == [s["season"] // 10000, TOURN[s["league"]], t]:
+                out[-1] = out[-1][:3] + add_up(rec, out[-1][3:], other_row(rec, s))
+            else:
+                out.append([s["season"] // 10000, TOURN[s["league"]], t] + other_row(rec, s))
+    return out
+
+
+def peers(P, draft):
+    """Points per game of every drafted skater by position, league and age (drafts since 2001, seasons to last year), sorted."""
+    import playermodel as pm
+    import prospects as pr
+    ids = {str(d["playerId"]) for d in draft if d.get("playerId") and d["draftYear"] >= 2001}
+    out = collections.defaultdict(list)
+    for k in ids:
+        p = P.get(k)
+        if not p or p["pos"] == "G" or not p.get("birth"):
+            continue
+        for s in pm.SEASONS:
+            x = pr.season_line(p, s) if s <= pm.LAST_FULL else None
+            if x and x[1] >= 10 and 16 <= x[3] < 27:
+                out["D" if p["pos"] == "D" else "F", x[0], int(x[3])].append(x[2])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def path(rec, pool, season, back=3):
+    """How he's scored against drafted players of his position and age in the same league, season by season:
+    [start year, league, games, points per game x 100, share of them he beat (None: too few to say)]"""
+    import playermodel as pm
+    import prospects as pr
+    out = []
+    if rec["pos"] == "G" or not rec.get("birth"):
+        return out
+    for n in range(back, -1, -1):
+        s = season - n * 10001
+        x = pr.season_line(rec, s) if s in pm.IDX else None
+        if not x:
+            continue
+        g = "D" if rec["pos"] == "D" else "F"
+        l = [v for a in (-1, 0, 1) for v in pool.get((g, x[0], int(x[3]) + a), [])] if len(pool.get((g, x[0], int(x[3])), [])) < 40 else pool[g, x[0], int(x[3])]
+        out.append([s // 10000, x[0], x[1], round(100 * x[2]), round(100 * bisect.bisect_left(l, x[2] + 1e-9) / len(l)) if len(l) >= 40 else None])
+    return out
+
+
 def career(rec, season):
     """{"n": NHL rows, "o": rows from other leagues, "s": team-by-team regular-season rows for NHL seasons
     (this one included) in which he played for more than one team}; a row is [start year, team, regular..., playoffs...]"""
@@ -168,10 +252,19 @@ def main():
         P.update(json.load(gzip.open(act)))
     cur = json.loads((DOCS / "players.json").read_text())
     season = cur["meta"]["season"]
+    pool = peers(P, json.loads((HIST / "draft.json").read_text()))
+    lf = ROOT / "data" / "derived" / "leaders.json"       # letters and character awards (leaders.py)
+    LD = json.loads(lf.read_text())["players"] if lf.exists() else {}
     out = {}
     for p in cur["players"]:
         rec = P.get(str(p["id"]))
         c = career(rec, season) if rec else {}
+        if rec and p["age"] < 28 and (p["status"] == "prospect" or (p.get("cgp") or 0) < YOUNG_GP or p["age"] < YOUNG_AGE):      # a prospect, or young: where he comes from
+            c["o"] = elsewhere(rec, season)
+            c["i"] = tournaments(rec, season)
+            c["v"] = path(rec, pool, season) if p["status"] == "prospect" or (p.get("cgp") or 0) < YOUNG_GP else []
+            c["c"] = [x[:3] for x in LD.get(str(p["id"]), []) if x[1]]
+            c = {k: v for k, v in c.items() if v}
         if c:
             out[p["id"]] = c
     (DOCS / "careers.json").write_text(json.dumps({"season": season, "players": out}, separators=(",", ":"), ensure_ascii=False))

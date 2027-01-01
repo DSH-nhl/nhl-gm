@@ -1908,6 +1908,20 @@
    "note": "Extension $91M over 7 years, signed in mid-October.",
    "checked": "2026-12-31"
   },
+  "8482219": {
+   "name": "Matteo Costantini",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/buffalo-sabres",
+   "checked": "2027-01-01",
+   "note": "Not among the team page's signed or unsigned players (only in its draft history): no NHL contract, so a minor-league deal."
+  },
+  "8483708": {
+   "name": "Ryan Healey",
+   "none": true,
+   "source": "https://thestanleycap.com/teams/new-york-islanders",
+   "checked": "2027-01-01",
+   "note": "Listed as unsigned on the team page: no NHL contract, so a minor-league deal."
+  },
   "8482950": {
    "name": "Hank Kempf",
    "none": true,

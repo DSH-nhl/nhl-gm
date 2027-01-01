@@ -153,6 +153,85 @@ def predict(models, grp, age, lp, lgrp, ppg, nhl):
 
 
 # ---------------------------------------------------------------------------
+# Background: the two seasons before, and the World Juniors. Tested without
+# peeking on 17,824 seasons of drafted skaters (background_backtest.py, Jan 1,
+# 2027): with the same last season, slot and age, the eighth of prospects with
+# the best background did 27% more in the NHL than the forecast said, and the
+# worst eighth 70% less. The forecast is multiplied by
+#   c (1 + z (z1 + w2 z2) + wj (been there) + wp (points a game there))
+# z1, z2: how far his points per game one and two seasons earlier were from
+# what his slot, age and league promise, in spreads of that league, pulled in
+# by 20 games. It fades out by 24 (by 23 for having been at the World Juniors):
+# past that only what he does now counts. And it moves a top prospect's
+# forecast by less: in full up to 8 point shares over the next five seasons,
+# by 8 / forecast beyond that (the biggest forecasts were already about right).
+# ---------------------------------------------------------------------------
+WJ = ("WJC-20", "WJC-A")                          # the World Juniors, top division (two names in the NHL's records)
+BG = dict(z=0.28, w2=0.6, wj=0.40, wp=0.54, c=0.782, lo=0.5, hi=1.7, full=8.0)
+MINGP = 5
+
+
+def _clip(x, a, b):
+    return max(a, min(b, x))
+
+
+def season_line(p, season):
+    """(group, games, points per game, age) in his main league that season, or None."""
+    ml = main_league(p, season)
+    a = pm.age_at(p["birth"], season) if p.get("birth") else None
+    return (ml[0], ml[1], ml[2] / ml[1], a) if ml and ml[1] >= MINGP and a is not None else None
+
+
+def fit_background(players, draft, years=range(2001, 2022)):
+    """What drafted skaters score by league, slot and age, and at the World Juniors."""
+    rows, wj = collections.defaultdict(list), {"F": [0, 0], "D": [0, 0]}
+    for d in draft:
+        p = players.get(str(d.get("playerId")))
+        if d["draftYear"] not in years or not p or p["pos"] == "G" or not p.get("birth"):
+            continue
+        g, lp = "D" if p["pos"] == "D" else "F", math.log(min(d.get("overallPickNumber") or 234, 234))
+        for s in pm.SEASONS:
+            x = season_line(p, s) if s <= pm.LAST_FULL else None
+            if x:
+                rows[g, x[0]].append((lp, x[3], x[2], x[1]))
+        for x in p["seasons"]:
+            if x["league"] in WJ and x["type"] == 2 and x.get("gamesPlayed"):
+                wj[g][0] += x["gamesPlayed"]; wj[g][1] += x.get("points") or 0
+    out = {"wj": {g: v[1] / max(1, v[0]) for g, v in wj.items()}, "sur": {}}
+    for k, l in rows.items():
+        if len(l) < 60:
+            continue
+        lp, a, y, w = (np.array(v, float) for v in zip(*l))
+        X, r = np.column_stack([np.ones(len(l)), lp, lp ** 2, a, a ** 2]), np.sqrt(w)
+        b = np.linalg.lstsq(X * r[:, None], y * r, rcond=None)[0]
+        out["sur"][k] = (b, math.sqrt(float(np.average((y - X @ b) ** 2, weights=w))))
+    return out
+
+
+def surprise(bg, p, grp, lp, season):
+    """His scoring that season against what his slot, age and league promise, in spreads, pulled in by 20 games."""
+    x = season_line(p, season)
+    f = bg["sur"].get((grp, x[0])) if x else None
+    if not f:
+        return 0.0
+    b, sd = f
+    return _clip((x[2] - float(b @ [1, lp, lp ** 2, x[3], x[3] ** 2])) / sd, -3, 3) * x[1] / (x[1] + 20)
+
+
+def background(bg, p, grp, lp, season, pred, k=BG):
+    """(factor on `pred`, the forecast made from `season`; the same against an ordinary background; scoring before it in spreads; World Juniors played)"""
+    i, age = pm.IDX[season], pm.age_at(p["birth"], season)
+    z = sum(w * surprise(bg, p, grp, lp, pm.SEASONS[i - n]) for n, w in ((1, 1.0), (2, k["w2"])) if i >= n)
+    l = [x for x in p["seasons"] if x["league"] in WJ and x["type"] == 2 and x.get("gamesPlayed") and x["season"] <= season]
+    gp = sum(x["gamesPlayed"] for x in l)
+    wp = (sum(x.get("points") or 0 for x in l) - bg["wj"][grp] * gp) / (gp + 6) if l else 0.0
+    f = k["c"] * (1 + k["z"] * z * _clip(24 - age, 0, 1) + k["wj"] * bool(l) * _clip((23 - age) / 3, 0, 1) + k["wp"] * wp * _clip(23.5 - age, 0, 1))
+    part = min(1.0, k["full"] / max(1e-9, float(sum(pred[:5]))))
+    f, usual = (1 + (v - 1) * part for v in (_clip(f, k["lo"], k["hi"]), k["c"]))
+    return f, f / usual, z, len({x["season"] for x in l})
+
+
+# ---------------------------------------------------------------------------
 # Pre-draft model (for ranking draft-eligible players): the same idea using
 # only what is known before the draft -- the player's draft-year season
 # (league, points per game), age and position. No draft slot.

@@ -22,6 +22,7 @@ Q = r"""(() => { const c = HC, A = c.A, H = A.ahl; if (!H) return null; return c
     vets: c.phase === 'season' || c.phase === 'playoffs' ? vetRows(c).map((x) => [x.p.id, x.p.name, x.p.age, x.o.next, x.o.reg, x.cat, vetSay(c, x), !!inMinors(c, x.p, c.t)]) : [],
     hand: A.mln || null, L: S.L, fitids: S.fit.map((p) => p.id), won: H.me.length, gfm: H.me.reduce((a, x) => a + x[3], 0) }; }); })()"""
 bad = []; n = dict(stops=0, pages=0, looks=0, size=0)
+GOT = set()
 def note(*x): bad.append(" ".join(map(str, x))); print("  !!", *x, flush=True)
 def look(g, last):
     q = g.T(Q); n["stops"] += 1
@@ -37,7 +38,7 @@ def look(g, last):
     if q["phase"] != "next" and q["bx"] is None: note(w, "no box scores")
     for b in q["bx"] or []:
         if len(b) < 9: note(w, "no box for", b); continue
-        if b[2] > len(me): note(w, b[1], "played", b[2], "of", len(me))
+        if b[2] > len(me) + (6 if b[1] in GOT else 0): note(w, b[1], "played", b[2], "of", len(me))      # a man you traded for brings his games for his last AHL team
         if b[6] < b[2]: note(w, b[1], "AHL line", b[6], "games, box", b[2])
         old = last and last["y"] == q["y"] and next((x for x in last["bx"] or [] if x[0] == b[0] and len(x) == 9), None)
         if old and (b[6] < old[6] or b[7] < old[7]): note(w, b[1], "line shrank", old, b)
@@ -75,7 +76,7 @@ with GM(d, seed=seed, width=width) as g:
                 if any(x[6] is not None and x[5] < x[6] for x in k) or any(x[4] > 2 for x in k): note("depth", k)
                 if k:
                     x = k[0]; g.go("#/gm/team/ahl"); h = g.js("() => { const a = document.querySelector('#mndepth a.linkbtn'); return a ? a.getAttribute('href') : ''; }"); g.go(h); g.js("() => G.click(document.getElementById('togm'))"); t = " ".join(g.js("() => G.boxes()"))
-                    ok = g.T(f"ctxOf(HC.A)(() => inMinors(HC, PBY[{x[0]}], HC.t))"); n["got"] = n.get("got", 0) + bool(ok)
+                    ok = g.T(f"ctxOf(HC.A)(() => inMinors(HC, PBY[{x[0]}], HC.t))"); n["got"] = n.get("got", 0) + bool(ok); GOT.add(x[1])
                     if not ok: note("the coach's man didn't come", x, h, t[:200])
             if i % 3 == 0:
                 g.go("#/gm/team/ahl"); n["pages"] += 1; t = g.js("() => [document.getElementById('app').innerText.length, document.documentElement.scrollWidth, [...document.querySelectorAll('.tablewrap')].filter((e) => e.scrollWidth > e.clientWidth + 2).length]")

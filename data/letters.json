@@ -1,0 +1,470 @@
+{
+ "note": "Captains and alternate captains for 2026-27, from Wikipedia's List of current NHL captains and alternate captains (CC BY-SA). c = captain's player id (0: no captain), since = start year of his first season as this team's captain, a = alternates, home and road. Hand-copied: re-read the page after a trade of a man with a letter and before each season.",
+ "read": "2026-12-28",
+ "source": "https://en.wikipedia.org/wiki/List_of_current_NHL_captains_and_alternate_captains",
+ "teams": {
+  "ANA": {
+   "c": 8475798,
+   "since": 2026,
+   "a": [
+    8484153,
+    8481605,
+    8473986,
+    8478873
+   ],
+   "names": [
+    "Mikael Granlund",
+    "Leo Carlsson",
+    "Jackson LaCombe",
+    "Alex Killorn",
+    "Troy Terry"
+   ]
+  },
+  "BOS": {
+   "c": 8477956,
+   "since": 2026,
+   "a": [
+    8479661,
+    8476854,
+    8479325
+   ],
+   "names": [
+    "David Pastrnak",
+    "Tanner Jeannot",
+    "Hampus Lindholm",
+    "Charlie McAvoy"
+   ]
+  },
+  "BUF": {
+   "c": 8480839,
+   "since": 2024,
+   "a": [
+    8480807,
+    8479420
+   ],
+   "names": [
+    "Rasmus Dahlin",
+    "Mattias Samuelsson",
+    "Tage Thompson"
+   ]
+  },
+  "CGY": {
+   "c": 8474150,
+   "since": 2023,
+   "a": [
+    8476456,
+    8480727
+   ],
+   "names": [
+    "Mikael Backlund",
+    "Jonathan Huberdeau",
+    "Zach Whitecloud"
+   ]
+  },
+  "CAR": {
+   "c": 8473533,
+   "since": 2019,
+   "a": [
+    8478427,
+    8476921,
+    8476958
+   ],
+   "names": [
+    "Jordan Staal",
+    "Sebastian Aho",
+    "Jordan Martinook",
+    "Jaccob Slavin"
+   ]
+  },
+  "CHI": {
+   "c": 8484144,
+   "since": 2026,
+   "a": [
+    8477479,
+    8474141
+   ],
+   "names": [
+    "Connor Bedard",
+    "Tyler Bertuzzi",
+    "Patrick Kane"
+   ]
+  },
+  "COL": {
+   "c": 8476455,
+   "since": 2012,
+   "a": [
+    8477492,
+    8480069
+   ],
+   "names": [
+    "Gabriel Landeskog",
+    "Nathan MacKinnon",
+    "Cale Makar"
+   ]
+  },
+  "CBJ": {
+   "c": 0,
+   "a": [
+    8478460
+   ],
+   "names": [
+    "",
+    "Zach Werenski"
+   ]
+  },
+  "DAL": {
+   "c": 8473994,
+   "since": 2013,
+   "a": [
+    8480036,
+    8478449,
+    8476902,
+    8475794
+   ],
+   "names": [
+    "Jamie Benn",
+    "Miro Heiskanen",
+    "Roope Hintz",
+    "Esa Lindell",
+    "Tyler Seguin"
+   ]
+  },
+  "DET": {
+   "c": 0,
+   "a": [
+    8479337,
+    8482078,
+    8481542
+   ],
+   "names": [
+    "",
+    "Alex DeBrincat",
+    "Lucas Raymond",
+    "Moritz Seider"
+   ]
+  },
+  "EDM": {
+   "c": 8478402,
+   "since": 2016,
+   "a": [
+    8480803,
+    8477934,
+    8475786,
+    8476454
+   ],
+   "names": [
+    "Connor McDavid",
+    "Evan Bouchard",
+    "Leon Draisaitl",
+    "Zach Hyman",
+    "Ryan Nugent-Hopkins"
+   ]
+  },
+  "FLA": {
+   "c": 8477493,
+   "since": 2018,
+   "a": [
+    8477932,
+    8479314
+   ],
+   "names": [
+    "Aleksander Barkov",
+    "Aaron Ekblad",
+    "Matthew Tkachuk"
+   ]
+  },
+  "LAK": {
+   "c": 8474563,
+   "since": 2026,
+   "a": [
+    8479998,
+    8477960,
+    8478550
+   ],
+   "names": [
+    "Drew Doughty",
+    "Mikey Anderson",
+    "Adrian Kempe",
+    "Artemi Panarin"
+   ]
+  },
+  "MIN": {
+   "c": 8474716,
+   "since": 2020,
+   "a": [
+    8475220,
+    8478864
+   ],
+   "names": [
+    "Jared Spurgeon",
+    "Marcus Foligno",
+    "Kirill Kaprizov"
+   ]
+  },
+  "MTL": {
+   "c": 8480018,
+   "since": 2022,
+   "a": [
+    8476981,
+    8476875
+   ],
+   "names": [
+    "Nick Suzuki",
+    "Josh Anderson",
+    "Mike Matheson"
+   ]
+  },
+  "NSH": {
+   "c": 8474600,
+   "since": 2017,
+   "a": [
+    8480835,
+    8476887,
+    8475158,
+    8474564
+   ],
+   "names": [
+    "Roman Josi",
+    "Jack Drury",
+    "Filip Forsberg",
+    "Ryan O'Reilly",
+    "Steven Stamkos"
+   ]
+  },
+  "NJD": {
+   "c": 8480002,
+   "since": 2020,
+   "a": [
+    8479407,
+    8481559
+   ],
+   "names": [
+    "Nico Hischier",
+    "Jesper Bratt",
+    "Jack Hughes"
+   ]
+  },
+  "NYI": {
+   "c": 8477500,
+   "since": 2026,
+   "a": [
+    8475151,
+    8477506,
+    8485366,
+    8475170
+   ],
+   "names": [
+    "Bo Horvat",
+    "Kyle Palmieri",
+    "Ryan Pulock",
+    "Matthew Schaefer",
+    "Brayden Schenn"
+   ]
+  },
+  "NYR": {
+   "c": 8476468,
+   "since": 2025,
+   "a": [
+    8479323,
+    8476459
+   ],
+   "names": [
+    "J.T. Miller",
+    "Adam Fox",
+    "Mika Zibanejad"
+   ]
+  },
+  "OTT": {
+   "c": 8478469,
+   "since": 2026,
+   "a": [
+    8473512,
+    8482105,
+    8482116
+   ],
+   "names": [
+    "Thomas Chabot",
+    "Claude Giroux",
+    "Jake Sanderson",
+    "Tim Stützle"
+   ]
+  },
+  "PHI": {
+   "c": 8476461,
+   "since": 2023,
+   "a": [
+    8478439,
+    8477948
+   ],
+   "names": [
+    "Sean Couturier",
+    "Travis Konecny",
+    "Travis Sanheim"
+   ]
+  },
+  "PIT": {
+   "c": 8471675,
+   "since": 2007,
+   "a": [
+    8471724,
+    8471215
+   ],
+   "names": [
+    "Sidney Crosby",
+    "Kris Letang",
+    "Evgeni Malkin"
+   ]
+  },
+  "SJS": {
+   "c": 8484801,
+   "since": 2026,
+   "a": [
+    8476624,
+    8477498,
+    8475726,
+    8477505
+   ],
+   "names": [
+    "Macklin Celebrini",
+    "Barclay Goodrow",
+    "Darnell Nurse",
+    "Tyler Toffoli",
+    "Alexander Wennberg"
+   ]
+  },
+  "SEA": {
+   "c": 8474586,
+   "since": 2024,
+   "a": [
+    8482665,
+    8478407,
+    8476457,
+    8477986
+   ],
+   "names": [
+    "Jordan Eberle",
+    "Matty Beniers",
+    "Vince Dunn",
+    "Adam Larsson",
+    "Brandon Montour"
+   ]
+  },
+  "STL": {
+   "c": 8480023,
+   "since": 2026,
+   "a": [
+    8481598,
+    8482077,
+    8482089,
+    8476892
+   ],
+   "names": [
+    "Robert Thomas",
+    "Philip Broberg",
+    "Dylan Holloway",
+    "Jake Neighbours",
+    "Colton Parayko"
+   ]
+  },
+  "TBL": {
+   "c": 8475167,
+   "since": 2024,
+   "a": [
+    8476453,
+    8474151
+   ],
+   "names": [
+    "Victor Hedman",
+    "Nikita Kucherov",
+    "Ryan McDonagh"
+   ]
+  },
+  "TOR": {
+   "c": 8479318,
+   "since": 2024,
+   "a": [
+    8476853,
+    8475166
+   ],
+   "names": [
+    "Auston Matthews",
+    "Morgan Rielly",
+    "John Tavares"
+   ]
+  },
+  "UTA": {
+   "c": 8479343,
+   "since": 2024,
+   "a": [
+    8478474,
+    8479410
+   ],
+   "names": [
+    "Clayton Keller",
+    "Lawson Crouse",
+    "Mikhail Sergachev"
+   ]
+  },
+  "VAN": {
+   "c": 0,
+   "a": [
+    8478444,
+    8484798,
+    8479425,
+    8481024,
+    8482055,
+    8480012
+   ],
+   "names": [
+    "",
+    "Brock Boeser",
+    "Zeev Buium",
+    "Filip Hronek",
+    "Linus Karlsson",
+    "Drew O'Connor",
+    "Elias Pettersson"
+   ]
+  },
+  "VGK": {
+   "c": 8475913,
+   "since": 2020,
+   "a": [
+    8478403,
+    8476448
+   ],
+   "names": [
+    "Mark Stone",
+    "Jack Eichel",
+    "William Karlsson"
+   ]
+  },
+  "WSH": {
+   "c": 8471214,
+   "since": 2009,
+   "a": [
+    8478911,
+    8478440,
+    8476880
+   ],
+   "names": [
+    "Alex Ovechkin",
+    "Matt Roy",
+    "Dylan Strome",
+    "Tom Wilson"
+   ]
+  },
+  "WPG": {
+   "c": 8476392,
+   "since": 2023,
+   "a": [
+    8477504,
+    8476460
+   ],
+   "names": [
+    "Adam Lowry",
+    "Josh Morrissey",
+    "Mark Scheifele"
+   ]
+  }
+ }
+}
