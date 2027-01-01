@@ -1,0 +1,325 @@
+{
+"year": 2027,
+"read": "2027-01-01",
+"source": "English Wikipedia (CC BY-SA)",
+"players": {
+"alexisjoseph|2009-06-16": {
+"t": "Alexis Joseph",
+"o": [
+[
+2025,
+"QMJHL",
+"Saint John Sea Dogs",
+54,
+24,
+36
+]
+],
+"i": [
+[
+2026,
+"Hlinka Gretzky Cup",
+"Canada",
+5,
+1,
+2
+],
+[
+2026,
+"U18 Worlds",
+"Canada",
+2,
+0,
+0
+]
+],
+"c": [
+[
+"C",
+"World U17 Challenge",
+2025
+],
+[
+"A",
+"Hlinka Gretzky Cup",
+2026
+]
+]
+},
+"brockcripps|2009-07-23": {
+"t": "Brock Cripps",
+"o": [
+[
+2024,
+"WHL",
+"Prince Albert Raiders",
+4,
+0,
+1
+],
+[
+2025,
+"WHL",
+"Prince Albert Raiders",
+62,
+6,
+31
+]
+],
+"i": [
+[
+2026,
+"Hlinka Gretzky Cup",
+"Canada",
+5,
+1,
+5
+]
+]
+},
+"brockengland|2009-08-22": {
+"t": "Brock England"
+},
+"cartermeyer|2009-04-10": {
+"t": "Carter Meyer"
+},
+"jaxonjacobson|2008-12-11": {
+"t": "Jaxon Jacobson",
+"o": [
+[
+2023,
+"WHL",
+"Brandon Wheat Kings",
+7,
+4,
+2
+],
+[
+2024,
+"WHL",
+"Brandon Wheat Kings",
+51,
+15,
+29
+],
+[
+2025,
+"WHL",
+"Brandon Wheat Kings",
+63,
+25,
+60
+]
+]
+},
+"landondupont|2009-05-28": {
+"t": "Landon DuPont",
+"o": [
+[
+2024,
+"WHL",
+"Everett Silvertips",
+64,
+17,
+43
+],
+[
+2025,
+"WHL",
+"Everett Silvertips",
+63,
+18,
+55
+]
+],
+"i": [
+[
+2024,
+"World U17 Challenge",
+"Canada Red",
+4,
+0,
+4
+],
+[
+2025,
+"Hlinka Gretzky Cup",
+"Canada",
+5,
+0,
+4
+]
+],
+"c": [
+[
+"A",
+"Hlinka Gretzky Cup",
+2025
+]
+]
+},
+"leviharper|2008-10-03": {
+"t": "Levi Harper",
+"o": [
+[
+2025,
+"OHL",
+"Saginaw Spirit",
+68,
+12,
+45
+]
+],
+"i": [
+[
+2025,
+"Hlinka Gretzky Cup",
+"United States",
+5,
+4,
+1
+],
+[
+2026,
+"U18 Worlds",
+"United States",
+3,
+0,
+0
+]
+],
+"c": [
+[
+"W",
+"OHL's scholastic player of the year",
+2025
+]
+]
+},
+"nazarprivalov|2009-05-25": {
+"t": "Nazar Privalov",
+"o": [
+[
+2025,
+"MHL",
+"Krasnaya Armiya",
+51,
+30,
+19
+]
+]
+},
+"ryersonedgar|2009-07-30": {
+"t": "Ryerson Edgar",
+"o": [
+[
+2024,
+"OJHL",
+"Collingwood Blues",
+3,
+1,
+1
+],
+[
+2025,
+"OHL",
+"Niagara IceDogs",
+64,
+23,
+26
+]
+],
+"i": [
+[
+2026,
+"Hlinka Gretzky Cup",
+"Canada",
+5,
+3,
+2
+]
+]
+},
+"sammynelson|2008-09-19": {
+"t": "Sammy Nelson (ice hockey)",
+"o": [
+[
+2024,
+"USHL",
+"U.S. National Development Team",
+38,
+12,
+7
+],
+[
+2025,
+"USHL",
+"U.S. National Development Team",
+21,
+9,
+10
+]
+],
+"i": [
+[
+2025,
+"World U17 Challenge",
+"United States",
+5,
+2,
+3
+],
+[
+2025,
+"U18 Worlds",
+"United States",
+5,
+3,
+1
+]
+]
+},
+"sergeiskvortsov|2009-03-11": {
+"t": "Sergei Skvortsov"
+},
+"timothykazda|2008-10-04": {
+"t": "Timothy Kazda",
+"o": [
+[
+2024,
+"USHL",
+"Chicago Steel",
+6,
+0,
+0
+],
+[
+2025,
+"USHL",
+"Chicago Steel",
+59,
+22,
+19
+]
+],
+"i": [
+[
+2025,
+"U18 Worlds",
+"Slovakia",
+1,
+0,
+2
+],
+[
+2026,
+"U18 Worlds",
+"Slovakia",
+7,
+6,
+6
+]
+]
+}
+}
+}
