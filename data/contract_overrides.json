@@ -1,5 +1,17 @@
 {
  "note": "Contracts checked by hand against team announcements or major outlets. These win over anything parsed automatically. aav is the cap hit in $ millions; start is the first season's start year (2026 = 2026-27). ext = a later deal already signed. none: true = checked, he has no NHL contract now (e.g. an unsigned RFA playing abroad); any parsed deal is dropped. checked = date the source was read. retired = retired players (off the unsigned list). signed_elsewhere = signed somewhere the NHL's data doesn't show yet (NHL deal while in the AHL, deal overseas); also off the unsigned list. away = NHL regulars who are off their team's roster list for a reason that isn't an injury (k: susp = suspended by the team until it can trade him); published as aw in players.json while the league's roster list leaves him out.",
+ "opening": {
+  "8480950": {
+   "name": "Ilya Lyubushkin",
+   "aav": 3.25,
+   "years": 3,
+   "start": 2024,
+   "signed": "2024-07-01",
+   "source": "https://puckpedia.com/player/e/123109",
+   "checked": "2027-01-01",
+   "note": "Only for the opening-night league (season_start.py): with Nashville that day; Winnipeg terminated the deal in December 2026."
+  }
+ },
  "contracts": {
   "8482740": {
    "name": "Wyatt Johnston",
@@ -1921,6 +1933,15 @@
    "source": "https://thestanleycap.com/teams/new-york-islanders",
    "checked": "2027-01-01",
    "note": "Listed as unsigned on the team page: no NHL contract, so a minor-league deal."
+  },
+  "8480356": {
+   "name": "Kyle Keyser",
+   "aav": 0.85,
+   "years": 1,
+   "start": 2026,
+   "signed": "2026-07-02",
+   "source": "https://puckpedia.com/player/e/273156",
+   "checked": "2027-01-01"
   },
   "8482950": {
    "name": "Hank Kempf",

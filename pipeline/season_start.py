@@ -159,6 +159,7 @@ def build():
     (tmp / "data" / "trades.json").write_text("[]")
     cf = tmp / "data" / "contract_overrides.json"
     ov = json.loads(cf.read_text())
+    ov["contracts"].update(ov.pop("opening", {}))      # deals that have ended since (Ilya Lyubushkin's was terminated in December)
     ov.pop("away", None)                              # suspended since: he played on opening night
     # extensions signed since, out of all three places they come from (Dec 31, 2026: DeBrincat had his $13M x 7 of October on opening night)
     since = {k for k, c in ov["contracts"].items() if c.get("ext") and str(c["ext"].get("signed") or "") > OPENING} \

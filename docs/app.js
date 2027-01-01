@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 53;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202701011023";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202701011027";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
@@ -1584,7 +1584,7 @@
       <p class="lede">${posOf(p)}${p.hand ? `, ${handText(p)}` : ""} · age ${fmt1(p.age)} · ${p.status === "fa" ? `<b>Unsigned free agent</b> (last played for ${esc(p.last_team || "?")} in ${seasonLabel(Math.floor((p.last_season || 20252026) / 10000))})` : `<a href="#/team/${p.team}">${esc(t ? t.name : p.team)}</a>`}${p.status === "prospect" ? " (prospect)" : p.aw ? " (suspended)" : p.status === "other" ? (inMin(p) ? " (in the minors)" : " (minors or injured)") : ""} · ${p.draft && p.draft[0] ? "Drafted: " : ""}${dr}</p>
       ${p.aw && p.status === "other" ? `<div class="card small">${awReal(p)}</div>` : ""}
       ${p.status === "fa" ? `<p class="btnrow" style="margin:0 0 10px"><a class="btn" href="#/sign?p=${p.id}">Try a contract for him</a> <a class="more" style="text-decoration:none" href="#/fa">All free agents</a> ${cmpBtn(p, false)}</p>` : `<p class="btnrow" style="margin:0 0 10px"><a class="btn" href="#/trade?a=${p.team}&ga=p${p.id}">Trade for him</a> <a class="more" style="text-decoration:none" href="#/finder?t=p${p.id}&o=${p.team}">Find fair trades</a> ${cmpBtn(p, false)}</p>`}
-      ${jumps([contractCard(p) && ["pcon", "Contract"], aboutCard(p) && ["pabout", "Going well"], ["pproj", "Projection"], CAR || p.cgp ? ["career", "Career"] : null, ["pranks", "Ranks"], shotCard(p) && ["pshots", "Shots"]])}
+      ${jumps([contractCard(p) && ["pcon", "Contract"], aboutCard(p) && ["pabout", "Going well"], ["pproj", "Projection"], CAR || p.cgp || p.status === "prospect" ? ["career", p.status === "prospect" ? "Background" : "Career"] : null, ["pranks", "Ranks"], shotCard(p) && ["pshots", "Shots"]])}
       <div class="stats">
         <div class="stat"><div class="k">Trade value</div><div class="v">${fmt1(p.value)}</div><div class="s">${p.pvalue != null ? `on-ice ${fmt1(p.pvalue)}${p.sqv != null ? ` (${sqLine(p)})` : ""}, contract & term ${p.cval > 0 ? "+" : ""}${fmt1(p.cval)} · ` : ""}${p.rank ? `${ordinal(p.rank)} of ${PL.players.filter((x) => x.status !== "other" && x.status !== "fa").length} in the NHL` : p.status === "fa" ? "if signed now" : p.aw ? "not ranked (suspended)" : inMin(p) ? "not ranked (in the minors)" : "not ranked (minors or injured)"}</div></div>
         <div class="stat"><div class="k">Equal to</div><div class="v" style="font-size:16px;line-height:1.3">${pickEquiv(p.value)}</div><div class="s">in trade value</div></div>
