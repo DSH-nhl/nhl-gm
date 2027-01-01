@@ -5340,12 +5340,12 @@
     "id": 2026020648,
     "date": "2026-12-31",
     "type": 2,
-    "state": "PRE",
+    "state": "OFF",
     "home": "CGY",
     "away": "WPG",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 5,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020662,
@@ -7258,12 +7258,12 @@
     "id": 2026020647,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "UTA",
     "away": "COL",
-    "home_score": 0,
+    "home_score": 2,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020667,
@@ -8228,12 +8228,12 @@
     "id": 2026020649,
     "date": "2026-12-31",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "DAL",
     "away": "NYR",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020664,
@@ -17961,12 +17961,12 @@
     "id": 2026020649,
     "date": "2026-12-31",
     "type": 2,
-    "state": "FUT",
+    "state": "OFF",
     "home": "DAL",
     "away": "NYR",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 4,
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020670,
@@ -26713,12 +26713,12 @@
     "id": 2026020647,
     "date": "2026-12-31",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "UTA",
     "away": "COL",
-    "home_score": 0,
+    "home_score": 2,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020666,
@@ -29623,12 +29623,12 @@
     "id": 2026020648,
     "date": "2026-12-31",
     "type": 2,
-    "state": "PRE",
+    "state": "OFF",
     "home": "CGY",
     "away": "WPG",
-    "home_score": null,
-    "away_score": null,
-    "last_period": null
+    "home_score": 5,
+    "away_score": 2,
+    "last_period": "REG"
    },
    {
     "id": 2026020662,
