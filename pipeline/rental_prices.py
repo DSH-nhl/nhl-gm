@@ -15,6 +15,8 @@ from contracts import TEAMS
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 H = ROOT / "data/raw/history"
 ABBR = {v: k for k, v in TEAMS.items()} | {"Arizona Coyotes": "UTA", "Utah Hockey Club": "UTA", "Utah Mammoth": "UTA", "Montréal Canadiens": "MTL"}
+# traded in the last season of a deal with an extension already signed, so not a rental (the transactions pages don't say):
+EXTENDED = {(8478856, 2026)}     # Conor Garland: six years signed with Vancouver on July 1, 2025 (NHL.com, March 6, 2026)
 GROUPS = [("F", 55, 999), ("F", 35, 55), ("F", 25, 35), ("F", 0, 25), ("D", 30, 999), ("D", 20, 30), ("D", 0, 20)]   # points per 82 games
 
 
@@ -53,7 +55,7 @@ def real():
                 continue
             x, l = reg[0]
             vet = [line(z[1], y) for z in back if z[0] == "p" and z[1]]
-            if x[4] != 1 or l["age"] < 26.7 or l["pos"] == "G" or not {sell, buy} <= l["teams"] or len(legs[x[1], str(y)]) > 1:
+            if x[4] != 1 or (x[1], y) in EXTENDED or l["age"] < 26.7 or l["pos"] == "G" or not {sell, buy} <= l["teams"] or len(legs[x[1], str(y)]) > 1:
                 continue
             if any(v and v["cgp"] >= 100 and v["gp"] >= 25 for v in vet) or (dt.date.fromisoformat(last[y]) - dt.date.fromisoformat(t["date"])).days > 45:
                 continue
