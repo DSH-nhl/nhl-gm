@@ -501,11 +501,11 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "ANA",
     "away": "NJD",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -1460,11 +1460,11 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "CHI",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 3,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -6288,11 +6288,11 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "CHI",
     "away": "BOS",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 3,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -11160,11 +11160,11 @@
     "id": 2026020650,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NSH",
     "away": "FLA",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 3,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -15062,11 +15062,11 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "ANA",
     "away": "NJD",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 0,
     "last_period": null
    },
    {
@@ -16021,11 +16021,11 @@
     "id": 2026020650,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "NSH",
     "away": "FLA",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 3,
+    "away_score": 3,
     "last_period": null
    },
    {
@@ -19923,11 +19923,11 @@
     "id": 2026020653,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "SJS",
     "away": "PHI",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -22855,11 +22855,11 @@
     "id": 2026020653,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FUT",
+    "state": "LIVE",
     "home": "SJS",
     "away": "PHI",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 0,
+    "away_score": 1,
     "last_period": null
    },
    {
