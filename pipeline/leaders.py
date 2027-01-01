@@ -6,7 +6,8 @@ looked up is who was trusted with a letter and who won the junior leagues' chara
 every sentence with "captain" or one of those awards in the English articles of prospects and players under 26.
 
 Runs in GitHub Actions (leaders.yml, weekly). Writes data/derived/leaders.json:
-{id: [[kind, what, start year of the season or null, the sentence, cut short], ...]}, kinds C (captain), A (alternate), W (award).
+{id: [[kind, where or what, start year of the season (a tournament: the year), the sentence, cut short], ...]}, kinds C (captain),
+A (alternate), W (award).
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -28,7 +29,9 @@ AWARDS = [
 ]
 CAP = re.compile(r"\b(?P<k>co-|alternate |assistant )?captain(?:cy|s)?\b(?!['’]s)", re.I)
 DID = re.compile(r"\b(?:named|appointed|selected|announced|served|serving|serves|became|made|elected|voted|chosen|wore|captained|was|as)\b", re.I)
-OF = re.compile(r"captain(?:cy)? (?:of|for|with|by) (?:both )?(?:the |their |his |its )?(?P<t>(?:University of |U\.?S\.? |Team )?[A-Z][\w.'’\-]*(?: (?:[A-Z][\w.'’\-]*|de|of|[uU]\d\d|under-\d\d))*)")
+EVENTS = [(r"World Junior A|WJAC", "World Junior A Challenge"), (r"World Junior|WJC|World U20", "World Juniors"), (r"Hlinka", "Hlinka Gretzky Cup"), (r"U-?17|under-17", "World U17 Challenge"),
+          (r"U-?18 (?:World )?Champ|World U-?18|under-18|Under-18|IIHF U18|U-?18 tournament", "U18 Worlds"), (r"Youth Olympic", "Youth Olympics"), (r"Winter Olympic|Olympic Games", "Olympics"),
+          (r"World Championship", "World Championship"), (r"Top Prospects Game|Prospects Challenge|Canada/Russia|Canada Russia|CHL/NHL", "CHL Top Prospects Game or Prospects Challenge"), (r"Canada Winter Games", "Canada Winter Games")]
 NOTC = re.compile(r"captain,? [A-Z][a-zé]+ [A-Z]|team captain [A-Z]")
 SEASON = re.compile(r"\b(20[0-3]\d)[–\-/](\d\d)\b")
 
@@ -45,6 +48,42 @@ def year_of(s, before):
     return ys[0] if ys else before
 
 
+def club_of(rec, y, s):
+    """The club a sentence is about, from the NHL's records of where he played: the one whose name is in the sentence (nearest in time),
+    or else the only one he played for in the season that started in y. None when neither is clear."""
+    import careers
+    l = [(x["season"] // 10000, careers.clean(x["team"]), x.get("gamesPlayed") or 0) for x in (rec or {}).get("seasons", [])
+         if x["type"] == 2 and x["league"] not in careers.EVENTS and x["league"] != "NHL" and (x.get("gamesPlayed") or 0) >= 3]
+    words = lambda t: [w for w in re.split(r"[ .]+", t) if len(w) > 3 and w not in ("Univ", "State", "North", "South", "Jr", "Academy", "Hockey", "National", "Team", "City", "Saint")]
+    hit = [x for x in l if any(re.search(rf"\b{re.escape(w)}\b", s) for w in words(x[1])) and abs(x[0] - y) <= 2]
+    if hit:
+        x = min(hit, key=lambda x: (abs(x[0] - y), -x[2]))
+        return x[1], x[0]
+    here = {x[1] for x in l if x[0] == y}
+    return (here.pop(), y) if len(here) == 1 and not re.search(r"tournament|roster|national|country|Canadian|U\.S\.", s) else (None, y)
+
+
+def tidy(raw, rec):
+    """One line a letter: where he wore it, by the tournament the sentence names or the club he played for that season. NHL letters
+    (data/letters.json has this season's) and sentences that fit neither are left out; C wins over A for the same place and year."""
+    b, out = int((rec or {}).get("birth", "2000")[:4]), {}
+    for k, what, y, s in raw:
+        if k == "W":
+            if not any(x[0] == "W" and (x[1] == what or x[2] == y and ("sportsmanlike" in x[1] and "sportsmanlike" in what or "scholastic" in x[1] and "scholastic" in what or "humanitarian" in x[1] and "humanitarian" in what)) for x in out.values()):
+                out["W", what, y] = [k, what, y, s]
+            continue
+        if y is None or y < b + 14 or y > dt.date.today().year or re.search(r"(?i)replaced as|NHL history|franchise history", s):
+            continue
+        ev = next((n for rx, n in EVENTS if re.search(rx, s)), None)
+        what, y = (ev, y) if ev else club_of(rec, y, s)
+        if not what or not ev and re.search(r"\bNHL\b|national team|Team (?:Canada|USA|Russia|Sweden|Finland)", s) and "captain" in s and not re.search(r"OHL|WHL|QMJHL|NCAA|season", s):
+            continue
+        key = ("L", what, y)
+        if key not in out or out[key][0] == "A" and k == "C":
+            out[key] = [k, what, y, s]
+    return sorted(out.values(), key=lambda x: (x[2] or 0))
+
+
 def facts(text, last):
     out, year = [], None
     for s in sentences(text):
@@ -52,12 +91,11 @@ def facts(text, last):
         year = y if y is not None else year
         for rx, what in AWARDS:
             if re.search(rx, s) and not any(f[1] == what for f in out) and not re.search(r"nominee|finalist|nominated", s):
-                out.append(["W", what, year, s[:220]])
+                out.append(["W", what, year, s])
         for m in CAP.finditer(s):
             if NOTC.search(s[m.start():]) or re.search(r"(?i)\b(?:his|whose) (?:\w+ )?(?:father|brother|grandfather|uncle|sister|mother)", s) or not DID.search(s[:m.start()]) and "captained" not in s.lower():
                 continue
-            t = OF.search(s[m.start():])
-            out.append(["A" if (m.group("k") or "").strip().lower() in ("alternate", "assistant") else "C", t.group("t").strip(" .,") if t else "", year, s[:260]])
+            out.append(["A" if (m.group("k") or "").strip().lower() in ("alternate", "assistant") else "C", "", year, s])
     return out
 
 
@@ -85,7 +123,8 @@ def main():
                 if str(i) in old:
                     out[str(i)] = old[str(i)]
                 continue
-            f = facts(text, (P.get(str(i)) or {}).get("last"))
+            rec = P.get(str(i))
+            f = [x[:3] + [x[3][:240]] for x in tidy(facts(text, (rec or {}).get("last")), rec)]
             if f:
                 out[str(i)] = f
     OUT.write_text(json.dumps({"read": dt.date.today().isoformat(), "source": "English Wikipedia (CC BY-SA)", "articles": len(todo), "players": out}, ensure_ascii=False, indent=0))
