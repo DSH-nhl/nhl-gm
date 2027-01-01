@@ -66,7 +66,7 @@ with GM(d, app=app) as g:
     g.market(bids=1); n = g.next_season(); check(not any("STUCK" in x for x in n), f"next season starts {n[:2]}")
     on = g.T("((id) => { const c = HC; return ctxOf(c.A)(() => { const p = PBY[id]; return p && [p.team, p.status, p.aav, p.exp, p.elc, p.team === c.t && onTeam(c.W, p)]; }); })(%d)" % mine[0][0]); check(bool(on and on[5] and on[4]), f"{mine[0][1]} is on the team on opening night: {on}")
     if len(mine) > 1: sg = g.T("((id) => { const c = HC; return ctxOf(c.A)(() => { const p = PBY[id]; return p && [p.status, !!p.sgd || (p.elc && p.exp), p.aav, p.exp]; }); })(%d)" % mine[1][0]); check(bool(sg and sg[1]), f"{mine[1][1]} is signed: {sg}")
-    if "rfa" in got: x = g.T("((id) => { const c = HC; return ctxOf(c.A)(() => { const p = PBY[id], d = ((c.g.log || []).slice(-1)[0] || {}).deal || {}; return p && [p.name, p.team === c.t, p.aav, p.exp]; }); })(%d)" % got["rfa"][0]); check(bool(x and x[1]), f"the restricted free agent's new deal: {x}")
+    if "rfa" in got: x = g.T("((id) => { const c = HC; return ctxOf(c.A)(() => { const p = PBY[id], d = ((c.g.log || []).slice(-1)[0] || {}).deal || {}; return p && [p.name, p.team === c.t, p.aav, p.exp, p.team]; }); })(%d)" % got["rfa"][0]); away = [y for y in n if y.startswith(f"gave {got['rfa'][1]} to ")]; check(bool(x and (x[4] == away[0][-3:] if away else x[1])), f"the restricted free agent's new deal: {x}")
     if talk: ex = g.T("((id) => { const c = HC; return ctxOf(c.A)(() => { const p = PBY[id]; return p && [p.name, p.exp, p.ext]; }); })(%d)" % talk[0][0]); check(bool(ex and ex[2]), f"his extension is on his contract: {ex}")
     check(not g.errs(), f"no page errors {g.errs()[:2]}")
 shutil.rmtree(d, ignore_errors=True)

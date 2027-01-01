@@ -318,7 +318,7 @@ table.hist .sticky1 { min-width: 66px; }
 @media (max-width: 640px) { .lcells.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 body.ingame .top, body.ingame .foot { display: none; }
 body.ingame .gmhead { top: 0; }
-.fabid.wrap { flex-wrap: wrap; }
+.fabid.wrap { flex-wrap: wrap; } .fabid.wrap > .retsel { margin-left: 0; } @media (max-width: 640px) { .fabid.clbox { display: grid; grid-template-columns: 1fr 1fr; } .fabid.clbox .retsel { margin: 0; width: 100%; } .fabid.clbox .retsel:first-child { grid-column: 1 / -1; } }
 .picks { border-bottom: 1px solid var(--line); margin-bottom: 10px; padding-bottom: 4px; }
 .btn:disabled, .more:disabled { opacity: .45; cursor: default; }
 select.search.wide { width: 100%; max-width: 420px; box-sizing: border-box; }

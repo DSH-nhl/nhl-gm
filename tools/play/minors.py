@@ -70,6 +70,13 @@ with GM(d, seed=seed, width=width) as g:
             g.home(); q = look(g, last); last = q or last
             if i % 4 == 1:
                 p = g.T("ctxOf(HC.A)(() => { const l = PL.players.filter((p) => proOk(p)).sort((a, b) => b.value - a.value); return l.length ? l[HC.pos * 11 % Math.min(80, l.length)].id : 0; })"); g.go(f"#/gm/p/{p}"); n["looks"] += bool(g.js("() => G.click(G.$('[data-plook]'))"))
+            if i % 5 == 2:      # a depth player the coach would get for a late pick: the deal goes through and he's in your minors
+                k = g.T("ctxOf(HC.A)(() => (depthGets(HC) || []).map((x) => [x.p.id, x.p.name, x.a, x.k.id, x.rank, x.r, x.over && x.over[0]]))"); n["gets"] = n.get("gets", 0) + len(k)
+                if any(x[6] is not None and x[5] < x[6] for x in k) or any(x[4] > 2 for x in k): note("depth", k)
+                if k:
+                    x = k[0]; g.go("#/gm/team/ahl"); h = g.js("() => { const a = document.querySelector('#mndepth a.linkbtn'); return a ? a.getAttribute('href') : ''; }"); g.go(h); g.js("() => G.click(document.getElementById('togm'))"); t = " ".join(g.js("() => G.boxes()"))
+                    ok = g.T(f"ctxOf(HC.A)(() => inMinors(HC, PBY[{x[0]}], HC.t))"); n["got"] = n.get("got", 0) + bool(ok)
+                    if not ok: note("the coach's man didn't come", x, h, t[:200])
             if i % 3 == 0:
                 g.go("#/gm/team/ahl"); n["pages"] += 1; t = g.js("() => [document.getElementById('app').innerText.length, document.documentElement.scrollWidth, [...document.querySelectorAll('.tablewrap')].filter((e) => e.scrollWidth > e.clientWidth + 2).length]")
                 if t[0] < 600 or t[1] > width: note("page", t)
