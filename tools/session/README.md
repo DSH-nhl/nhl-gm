@@ -55,3 +55,5 @@ to find it, what was broken, anything he has to do or decide (usually nothing). 
 `copy.sh` a copy to test in · `old.sh RULE|live OUT.js` an older build of app.js · `check.sh` the tests · `publish.sh` · `actions.sh WORKFLOW.yml [key=value]`
 runs a workflow and prints its log. `actions.sh oneoff.yml script=NAME args=` runs any script in `pipeline/` where the NHL's servers and Wikipedia
 can be reached and commits what it writes in `data/`.
+
+If `publish.sh` says "still going out", it may be out already: GitHub sometimes labels the deploy with the commit before (Jan 1, 2027). Open https://dsh-nhl.github.io/nhl-gm/version.json in a browser and compare `build` with docs/version.json before doing anything else.
