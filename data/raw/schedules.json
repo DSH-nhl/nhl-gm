@@ -501,12 +501,12 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "ANA",
     "away": "NJD",
-    "home_score": 0,
+    "home_score": 3,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020672,
@@ -1460,7 +1460,7 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "CHI",
     "away": "BOS",
     "home_score": 3,
@@ -6288,7 +6288,7 @@
     "id": 2026020651,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "CHI",
     "away": "BOS",
     "home_score": 3,
@@ -13111,11 +13111,11 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "PRE",
+    "state": "LIVE",
     "home": "PIT",
     "away": "MIN",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 2,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -15062,12 +15062,12 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "FINAL",
     "home": "ANA",
     "away": "NJD",
-    "home_score": 0,
+    "home_score": 3,
     "away_score": 1,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020665,
@@ -19923,12 +19923,12 @@
     "id": 2026020653,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "SJS",
     "away": "PHI",
-    "home_score": 0,
+    "home_score": 1,
     "away_score": 2,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020672,
@@ -20882,11 +20882,11 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "PRE",
+    "state": "LIVE",
     "home": "PIT",
     "away": "MIN",
-    "home_score": null,
-    "away_score": null,
+    "home_score": 2,
+    "away_score": 1,
     "last_period": null
    },
    {
@@ -22855,12 +22855,12 @@
     "id": 2026020653,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "SJS",
     "away": "PHI",
-    "home_score": 0,
+    "home_score": 1,
     "away_score": 2,
-    "last_period": null
+    "last_period": "REG"
    },
    {
     "id": 2026020663,
