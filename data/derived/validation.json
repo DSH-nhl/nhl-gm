@@ -1,6 +1,6 @@
 {
- "generated_utc": "2027-01-01T10:31Z",
- "passed": 17,
+ "generated_utc": "2027-01-02T12:12Z",
+ "passed": 18,
  "failed": 0,
  "checks": [
   {
@@ -43,7 +43,7 @@
    "check": "League faceoffs and shootouts balance (every win is someone's loss)",
    "ok": true,
    "hard": true,
-   "detail": "37003 won of 74006 taken by all teams, estimated goals net -0.01, shootouts 50 won / 50 lost"
+   "detail": "37303 won of 74606 taken by all teams, estimated goals net -0.01, shootouts 51 won / 51 lost"
   },
   {
    "check": "Rosters match the NHL",
@@ -79,7 +79,7 @@
    "check": "Shot-quality blend moves value between players without changing the total",
    "ok": true,
    "hard": true,
-   "detail": "net +0.0 over NHL rosters"
+   "detail": "net -0.1 over NHL rosters"
   },
   {
    "check": "No duplicate players",
@@ -91,13 +91,19 @@
    "check": "Contract sources (NHL rosters)",
    "ok": true,
    "hard": false,
-   "detail": "capsheet: 724, verified: 62, estimate: 14, article: 3"
+   "detail": "capsheet: 721, verified: 64, estimate: 15, article: 3"
   },
   {
    "check": "Contract dates follow the CBA",
    "ok": true,
    "hard": true,
    "detail": "1043 contracts"
+  },
+  {
+   "check": "Results add up to the standings, last ten and streaks match the NHL",
+   "ok": true,
+   "hard": true,
+   "detail": "654 games"
   },
   {
    "check": "Site and data files load",
@@ -108,10 +114,40 @@
  ],
  "contracts_to_check": [
   {
+   "id": 8479176,
+   "name": "Alex Gallant",
+   "team": "CGY",
+   "value": 0.61,
+   "aav": 0.85,
+   "est": true,
+   "src": "guess",
+   "exp": 2027
+  },
+  {
+   "id": 8485627,
+   "name": "Petteri Rimpinen",
+   "team": "LAK",
+   "value": 0.43,
+   "aav": 1.24,
+   "est": true,
+   "src": "article",
+   "exp": 2027
+  },
+  {
+   "id": 8476316,
+   "name": "Laurent Brossoit",
+   "team": "ANA",
+   "value": 0.42,
+   "aav": 1.1,
+   "est": false,
+   "src": "article",
+   "exp": 2027
+  },
+  {
    "id": 8480196,
    "name": "Jacob Bryson",
    "team": "DET",
-   "value": 0.37,
+   "value": 0.38,
    "aav": 0.85,
    "est": false,
    "src": "article",
@@ -124,16 +160,6 @@
    "value": 0.36,
    "aav": 1.38,
    "est": true,
-   "src": "article",
-   "exp": 2027
-  },
-  {
-   "id": 8477970,
-   "name": "Vitek Vanecek",
-   "team": "NYI",
-   "value": 0.35,
-   "aav": 1.0,
-   "est": false,
    "src": "article",
    "exp": 2027
   },
@@ -152,17 +178,17 @@
    "name": "Hugo Alnefelt",
    "team": "TBL",
    "value": 0.34,
-   "aav": 1.85,
+   "aav": 1.84,
    "est": true,
    "src": "article",
    "exp": 2027
   },
   {
-   "id": 8476316,
-   "name": "Laurent Brossoit",
-   "team": "ANA",
-   "value": 0.31,
-   "aav": 1.1,
+   "id": 8477970,
+   "name": "Vitek Vanecek",
+   "team": "NYI",
+   "value": 0.34,
+   "aav": 1.0,
    "est": false,
    "src": "article",
    "exp": 2027
@@ -208,21 +234,21 @@
    "exp": 2027
   },
   {
-   "id": 8484255,
-   "name": "Jason Polin",
-   "team": "BUF",
+   "id": 8479746,
+   "name": "Tye Felhaber",
+   "team": "SJS",
    "value": 0.25,
-   "aav": 0.85,
+   "aav": 1.52,
    "est": true,
    "src": "article",
    "exp": 2027
   },
   {
-   "id": 8479746,
-   "name": "Tye Felhaber",
-   "team": "SJS",
-   "value": 0.25,
-   "aav": 1.53,
+   "id": 8484255,
+   "name": "Jason Polin",
+   "team": "BUF",
+   "value": 0.24,
+   "aav": 0.85,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -233,16 +259,6 @@
    "team": "OTT",
    "value": 0.24,
    "aav": 1.36,
-   "est": true,
-   "src": "article",
-   "exp": 2027
-  },
-  {
-   "id": 8485627,
-   "name": "Petteri Rimpinen",
-   "team": "LAK",
-   "value": 0.24,
-   "aav": 1.14,
    "est": true,
    "src": "article",
    "exp": 2027
@@ -352,7 +368,7 @@
    "name": "Zach Sawchenko",
    "team": "CAR",
    "value": 0.16,
-   "aav": 1.94,
+   "aav": 1.93,
    "est": true,
    "src": "table",
    "exp": 2027
@@ -372,7 +388,7 @@
    "name": "Ilya Samsonov",
    "team": "SJS",
    "value": 0.14,
-   "aav": 1.85,
+   "aav": 1.84,
    "est": true,
    "src": "table",
    "exp": 2027
@@ -408,11 +424,21 @@
    "exp": 2027
   },
   {
+   "id": 8479370,
+   "name": "Tyson Jost",
+   "team": "NSH",
+   "value": 0.11,
+   "aav": 1.2,
+   "est": true,
+   "src": "article",
+   "exp": 2027
+  },
+  {
    "id": 8478021,
    "name": "William Lagesson",
    "team": "DET",
    "value": 0.11,
-   "aav": 1.12,
+   "aav": 1.11,
    "est": true,
    "src": "table",
    "exp": 2027
@@ -438,16 +464,6 @@
    "exp": 2028
   },
   {
-   "id": 8479370,
-   "name": "Tyson Jost",
-   "team": "NSH",
-   "value": 0.1,
-   "aav": 1.18,
-   "est": true,
-   "src": "article",
-   "exp": 2027
-  },
-  {
    "id": 8482867,
    "name": "Jakub Malek",
    "team": "NJD",
@@ -468,16 +484,6 @@
    "exp": 2027
   },
   {
-   "id": 8482160,
-   "name": "Martin Chromiak",
-   "team": "LAK",
-   "value": 0.08,
-   "aav": 0.85,
-   "est": false,
-   "src": "article",
-   "exp": 2027
-  },
-  {
    "id": 8482652,
    "name": "Walker Duehr",
    "team": "WPG",
@@ -488,6 +494,16 @@
    "exp": 2028
   },
   {
+   "id": 8482160,
+   "name": "Martin Chromiak",
+   "team": "LAK",
+   "value": 0.06,
+   "aav": 0.85,
+   "est": false,
+   "src": "article",
+   "exp": 2027
+  },
+  {
    "id": 8478846,
    "name": "Christian Wolanin",
    "team": "COL",
@@ -495,16 +511,6 @@
    "aav": 0.85,
    "est": true,
    "src": "article",
-   "exp": 2027
-  },
-  {
-   "id": 8483659,
-   "name": "Isaac Poulter",
-   "team": "WPG",
-   "value": 0.05,
-   "aav": 0.855,
-   "est": false,
-   "src": "release",
    "exp": 2027
   }
  ]
