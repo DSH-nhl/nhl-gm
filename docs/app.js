@@ -5,10 +5,10 @@
 (function () {
   "use strict";
   const RV_NOW = 58;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202701020417";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202701021209";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
-  let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
+  let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null, GMS = null;
   let boardSort = { key: "total", dir: -1 };
   let standSort = { key: "proj_pts", dir: -1 };
   let plState = { grp: "all", team: "all", status: "all", view: "main", q: "", sty: "", n: 100, sort: "value", dir: -1 };
@@ -498,6 +498,7 @@
     app.innerHTML = `
       <h1>Team value</h1>
       <p class="lede">Every team's players, prospects and draft picks in one unit, <b>trade value</b>: the standings points each is expected to add from today on, above what a call-up would. Tap a team for its roster, cap, prospects and picks.</p>
+      ${((l) => { if (!l.length) return ""; const d = Math.min(...l.map((x) => x[0])), n = l.filter((x) => x[0] === d).length; return `<p class="small" style="margin:-4px 0 12px"><a href="#/standings/games">${d === gToday() ? `Today's ${n === 1 ? "game" : `${n} games`}` : `${gDay(d, 1)}: ${n} game${n === 1 ? "" : "s"}`}, with each team's chance to win</a></p>`; })(GMS ? gToCome() : [])}
       <div class="controls only-sm"><label class="small muted" for="bsort">Rank by</label> <select class="search" id="bsort">${[["total", "Total value"], ["roster", "NHL roster"], ["prospects", "Prospects"], ["picks", "Draft picks, 2027–29"]].concat(PL.meta.contracts ? [["cap", "Cap space now"], ["cap2", "Cap space next season"]] : [], [["pts", "Standings points"], ["team", "Name"]]).map(([v, l]) => `<option value="${v}" ${k === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="tablewrap board"><table>
         <thead><tr><th class="num" title="Rank in the sorted column">#</th>${th("team", "Team", "l")}${th("total", "Total", sm("total"))}${th("pts", "Pts", sm("pts"))}${th("roster", "Roster", sm("roster"))}${th("prospects", "Prospects", sm("prospects"))}${th("other", "Other", "hide-sm")}${th("picks", "Picks 27–29", sm("picks"))}${PL.meta.contracts ? th("cap", "Cap space", sm("cap")) + th("cap2", "Space 27–28", sm("cap2")) : ""}<th class="hide-sm" aria-hidden="true"></th></tr></thead>
@@ -817,7 +818,7 @@
       <h1>${esc(t.name)}</h1>
       <p class="btnrow" style="margin:0 0 10px"><a class="btn" href="#/trade?a=${abbr}">Build a trade</a></p>
       ${((l) => { const nm = (k) => l.filter((p) => p.ltr === k).sort((a, b) => (b.cgp || 0) - (a.cgp || 0)).map((p) => `<a href="#/player/${p.id}">${esc(p.name)}</a>`).join(", "); return l.length ? `<p class="small" style="margin:0 0 10px"><b>Captain:</b> ${nm("C") || "none"} · <b>Alternates:</b> ${nm("A") || "none"}</p>` : ""; })(PL.players.filter((p) => p.team === abbr && p.ltr))}
-      ${jumps([["tabout", "Going well"], PL.meta.contracts && ["tcap", "Cap"], LN && LN.teams && LN.teams[abbr] && ["tlines", "Lineup"], ["roster", "Roster"], ["tpros", "Prospects"], ["tpicks", "Picks"], ["tranks", "Ranks"]])}
+      ${jumps([["tabout", "Going well"], GMS && GMS.t[abbr] && ["tgames", "Games"], PL.meta.contracts && ["tcap", "Cap"], LN && LN.teams && LN.teams[abbr] && ["tlines", "Lineup"], ["roster", "Roster"], ["tpros", "Prospects"], ["tpicks", "Picks"], ["tranks", "Ranks"]])}
       <div class="stats">
         <div class="stat"><div class="k">Record</div><div class="v">${t.w}-${t.l}-${t.otl}</div><div class="s">${t.pts} pts in ${t.gp} games · proj. ${fmt1(t.proj_pts)}</div></div>
         <div class="stat"><div class="k">Makes playoffs</div><div class="v">${pctSmart(t.playoff_prob)}</div><div class="s">of simulated seasons</div></div>
@@ -830,6 +831,7 @@
         <div class="stat"><div class="k">Pick value, 2027–29</div><div class="v">${fmt1(picksV)}</div><div class="s">own 2027 1st: avg. pick ${fmt1(t.exp_slot_2027)}</div></div>
       </div>
       <div id="tabout" class="jt">${teamAbout(abbr)}</div>
+      ${realGames(abbr)}
       ${PL.meta.contracts ? `<h2 id="tcap" class="jt">Cap by season</h2><div class="card"><div class="small muted">Blue = cap hits already signed for each season; dashed line = the cap. This season counts everyone on the NHL roster, hurt or not, with the players past 23 as if sent down; later seasons count only deals already signed, so the room shrinks as players are re-signed.${((c) => ` ${c.known} of his team's cap hits are known and the rest estimated.`.replace("his team's", "the team's"))(teamCap(abbr))}</div><div class="chart">${capChart(abbr)}</div></div>` : ""}
       <div id="tlines" class="jt">${lineupCard(abbr)}</div>${teamMoves(abbr)}
       <h2 id="roster" class="jt">Roster</h2>
@@ -2387,6 +2389,53 @@
     app.querySelector("#trtm").onchange = (e) => { trTeam = e.target.value; renderRealTrades(); };
   }
 
+  /* ---------------- The real season's games (Jan 2, 2027) ----------------
+     A real team's page said nothing about how it's going lately or who it plays next; only GM mode had that. data/games.json
+     (pipeline/games.py, with every update) has every result, every game to come with the home team's chance to win from the
+     same team strengths as the playoff odds, and each team's last ten, streak and how hard its schedule left is. */
+  let gamesDay = null;
+  const gDay = (d, wd) => new Date(Date.parse(GMS.day0 + "T00:00:00Z") + d * 864e5).toLocaleDateString([], { ...(wd ? { weekday: "short" } : {}), month: "short", day: "numeric", timeZone: "UTC" });
+  const gAt = () => Math.floor((Date.parse(GMS.generated_utc) - 5 * 36e5 - Date.parse(GMS.day0 + "T00:00:00Z")) / 864e5);      // the day it was made, in New York
+  const gToday = () => { const n = new Date(); return Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.parse(GMS.day0 + "T00:00:00Z")) / 864e5); };
+  const gToCome = () => { const d = gAt(); return GMS.next.filter((x) => x[0] >= d); };                                         // a postponed game keeps its old day until it gets a new one
+  const gTeam = (a) => { const t = team(a); return `<a href="#/team/${a}">${esc(tname(a))}</a>${t ? ` <span class="muted nw">${t.w}-${t.l}-${t.otl}</span>` : ""}`; };
+  const gEnd = (x) => (x[5] === 2 ? " SO" : x[5] === 1 ? " OT" : "");
+  const streakText = (s) => { const m = /^(W|L|OT)(\d+)$/.exec(s || ""); if (!m) return ""; const n = +m[2], e = m[1] === "OT" ? " in overtime or a shootout" : ""; return `${m[1] === "W" ? "won" : "lost"} ${n === 1 ? "the last one" : `${n} straight`}${e}`; };
+  const twoNights = (a, d) => GMS.g.some((x) => x[0] === d - 1 && (x[1] === a || x[2] === a)) || GMS.next.some((x) => x[0] === d - 1 && (x[1] === a || x[2] === a));
+  function realGames(abbr) {
+    const F = GMS && GMS.t[abbr]; if (!F) return "";
+    const own = (x) => x[1] === abbr || x[2] === abbr, past = GMS.g.filter(own), next = gToCome().filter(own), L = F.left, t = team(abbr);
+    const res = (x) => { const h = x[1] === abbr, gf = h ? x[3] : x[4], ga = h ? x[4] : x[3]; return `<li><span class="muted">${gDay(x[0])}</span> <b class="${gf > ga ? "win" : "loss"}">${gf > ga ? "W" : "L"}</b> ${gf}–${ga}${gEnd(x)} <span class="muted">${h ? "vs" : "at"}</span> <a href="#/team/${h ? x[2] : x[1]}">${esc(tname(h ? x[2] : x[1]))}</a>${x[6] ? ` <span class="muted">playoffs</span>` : ""}</li>`; };
+    const nx = (x) => { const h = x[1] === abbr, p = h ? x[3] : 100 - x[3]; return `<div class="lnr"><span><span class="muted">${gDay(x[0], 1)} ${h ? "vs" : "at"}</span> ${gTeam(h ? x[2] : x[1])}${twoNights(abbr, x[0]) ? `<span class="muted small" style="display:block">second night in a row</span>` : ""}</span><b title="Chance to win">${p}%</b></div>`; };
+    const mon = (l) => { const by = new Map(); l.forEach((x) => { const k = new Date(Date.parse(GMS.day0 + "T00:00:00Z") + x[0] * 864e5).toLocaleDateString([], { month: "long", year: "numeric", timeZone: "UTC" }); by.set(k, (by.get(k) || []).concat([x])); }); return [...by]; };
+    const all = past.concat(next), hard = L && L[3], sn = streakText(F.st);
+    return `<h2 id="tgames" class="jt">Games</h2>
+      <p class="small" style="margin:0 0 10px">${[F.l10 ? `<b>Last ten:</b> <span class="nw">${F.l10}</span>${sn ? `, ${sn}` : ""}` : "", t && t.gp ? `<span class="nw"><b>Home:</b> ${F.home}</span>` : "", t && t.gp ? `<span class="nw"><b>Road:</b> ${F.road}</span>` : ""].filter(Boolean).join(" · ")}</p>
+      <div class="grid2"><div class="card"><h3 style="margin-top:0">Last games</h3>${past.length ? `<ul class="glist">${past.slice(-6).reverse().map(res).join("")}</ul>` : `<p class="small muted">None played yet.</p>`}</div>
+      <div class="card"><h3 style="margin-top:0">Next games <span class="small muted" style="font-weight:400">and their chance to win</span></h3>${next.length ? next.slice(0, 5).map(nx).join("") : `<p class="small muted">None on the schedule.</p>`}${L && L[0] && hard ? `<p class="small muted" style="margin:10px 0 0">${L[0]} game${L[0] === 1 ? "" : "s"} left, ${L[1]} at home${L[2] ? ` and ${L[2]} on the second of two nights in a row` : ""}: ${hard > 10 && hard < 23 ? "about as hard as the average team's" : `the ${hard === 1 || hard === 32 ? "" : `${ordinal(hard <= 16 ? hard : 33 - hard)}-`}${hard <= 16 ? "hardest" : "easiest"} schedule left of the 32`}.</p>` : ""}</div></div>
+      <details class="tableview" style="margin:0 0 14px"><summary>All ${all.length} games</summary><div class="card gall">${mon(all).map(([k, l]) => `<div><h4>${k}</h4><ul class="glist">${l.map((x) => (GMS.g.includes(x) ? res(x) : `<li><span class="muted">${gDay(x[0])} ${x[1] === abbr ? "vs" : "at"}</span> <a href="#/team/${x[1] === abbr ? x[2] : x[1]}">${esc(tname(x[1] === abbr ? x[2] : x[1]))}</a> <span class="muted">${x[1] === abbr ? x[3] : 100 - x[3]}%</span></li>`)).join("")}</ul></div>`).join("")}</div></details>
+      <p class="small muted">Results are in by the next morning. <a href="#/standings/games">Every team's games, day by day</a></p>`;
+  }
+  // every game of a day: the chances before it's played, the score after
+  function renderGames() {
+    const next = gToCome(), days = [...new Set(GMS.g.concat(next).map((x) => x[0]))].sort((a, b) => a - b), now = gToday();
+    if (gamesDay == null || !days.includes(gamesDay)) gamesDay = next.length ? Math.min(...next.map((x) => x[0])) : days[days.length - 1];
+    const i = days.indexOf(gamesDay), nm = (d, wd) => (d === now ? "Today" : d === now - 1 ? "Yesterday" : d === now + 1 ? "Tomorrow" : gDay(d, wd)), good = (a) => { const t = team(a); return t && t.gp ? t.pts / t.gp : 0; };
+    const l = GMS.g.filter((x) => x[0] === gamesDay).concat(next.filter((x) => x[0] === gamesDay)).sort((x, y) => good(y[1]) + good(y[2]) - good(x[1]) - good(x[2])), played = (x) => x.length > 5;
+    const side = (a, v, b, pre) => `<div class="lnr"><span>${pre}${gTeam(a)}${b ? `<span class="muted small" style="display:block">second night in a row</span>` : ""}</span>${v}</div>`;
+    const btn = (d, t) => (d == null ? `<span></span>` : `<button class="more" data-gday="${d}">${t}</button>`), some = l.some((x) => !played(x));
+    app.innerHTML = `
+      <h1>Games</h1>
+      <p class="lede">${some ? "Who plays, and each team's chance to win" : "The day's results, beside each team's record today"}, best matchups first. Tap a team for its page.</p>
+      ${standSeg()}
+      <div class="gnav">${btn(days[i - 1], `← ${nm(days[i - 1])}`)}<b>${nm(gamesDay, 1)}${[now, now - 1, now + 1].includes(gamesDay) ? `, ${gDay(gamesDay)}` : ""}</b>${btn(days[i + 1], `${nm(days[i + 1])} →`)}</div>
+      <p class="small muted" style="margin:0 0 10px">${l.length} game${l.length === 1 ? "" : "s"}${l.some((x) => x[played(x) ? 6 : 4]) ? " in the playoffs" : ""}</p>
+      <div class="gday">${l.map((x) => { const [d, h, a] = x, P = played(x), v = (me, he) => (P ? `<b class="${me > he ? "" : "muted"}">${me}${me > he ? gEnd(x) : ""}</b>` : `<b class="${me >= he ? "" : "muted"}">${me}%</b>`), H = x[3], A = P ? x[4] : 100 - x[3]; return `<div class="card">${side(a, v(A, H), !P && twoNights(a, d), "")}${side(h, v(H, A), !P && twoNights(h, d), `<span class="muted">at</span> `)}</div>`; }).join("")}</div>
+      <p class="small muted">The chances come from the same team strengths as the playoff odds, plus home ice. They don't know who starts in goal, who is hurt tonight or who played last night. In this season's first 654 games, called with only what was known the day before, the likelier team won 58%; hockey is that close. Results are in by the next morning.</p>`;
+    wireStandSeg();
+    app.querySelectorAll("[data-gday]").forEach((b) => { b.onclick = () => { gamesDay = +b.dataset.gday; renderGames(); window.scrollTo(0, 0); }; });
+  }
+
   /* ---------------- Standings & lottery ---------------- */
   const TCOLS = [
     { k: "gp", l: "GP", f: String }, { k: "ptpct", l: "Pts%", f: (v) => v.toFixed(3).replace(/^0/, "") },
@@ -2400,8 +2449,8 @@
     { k: "sop", l: "SO%", f: (v) => pct(v), get: (x) => ratio(x.sg, x.sa) }, { k: "sosp", l: "SO SV%", f: (v) => v.toFixed(3).replace(/^0/, ""), get: (x) => ratio(x.sos, x.sosa) },
   ];
   let tsSort = { k: "ptpct", dir: -1 };
-  const standSeg = () => `<div class="controls"><div class="seg" role="group" aria-label="Show">${[["table", "Standings"], ["odds", "Odds"]].concat(TST && Object.values(TST).some((x) => x.hitpg != null) ? [["stats", "Team stats"]] : []).map(([v, l]) => `<button data-sview="${v}" aria-pressed="${standView === v}">${l}</button>`).join("")}</div></div>`;
-  const wireStandSeg = () => app.querySelectorAll("[data-sview]").forEach((b) => b.onclick = () => { standView = b.dataset.sview; renderStandings(); });
+  const standSeg = () => `<div class="controls"><div class="seg" role="group" aria-label="Show">${[["table", "Standings"], ["odds", "Odds"]].concat(TST && Object.values(TST).some((x) => x.hitpg != null) ? [["stats", "Team stats"]] : []).concat(GMS ? [["games", "Games"]] : []).map(([v, l]) => `<button data-sview="${v}" aria-pressed="${standView === v}">${l}</button>`).join("")}</div></div>`;
+  const wireStandSeg = () => app.querySelectorAll("[data-sview]").forEach((b) => b.onclick = () => { const v = b.dataset.sview, to = v === "games" ? "#/standings/games" : "#/standings"; standView = v; if (location.hash === to) renderStandings(); else location.hash = to; });      // the games have their own address, so a link and the back button work
   function renderTeamStats() {
     const get = (c, a) => { const x = TST[a]; const v = c.get ? c.get(x) : x[c.k]; return v == null || !Number.isFinite(v) ? null : v; };
     const c = TCOLS.find((x) => x.k === tsSort.k), list = D.teams.filter((t) => TST[t.team]);
@@ -2423,7 +2472,7 @@
      divisions (Dec 29). It opens on the real standings now, and the odds are next to it, every column of them. */
   function renderTable() {
     const by = Object.fromEntries(D.teams.map((t) => [t.team, t])), order = (l) => l.slice().sort((x, y) => y.pts - x.pts || x.gp - y.gp || y.w - x.w || cmp(x.name, y.name)), ts = (t, k) => (TST && TST[t.team] ? TST[t.team][k] : null), pc = (v) => (v == null ? "–" : (v * 100).toFixed(1) + "%");
-    const tbl = (title, l, cut, h) => `<${h || "h2"}>${title}</${h || "h2"}><div class="tablewrap stats"><table data-noenh><thead><tr><th class="num hide-sm">#</th><th class="l">Team</th><th title="Games played">GP</th><th>Pts</th><th class="hide-sm" title="Share of the points available">Pts%</th><th class="hide-sm" title="Goals for">GF</th><th class="hide-sm" title="Goals against">GA</th><th class="hide-sm">Diff</th><th title="Average points at the end of the season over ${D.sims.toLocaleString()} simulations">Proj.</th><th title="Chance to make the playoffs"><span class="hide-sm">Playoffs</span><span class="show-sm">Odds</span></th></tr></thead><tbody>${l.map((t, i) => `${cut === i ? `<tr class="cut"><td class="l small muted" colspan="10">Playoff line</td></tr>` : ""}<tr class="click" data-team="${t.team}"><td class="num muted hide-sm">${i + 1}</td><td class="l"><div class="teamcell"><b>${esc(t.name)}</b><span>${t.w}-${t.l}-${t.otl}${standBy === "div" ? "" : ` · ${DIV[t.div] || t.div}`}</span></div></td><td class="num">${t.gp}</td><td class="num"><b>${t.pts}</b></td><td class="num hide-sm">${(t.pts / Math.max(1, 2 * t.gp)).toFixed(3).replace(/^0/, "")}</td><td class="num hide-sm">${ts(t, "gf") ?? "–"}</td><td class="num hide-sm">${ts(t, "ga") ?? "–"}</td><td class="num hide-sm">${signed(ts(t, "gd"))}</td><td class="num">${Math.round(t.proj_pts)}</td><td class="num">${pctSmart(t.playoff_prob)}</td></tr>`).join("")}</tbody></table></div>`;
+    const tbl = (title, l, cut, h) => `<${h || "h2"}>${title}</${h || "h2"}><div class="tablewrap stats"><table data-noenh><thead><tr><th class="num hide-sm">#</th><th class="l">Team</th><th title="Games played">GP</th><th>Pts</th><th class="hide-sm" title="Share of the points available">Pts%</th><th class="hide-sm" title="Goals for">GF</th><th class="hide-sm" title="Goals against">GA</th><th class="hide-sm">Diff</th>${GMS ? `<th class="hide-sm" title="The last ten games: won, lost, lost in overtime or a shootout">Last 10</th><th class="hide-sm" title="Wins (W), losses (L) or losses past regulation (OT) in a row">Streak</th>` : ""}<th title="Average points at the end of the season over ${D.sims.toLocaleString()} simulations">Proj.</th><th title="Chance to make the playoffs"><span class="hide-sm">Playoffs</span><span class="show-sm">Odds</span></th></tr></thead><tbody>${l.map((t, i) => `${cut === i ? `<tr class="cut"><td class="l small muted" colspan="12">Playoff line</td></tr>` : ""}<tr class="click" data-team="${t.team}"><td class="num muted hide-sm">${i + 1}</td><td class="l"><div class="teamcell"><b>${esc(t.name)}</b><span>${t.w}-${t.l}-${t.otl}${standBy === "div" ? (GMS && GMS.t[t.team] && GMS.t[t.team].st ? `<i class="show-sm nob"> · ${GMS.t[t.team].st}</i>` : "") : ` · ${DIV[t.div] || t.div}`}</span></div></td><td class="num">${t.gp}</td><td class="num"><b>${t.pts}</b></td><td class="num hide-sm">${(t.pts / Math.max(1, 2 * t.gp)).toFixed(3).replace(/^0/, "")}</td><td class="num hide-sm">${ts(t, "gf") ?? "–"}</td><td class="num hide-sm">${ts(t, "ga") ?? "–"}</td><td class="num hide-sm">${signed(ts(t, "gd"))}</td>${GMS ? `<td class="num hide-sm">${(GMS.t[t.team] || {}).l10 || "–"}</td><td class="num hide-sm">${(GMS.t[t.team] || {}).st || "–"}</td>` : ""}<td class="num">${Math.round(t.proj_pts)}</td><td class="num">${pctSmart(t.playoff_prob)}</td></tr>`).join("")}</tbody></table></div>`;
     const conf = [["E", "Eastern"], ["W", "Western"]], divs = (k) => [...new Set(D.teams.filter((x) => x.conf === k).map((x) => x.div))].sort(), inDiv = (d) => order(D.teams.filter((x) => x.div === d));
     const body = standBy === "all" ? tbl("League", order(D.teams)) : standBy === "wc" ? conf.map(([k, l]) => { const tops = divs(k).map(inDiv); return `<h2 style="margin-bottom:4px">${l} Conference</h2>${tops.map((x, i) => tbl(`${DIV[divs(k)[i]] || divs(k)[i]}: top three`, x.slice(0, 3), null, "h3")).join("")}${tbl("Wild card", order(tops.flatMap((x) => x.slice(3))), 2, "h3")}`; }).join("") : conf.map(([k]) => divs(k).map((d) => tbl(`${DIV[d] || d} Division`, inDiv(d))).join("")).join("");
     app.innerHTML = `
@@ -2431,13 +2480,14 @@
       <p class="lede">The league as it stands, with each team's projected points and chance to make the playoffs. Tap a team for its page.</p>
       ${standSeg()}<div class="controls"><div class="seg" role="group" aria-label="Group by">${[["div", "By division"], ["wc", "Wild card"], ["all", "Whole league"]].map(([v, l]) => `<button data-sby="${v}" aria-pressed="${standBy === v}">${l}</button>`).join("")}</div></div>
       ${body}
-      <p class="small muted">Top three in each division and two wild cards a conference make the playoffs. Teams level on points are listed by games in hand, then wins. Proj. (points at the end of the season) and the playoff odds come from playing out the rest of the season ${D.sims.toLocaleString()} times (see Odds).</p>`;
+      <p class="small muted">${GMS ? "W4 is four wins in a row, L a losing streak, OT losses past regulation. " : ""}Top three in each division and two wild cards a conference make the playoffs. Teams level on points are listed by games in hand, then wins. Proj. (points at the end of the season) and the playoff odds come from playing out the rest of the season ${D.sims.toLocaleString()} times (see Odds).</p>`;
     wireStandSeg();
     app.querySelectorAll("[data-sby]").forEach((b) => b.onclick = () => { standBy = b.dataset.sby; const y = window.scrollY; renderStandings(); window.scrollTo(0, y); });
     app.querySelectorAll("tr[data-team]").forEach((r) => r.onclick = () => { location.hash = "#/team/" + r.dataset.team; });
   }
   function renderStandings() {
     setTab("standings");
+    if (standView === "games" && GMS) return renderGames();
     if (standView === "table") return renderTable();
     if (standView === "stats" && TST && Object.values(TST).some((x) => x.hitpg != null)) return renderTeamStats();
     const rows = D.teams.map((t) => ({ t, top3: t.slot_dist_2027.slice(0, 3).reduce((a, b) => a + b, 0) }));
@@ -11204,6 +11254,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
       <h2>3. Pick values</h2>
       <p>Each overall pick has a career value: the same log-quadratic curve as "When Losing Pays", re-fit counting only point shares above replacement on drafts 2000–2016. Careers still under way count what the player has produced so far, scaled up by the share of a career past draftees from his pick range produced in that many seasons. (Fit on 2000–2009 alone, the curve undershot what later picks from the 2005–2016 drafts actually produced in their first ten seasons by about a third; first overall picks matched it: 73 point shares above replacement in ten seasons against 64 expected, well within the spread of a 12-player sample.) Its trade value spreads that career over the seasons after the draft the way past careers unfolded, then applies the 10%-per-season discount. It also counts the entry-level deal the pick will sign: a drafted player's first pro seasons come at the entry-level maximum, which is worth as much as any other cheap contract (see Contracts in trade value). A 2027 #1 pick is worth about ${fmt1(D.curve[0].trade[0])} in trade value; a 2027 #32 pick about ${fmt1(D.curve[31].trade[0])}.</p>
       <p>Pick numbers aren't known until the season ends, so the rest of the season is simulated ${D.sims.toLocaleString()} times (${st.remaining_games} games remain). Each team's strength is its share of goals this season, pulled toward what its current roster is expected to do${st.roster_prior ? ` as if it had also played ${Math.round(st.k_roster)} games at that level` : ` (league average, ${st.k_regress} games)`}. The roster's level is its expected goal differential per 82 games from each player's projection made before this season plus his 5-on-5 shot quality, weighted the way the team backtest found (see Defense and shot quality). How many games it's worth comes from the same test: the roster estimate's error compared with the luck in an 82-game goal differential (the standard 35 games of .500 for goal share alone). So a trade changes a team's strength, and a hot or cold start counts, but not for everything. Players in their first NHL season aren't part of the roster's level: tested on 524 team seasons since 2009–10, adding what they were projected to do made it no more accurate (off by 37.1 goals per 82 either way), even with only the best rookies, because most rookies move a team by a goal or two and what they do shows in the results anyway. Teams with no roster estimate fall back to league average over ${st.k_regress} games. Home teams get a small edge and about ${Math.round(st.p_ot * 100)}% of games go to overtime. ${st.err_gd ? `The estimates aren't taken as exact: over the last ten seasons a roster's level missed what the team did by about ${Math.round(st.err_gd)} goals per 82 games beyond luck, so each simulated season draws how far off every team is (less as more games are played). ` : ""}Each simulated season sets the playoff field, plays the playoffs and draws the 2027 lottery under the current rules: two drawings, the worst team's 18.5% odds, a 10-spot limit on moving up, and no team moving up by lottery more than twice in five years. Rounds 2–7 follow reverse standings. For 2028 and 2029, each season's ranking is a noisy copy of the year before (correlation ${st.rho}), then its own lottery.</p>
+      <p><b>Each game's chances</b> (January 2, 2027; team pages and Standings, Games). The same team strengths as the simulated seasons, plus home ice (about 54.5% between equal teams), averaged over how far off the two strengths may be. Checked on this season's first 654 games, each one called from the opening-night rosters and the results up to the day before: the likelier team won 58%. Games called 50 to 55% were won 51% of the time, 55 to 60% 57%, 60 to 65% 59%, and 65% or more, 69% on average, 78%. Who starts in goal, who's hurt that night and who played the night before aren't in it. How hard a schedule is: the share of those games an average team would be expected to win, home and road counted.</p>
       <h2>4. Trade grades and team types</h2>
       <p>A trade is graded for each team by comparing the value it gets with the value it gives. Teams value time differently, so each side uses a team type:</p>
       <ul>${Object.values(MODES).map((m) => `<li><b>${m.label}:</b> ${m.desc}.</li>`).join("")}</ul>
@@ -11443,7 +11494,7 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     else if (h.startsWith("#/trades")) renderRealTrades();
     else if (h.startsWith("#/finder")) { if (!h.includes("?")) FS = { q: FS.q, target: null, owner: null, by: "all", want: FS.want || "mix3" }; renderFinder(); }
     else if (h.startsWith("#/trade")) renderTrade();
-    else if (h.startsWith("#/standings")) renderStandings();
+    else if (h.startsWith("#/standings")) { if (h.startsWith("#/standings/games") && GMS) standView = "games"; else if (standView === "games") standView = "table"; renderStandings(); }
     else if (h.startsWith("#/chart")) renderChart();
     else if (h.startsWith("#/draft/past")) renderPastDrafts();
     else if (h.startsWith("#/draft/wj")) renderWorldJuniors();
@@ -11459,14 +11510,15 @@ the very best are held to what they really play (21.8 for forwards, 25.5 for def
     fetch("data/lines.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
     fetch("data/teams.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
     fetch("data/draft.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
-  ]).then(([d, pl, tr, ln, ts, dr]) => {
-    DR = dr; D = d; D.stops = STOPS; D.rv = RV_NOW; SITE_D = d; RENTS = (pl.meta || {}).rentals || [];
+    fetch("data/games.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
+  ]).then(([d, pl, tr, ln, ts, dr, gs]) => {
+    DR = dr; GMS = gs && gs.g && gs.t ? gs : null; D = d; D.stops = STOPS; D.rv = RV_NOW; SITE_D = d; RENTS = (pl.meta || {}).rentals || [];
     if (dr && dr.board.length && dr.year === 2027) D.cls = dr.board.map((x) => [x.name, x.pos, x.club, x.hand, x.h || 0, x.w || 0, x.lg, x.nat, x.age, x.col || ""]); PL = PL0 = pl; TR = tr; LN = ln; TST = ts && ts.teams ? ts.teams : null; TLK = (ts && ts.luck) || null;
     buildPickFactors();
     PBY = Object.fromEntries(pl.players.map((p) => [p.id, p])); SITE_PBY = PBY; rookiesIn(pl);
     const when = new Date(d.standings_as_of);
     document.getElementById("updated").textContent = "Updated " + when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    window.addEventListener("hashchange", () => { gmv.dcmp = null; kcShut(); }); window.addEventListener("hashchange", route);
+    window.addEventListener("hashchange", () => { gamesDay = null; gmv.dcmp = null; kcShut(); }); window.addEventListener("hashchange", route);
     // a phone can keep an old copy of the site: when a newer build is out, offer a reload
     const checkBuild = () => { if (!BUILD) return; fetch("version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { if (v && v.build && v.build > BUILD && !document.getElementById("newver")) { const el = document.createElement("div"); el.id = "newver"; el.className = "newver"; el.innerHTML = `A newer version of the site is out. <button class="btn sm" id="newverbtn">Reload</button>`; document.body.appendChild(el); document.getElementById("newverbtn").onclick = () => location.reload(); } }).catch(() => {}); };
     checkBuild(); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBuild(); });

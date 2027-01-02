@@ -35,6 +35,8 @@ jobs:
         run: python pipeline/careers.py || echo "career tables failed; keeping the last file"
       - name: Compute pick values
         run: python pipeline/picks.py
+      - name: Results, games to come and each team's chance to win
+        run: python pipeline/games.py || echo "games step failed; keeping the last file"
       - name: Commit changes
         run: |
           git config user.name "nhl-gm data bot"

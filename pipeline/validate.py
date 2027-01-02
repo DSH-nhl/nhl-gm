@@ -206,9 +206,29 @@ def main():
     except Exception as e:  # noqa: BLE001
         check("Contract dates follow the CBA", False, str(e))
 
+    # every team's results add up to its record, and its last ten and streak are the NHL's own (games.json)
+    try:
+        gm, bad = json.loads((DOCS / "games.json").read_text()), []
+        rec = {t["team"]: [0, 0, 0] for t in picks["teams"]}
+        for x in gm["g"]:
+            if len(x) == 6:
+                w, l = (x[1], x[2]) if x[3] > x[4] else (x[2], x[1])
+                rec[w][0] += 1
+                rec[l][2 if x[5] else 1] += 1
+        for t in picks["teams"]:
+            if sum(abs(a - b) for a, b in zip(rec[t["team"]], (t["w"], t["l"], t["otl"]))) > 1:
+                bad.append(f'{t["team"]} {"-".join(map(str, rec[t["team"]]))} by its games, {t["w"]}-{t["l"]}-{t["otl"]} in the standings')
+        for a, t in live.items():
+            nhl = (f'{t["l10Wins"]}-{t["l10Losses"]}-{t["l10OtLosses"]}', f'{t.get("streakCode", "")}{t.get("streakCount", "")}')
+            if t["gamesPlayed"] == sum(rec[a]) and t["gamesPlayed"] and (gm["t"][a]["l10"], gm["t"][a]["st"]) != nhl:
+                bad.append(f'{a}: {gm["t"][a]["l10"]} {gm["t"][a]["st"]}, the NHL has {nhl[0]} {nhl[1]}')
+        check("Results add up to the standings, last ten and streaks match the NHL", not bad, "; ".join(bad[:10]) or f'{len(gm["g"])} games')
+    except Exception as e:  # noqa: BLE001
+        check("Results add up to the standings, last ten and streaks match the NHL", False, str(e))
+
     # 9. the site and its data files load
     bad = []
-    for path in ("", "data/players.json", "data/picks.json", "app.js"):
+    for path in ("", "data/players.json", "data/picks.json", "data/games.json", "app.js"):
         try:
             b = get(SITE + path, raw=True)
             if len(b) < 500:

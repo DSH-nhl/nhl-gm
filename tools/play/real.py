@@ -2,7 +2,7 @@
 import sys, tempfile
 from gm import *
 CHECK = (pathlib.Path(__file__).parent / "roam.py").read_text().split('CHECK = r"""')[1].split('"""')[0]
-TABS = ["#/", "#/players", "#/fa", "#/trade", "#/finder", "#/trades", "#/standings", "#/chart", "#/draft", "#/draft/wj", "#/draft/past", "#/insights", "#/method", "#/team/NYR", "#/team/VAN", "#/team/UTA", "#/player/8478048", "#/player/8485407", "#/compare"]
+TABS = ["#/", "#/players", "#/fa", "#/trade", "#/finder", "#/trades", "#/standings", "#/standings/games", "#/chart", "#/draft", "#/draft/wj", "#/draft/past", "#/insights", "#/method", "#/team/NYR", "#/team/VAN", "#/team/UTA", "#/player/8478048", "#/player/8485407", "#/compare"]
 n = 0
 for w in (390, 1280):
     with GM(tempfile.mkdtemp(prefix="gm"), width=w, docs=sys.argv[1] if len(sys.argv) > 1 else None) as g:
