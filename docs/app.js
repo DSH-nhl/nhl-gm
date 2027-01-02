@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RV_NOW = 57;                                            // the rule version new games start on (running games move to it each summer)
-  const BUILD = "202701020002";                                 // set by tools/stamp.py; version.json holds the newest one
+  const BUILD = "202701020340";                                 // set by tools/stamp.py; version.json holds the newest one
   const app = document.getElementById("app");
   const tip = document.getElementById("tip");
   let D = null, PL = null, PL0 = null, PBY = null, TR = [], LN = null, TST = null, DR = null, TLK = null;
