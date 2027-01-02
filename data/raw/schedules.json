@@ -501,7 +501,7 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "ANA",
     "away": "NJD",
     "home_score": 3,
@@ -13111,12 +13111,12 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "PIT",
     "away": "MIN",
     "home_score": 2,
-    "away_score": 1,
-    "last_period": null
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020661,
@@ -15062,7 +15062,7 @@
     "id": 2026020652,
     "date": "2027-01-01",
     "type": 2,
-    "state": "FINAL",
+    "state": "OFF",
     "home": "ANA",
     "away": "NJD",
     "home_score": 3,
@@ -20882,12 +20882,12 @@
     "id": 2026020654,
     "date": "2027-01-01",
     "type": 2,
-    "state": "LIVE",
+    "state": "OFF",
     "home": "PIT",
     "away": "MIN",
     "home_score": 2,
-    "away_score": 1,
-    "last_period": null
+    "away_score": 5,
+    "last_period": "REG"
    },
    {
     "id": 2026020669,
