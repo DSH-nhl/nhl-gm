@@ -10,7 +10,7 @@ echo "results in $O (copy $P), seeds from $S"; cd "$P" || exit 1
 run() { local n=$1; shift; timeout 2400 python3 "$@" > "$O/$n.txt" 2>&1; }
 A() { run old_live tools/play/oldsaves.py "$O/live.js" "$(t 0)" 1; run monkey1 tools/play/monkey.py "$(t 1)" 300 start 1 "$S"; run resume tools/play/resume.py "$(t 2)" 1 today
   [ "$M" = full ] && { run old_r46 tools/play/oldsaves.py "$O/live.js" "$(t 3)" 1 "$O/r46.js"; run summer tools/play/summer.py "$(t 4)" 1; run picks tools/play/picks.py "$(t 5)" 2 today bal "$S"; run backup tools/play/backup.py "$(t 6)" 1 start 0 4; }; }
-B() { run monkey2 tools/play/monkey.py "$(t 7)" 300 today 1 "$((S + 1))" 1280; run played tools/play/played.py "$O/live.js" "$(t 8)" 1 today; run roam tools/play/roam.py "$(t 9)" 2 1 start 390; run real tools/play/real.py
+B() { run monkey2 tools/play/monkey.py "$(t 7)" 300 today 1 "$((S + 1))" 1280; run played tools/play/played.py "$O/live.js" "$(t 8)" 1 today; run roam tools/play/roam.py "$(t 9)" 2 1 start 390; run real tools/play/real.py; run listday tools/play/listday.py "$(t 14)" today
   [ "$M" = full ] && { run old_r52 tools/play/oldsaves.py "$O/live.js" "$(t 10)" 1 "$O/r52.js"; run trades tools/play/trades.py "$(t 11)" 1 today 3 summer; run minors tools/play/minors.py "$(t 12)" 2 today "$S"; run health tools/play/health.py "$(t 13)" 2 1; }; }
 A & B & wait
 bad=0; for f in "$O"/*.txt; do n=$(basename "$f" .txt); l=$(tail -1 "$f" | cut -c1-170)

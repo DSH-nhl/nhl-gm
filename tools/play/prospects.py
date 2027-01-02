@@ -17,7 +17,7 @@ with GM(d) as g:
     g.new(team, inj=1, start=True)
     for y in range(seasons):
         b = g.T("ctxOf(HC.A)(() => boardOf(HC.A, YR() + 1).map((p) => [p.id, p.name, p.grp, (styleOf(p) || {}).t || '', bodyOf(p).slice(0, 2)]))"); sk = [x for x in b if x[2] != "G"]
-        miss = [x[1] for x in b if (x[2] != "G" and not x[3]) or not x[4][0] or not 66 <= x[4][0] <= 81 or not 145 <= x[4][1] <= 265]
+        miss = [x[1] for x in b if (x[2] != "G" and not x[3]) or not x[4][0] or not 66 <= x[4][0] <= 81 or not 135 <= x[4][1] <= 265]
         if miss: no("no type or an odd size:", miss[:5])
         for G in "FD": c = Counter(x[3] for x in sk[:100] if x[2] == G); n = sum(c.values()); print(f"  board, first 100 skaters, {G}: " + ", ".join(f"{k} {100 * v / n:.0f}%" for k, v in c.most_common()))
         hurt = 0

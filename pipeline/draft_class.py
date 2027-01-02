@@ -43,19 +43,27 @@ def norm(s):
 
 def nice(s):
     """SAULT STE. MARIE -> Sault Ste. Marie (the lists are in capitals)."""
-    keep = ("BC", "USA", "HC", "IF", "HK", "SKA", "CSKA", "MODO", "U18", "U20")
-    return " ".join(w if w in keep else re.sub(r"(^|[-/])(\w)", lambda m: m.group(1) + m.group(2).upper(), w.lower()) for w in (s or "").split())
+    keep = ("BC", "USA", "HC", "IF", "HK", "SKA", "CSKA", "MODO", "U18", "U20", "HIFK", "JYP", "TPS", "HPK", "IPK", "HV71", "AIK", "IK", "BK", "GCK", "AKM", "RB")
+    odd = {"KALPA": "KalPa", "SAIPA": "SaiPa", "KOOKOO": "KooKoo", "VAL-D'OR": "Val-d'Or", "UMASS": "UMass"}
+    return " ".join(w if w in keep else odd.get(w) or re.sub(r"(^|[-/])(\w)", lambda m: m.group(1) + m.group(2).upper(), w.lower()) for w in (s or "").split())
 
 
 COLLEGE = {"MIC": "Michigan", "BU": "Boston University", "BC": "Boston College", "NDU": "Notre Dame", "NDK": "North Dakota", "MIN": "Minnesota", "PSU": "Penn State", "MSU": "Michigan State",
            "NEO": "Omaha", "HAR": "Harvard", "PRO": "Providence", "VER": "Vermont", "UNH": "New Hampshire", "MAS": "UMass", "WIS": "Wisconsin", "NE": "Northeastern", "COR": "Cornell",
-           "DEN": "Denver", "UMD": "Minnesota Duluth", "PRI": "Princeton", "WMU": "Western Michigan"}
+           "DEN": "Denver", "UMD": "Minnesota Duluth", "PRI": "Princeton", "WMU": "Western Michigan",
+           "STH": "St. Thomas", "MER": "Merrimack", "QUI": "Quinnipiac", "ASU": "Arizona State", "YAL": "Yale", "BRO": "Brown", "UCT": "UConn", "LSU": "Lake Superior State"}      # a code that isn't here (STC) isn't shown
+
+
+def college(s):
+    """BC (2027) -> Boston College, 2027: where he's going, and from which fall."""
+    m = re.match(r"^(\w+) \((\d+)\)$", s or "")
+    return f"{COLLEGE[m.group(1)]}, {m.group(2)}" if m and m.group(1) in COLLEGE else ""
 
 
 def league(s):
     """RUSSIA-JR. -> Russia juniors, SWEDEN-2 -> Sweden 2nd, H-EAST -> NCAA, HIGH-MN -> high school, MN."""
-    s = (s or "").strip()
-    if s.startswith("NCAA") or s in ("H-EAST", "NCHC", "ECAC", "BIG10", "CCHA", "AHA", "WCHA"):
+    s = re.sub(r"^(SWE|FIN|RUS|CZREP|SVK|GER)(?=-|$)", lambda m: {"SWE": "SWEDEN", "FIN": "FINLAND", "RUS": "RUSSIA", "CZREP": "CZECHIA", "SVK": "SLOVAKIA", "GER": "GERMANY"}[m.group(1)], (s or "").strip())
+    if "NCAA" in s or s in ("H-EAST", "NCHC", "ECAC", "BIG10", "CCHA", "AHA", "WCHA"):
         return "NCAA"
     if "NTDP" in s:
         return "USNTDP"
@@ -98,7 +106,7 @@ def watching(year, ST):
         if rate in "ABC":
             x = ST.get(f"{norm(first + last)}|{b}", {})
             out.append({"name": x.get("n") or f"{proper(first)} {proper(last)}", "pos": pos, "g": rate, "age": round(age({"y": year, "b": b}), 1), "h": round(h), "w": w, "reg": reg, "club": nice(club),
-                        "lg": league(lg), **({"col": re.sub(r"^(\w+) \((\d+)\)$", lambda m: f"{COLLEGE.get(m.group(1), m.group(1))}, {m.group(2)}", col)} if col else {}), **({"hand": hand} if hand else {}), **({"st": x["st"]} if x else {})})
+                        "lg": league(lg), **({"col": college(col)} if college(col) else {}), **({"hand": hand} if hand else {}), **({"st": x["st"]} if x else {})})
     return out, n
 
 
@@ -161,7 +169,7 @@ def main():
                     continue
                 m = drafted(r, y)
                 done = career(m["playerId"], y) if m and m.get("playerId") else (0.0 if career(0, y) is not None else None)
-                out.append(dict(y=y, c=int(c), rank=int(r[which]), name=f"{r[1]} {r[0]}", pos="G" if c in "34" else r[2] or "F", h=r[3], w=r[4], b=r[5],
+                out.append(dict(y=y, c=int(c), rank=int(r[which]), name=f"{r[1]} {r[0]}", last=r[0], pos="G" if c in "34" else r[2] or "F", h=r[3], w=r[4], b=r[5],
                                 nat=r[6], club=nice(r[7]), lg=r[8], out=done, hand=r[11] if len(r) > 11 and r[11] in ("L", "R") else None,
                                 pick=m["overallPickNumber"] if m and m["draftYear"] == y else None, by=m["triCode"] if m and m["draftYear"] == y else None))
         return out
@@ -211,7 +219,7 @@ def main():
     coming = now.year + (1 if now.month >= 8 else 0)
     ST = background(coming)
     wf = RAW / "draft_watch.json"                       # the grade he had in October, next to where he's ranked now
-    OCT = {(norm(r[0]), r[5]): r[9] for r in (json.loads(wf.read_text()).get(str(coming)) or [])} if wf.exists() else {}
+    OCT = {(norm(r[0]), r[5]): (r[9], r[10]) for r in (json.loads(wf.read_text()).get(str(coming)) or [])} if wf.exists() else {}      # and the college he'd picked by then
 
     def board(y, which, n):
         l = rows_of(y, which)
@@ -220,16 +228,20 @@ def main():
         l.sort(key=lambda r: -r["v"])
         return [dict(n=k + 1, name=r["name"], pos=r["pos"], list=CATS[r["c"]], rank=r["rank"], age=round(age(r), 1), h=r["h"], w=r["w"], nat=r["nat"],
                      club=r["club"], lg=league(r["lg"]), v=round(r["v"], 1), eq=as_pick(r["v"]), **near(k + 1), pick=r["pick"], by=r["by"],
-                     **({"hand": r["hand"]} if r["hand"] else {}), **({"g": OCT[w]} if (w := (norm(" ".join(r["name"].split(" ")[1:])), r["b"])) in OCT else {}), **({"st": ST[q]["st"]} if (q := f"{norm(r['name'])}|{r['b']}") in ST else {})) for k, r in enumerate(l[:n])]      # shoots/catches, when Central Scouting gives it
+                     **({"hand": r["hand"]} if r["hand"] else {}), **({"g": OCT[w][0], **({"col": q} if (q := college(OCT[w][1])) else {})} if (w := (norm(r["last"]), r["b"])) in OCT else {}), **({"st": ST[q]["st"]} if (q := f"{norm(r['name'])}|{r['b']}") in ST else {})) for k, r in enumerate(l[:n])]      # shoots/catches, when Central Scouting gives it
 
-    cur = C.get(str(coming), {})
-    which = 10 if any(r[10] for l in cur.values() for r in l) else 9
+    # a list counts once both groups of skaters are ranked on it: one published hours before the others, or an empty one put up early, isn't a board
+    have = lambda k: all(sum(1 for r in C.get(str(coming), {}).get(c, []) if r[k]) >= 30 for c in "12")
+    which = 10 if have(10) else 9
+    cur = C[str(coming)] if have(which) else {}
+    if not cur and C.get(str(coming)):
+        print("only part of the list is out:", {c: sum(1 for r in l if r[9] or r[10]) for c, l in C[str(coming)].items()})
     watch, graded = ([], {}) if cur else watching(coming, ST)
     out = {"generated_utc": now.strftime("%Y-%m-%dT%H:%MZ"), "year": coming,
            "status": "waiting" if not cur else "final" if which == 10 else "midterm",
            "test": {"years": [tested[0], tested[-1]], "board32": round(float(np.mean([x[0] for x in res]))), "said32": round(float(np.mean([x[1] for x in res]))),
                     "teams32": round(float(np.mean([x[2] for x in res]))), "beat": sum(x[0] > x[2] for x in res), "players": len(train)},
-           "board": board(coming, which, 250) if cur else [], "watch": watch, "graded": graded,
+           "board": board(coming, which, 256) if cur else [], "watch": watch, "graded": graded,
            "last": {"year": coming - 1, "board": board(coming - 1, 9, 64)}}
     OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     print("to watch", len(watch), graded, "| with a background", sum("st" in x for x in watch + out["board"]))

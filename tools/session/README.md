@@ -22,8 +22,12 @@ For any new session, and above all for the two runs a day that nobody is watchin
 ## 3. One piece of work a run
 Pick one, in this order: something broken; something time has made possible (Central Scouting's list in January and April, the trade
 deadline, the playoffs, the draft lottery, July 1); an idea from section 8; or play until something is wrong or missing
-(`monkey.py`, `roam.py`, `trades.py`, `summer.py`, `minors.py`, `picks.py`, `acts.py`, with a screenshot at 390 px of what you're on) and fix
+(`monkey.py`, `roam.py`, `listday.py`, `trades.py`, `summer.py`, `minors.py`, `picks.py`, `acts.py`, with a screenshot at 390 px of what you're on) and fix
 that. Ask what a GM would want to do or know from the page he's on. Small and finished beats big and half done.
+- Central Scouting's list (about January 12, the final one in April): draft.yml reads it every day at 22:23 UTC. Once `status` in docs/data/draft.json says "midterm"
+  (or "final"), run `python3 tools/play/listday.py TEAM today` and again with `start`: it checks the board, a new game on the real names and where each man plays. Read its
+  "odd on the list itself" lines, look at `#/draft` and a new game's Draft tab at 390 px, and check that the seasons came with it (draft.yml's log counts them).
+  Until the list is out the same command rehearses with a pretend one in a copy; `listday.py make` prints that copy's folder, to run any other tool in. Never publish it.
 - Edit `docs/app.js` with exact replacements; `node --check docs/app.js` after each.
 - A change to what happens in a game (trades, pay, injuries, results, rosters) needs a new rule number: raise `RV_NOW`, guard it with
   `D.rv >= N`, and say why in a comment, so running games change only at their next summer. At most one rule a run.
