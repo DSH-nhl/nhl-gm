@@ -15,5 +15,7 @@ B() { run monkey2 tools/play/monkey.py "$(t 7)" 300 today 1 "$((S + 1))" 1280; r
 A & B & wait
 bad=0; for f in "$O"/*.txt; do n=$(basename "$f" .txt); l=$(tail -1 "$f" | cut -c1-170)
   case "$n" in old_*) ok='ALL THE SAME';; resume) ok='compared: SAME';; played) ok=' 0 different';; backup) ok='THE SAME';; monkey*|roam) ok=' 0 things found';; real) ok='^real tabs checked: 0';; health) ok='.';; *) ok=' 0 problems';; esac
+  # health's own flags: a team with too few or too many men (payroll over the cap in March is injured reserve, so it isn't one)
+  if [ "$n" = health ] && grep '!!' "$f" | grep -q 'healthy men\|goalies\|has [0-9]* F'; then ok='NOT THIS'; l=$(grep '!!' "$f" | head -1); fi
   if tail -3 "$f" | grep -q "$ok" && ! grep -q '^Traceback' "$f"; then echo "ok    $n: $l"; else echo "LOOK  $n: $l   ($f)"; bad=1; fi; done
 exit $bad
