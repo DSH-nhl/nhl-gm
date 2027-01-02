@@ -9,6 +9,8 @@ For any new session, and above all for the two runs a day that nobody is watchin
 2. Is somebody else at work? Look at `git log -8 --format='%h %an %ar %s' origin/main`. If a commit that isn't a data update
    ("Update data", "Draft lists", "Opening-night data", "Captains and character awards", "Accuracy check", a script's name and a time) is
    less than 90 minutes old, David is probably in a chat about the site right now: do part 2 only, push nothing else, and say so.
+   Then read `tools/session/WORKING.md`: who's on what right now. Add your own line (time, what, the rule number you take) and push it before
+   you start, so two sessions never do the same thing; take it out with your last push.
 3. Read in `PROJECT_NOTES.md`: sections 1 and 3, the newest two session entries, the decision log's last lines, section 8.
 
 ## 2. Is the site well?
@@ -37,7 +39,9 @@ that. Ask what a GM would want to do or know from the page he's on. Small and fi
 ## 5. Publish and write it down
 1. `PROJECT_NOTES.md`: a new entry above the newest session's, in the same style (what was asked or found, what changed, numbers, checks),
    the "Last updated" line, ideas done and new in section 8, the last seed used, and a line in the decision log when something was decided.
-2. `bash tools/session/publish.sh "What changed"` (stamps, commits, pulls, pushes, waits for the site).
+2. `git fetch`, then look at `git log HEAD..origin/main` and WORKING.md again: if another session has published since you started, pull it in, and if it
+   took your rule number, take the next one; then run `check.sh quick` on the two together.
+   `bash tools/session/publish.sh "What changed"` (stamps, commits, pulls, pushes, waits for the site).
 3. If `pipeline/` or `data/` changed: `bash tools/session/actions.sh update.yml`, and when that's done `bash tools/session/actions.sh season_start.yml`.
    One workflow at a time.
 4. Look at the live page once (cloud browser, or WebFetch for text).
